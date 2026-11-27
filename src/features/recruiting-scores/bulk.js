@@ -2,20 +2,31 @@ import { api, ApiError } from "../../core/api.js";
 import { escapeHtml } from "../../core/dom.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
+import { getItem, setItem } from "../../core/storage.js";
 import { getOwnPermissions, RECRUITING_PERMISSION } from "../../core/user.js";
-import { applyProgress, bulkPageKind, isFinished, PAGE_LISTS, progressText, unscoredIds } from "./logic.js";
+import { applyProgress, bulkPageKind, cachedResult, cacheResults, isFinished, lookupLeftBehind, PAGE_LISTS, progressText, pruneScoreCache, unscoredIds } from "./logic.js";
+import { refreshTints } from "./tints.js";
 import { clearAll, contentRoot, playerEntries, setDetail, upsertSlot } from "./view.js";
 
 // "Score this page": recruiting score badges for a list of players a recruiter
 // is looking at (the Hall of Fame's player lists, the player search, another
 // faction's members, people abroad), for whoever may see recruiting scores.
 //
-// Never automatic: nothing is asked for until the member presses the button.
-// The press sends the player ids on the page to nuke.family, which answers the
+// Nothing is asked for until the member presses the button, or turns on
+// "Auto-score each page" while paging through a list. That switch is kept in
+// this page's memory only: leaving the page (a reload, another Torn page)
+// turns it off, so it can't be left running. Its first use says why.
+//
+// A press sends the player ids on the page to nuke.family, which answers the
 // players it scored in the last few hours at once and works through the rest
 // on its own (reading Torn's API on the opted-in key pool, at a pace it sets).
 // The script asks every two seconds, while the tab is visible, for whatever
-// finished since it last asked, and draws each badge as it arrives.
+// finished since it last asked, and draws each badge as it arrives. Paging on
+// cancels what the last page still owed; a page left or a tab hidden for half
+// a minute is stopped by the site, since nobody asks about it any more.
+//
+// Scores are kept here for 12 hours (as the site keeps them), so paging back
+// shows them at once without asking again.
 //
 // These lookups are kept apart from the site's logged checks, so a page scored
 // here never enters the weekly snapshots or the model's training data.
@@ -23,6 +34,8 @@ import { clearAll, contentRoot, playerEntries, setDetail, upsertSlot } from "./v
 
 const POLL_MS = 2000;
 const MAX_PLAYERS = 100;
+const CACHE_KEY = "nfh_rs_scores";
+const AUTO_WARNED_KEY = "nfhRsAutoWarned";
 
 const state = {
   allowed: null,
@@ -33,6 +46,9 @@ const state = {
   starting: false,
   error: null,
   open: new Set(),
+  auto: false, // "Auto-score each page": this page's memory only
+  autoKind: null,
+  confirmingAuto: false,
 };
 
 let pollTimer = null;
@@ -50,6 +66,37 @@ function listRoot() {
 
 const entriesOnPage = () => playerEntries(listRoot());
 
+// ---- the script's own copy of scores -----------------------------------------------
+
+function readCache() {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function keepScores(results) {
+  if (!results?.some((result) => result?.state === "scored")) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cacheResults(readCache(), results, Date.now())));
+  } catch (error) {
+    LogInfo("[recruiting-scores] couldn't keep scores", error);
+  }
+}
+
+// Scores kept from the last 12 hours for players on the page not shown yet.
+function fillFromCache(ids) {
+  const missing = ids.filter((id) => !state.results.has(id) && !state.pending.has(id));
+  if (!missing.length) return;
+  const cache = readCache();
+  const now = Date.now();
+  for (const id of missing) {
+    const result = cachedResult(cache, id, now);
+    if (result) state.results.set(id, result);
+  }
+}
+
 // ---- the button bar -----------------------------------------------------------
 
 function barHtml(entries) {
@@ -57,17 +104,72 @@ function barHtml(entries) {
   const todo = unscoredIds(ids, state.results).filter((id) => !state.pending.has(id));
   const running = state.lookup && !isFinished(state.lookup.status);
   const scoredHere = ids.filter((id) => state.results.get(id)?.state === "scored").length;
+  if (state.confirmingAuto) {
+    return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>
+      <span class="nfh-rs-auto-warn">Auto-score scores every page of this list as you open it. Each page means Torn API reads and work for nuke.family, so it only stays on while you're on this page and turns itself off when you leave. Use it while you're actively recruiting.</span>
+      <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="auto-yes">Turn it on</button>
+      <button type="button" class="nfh-cw-btn" data-rs-bar="auto-no">Not now</button>`;
+  }
   let label;
   if (!scoredHere && !state.pending.size) label = `Score this page (${Math.min(todo.length, MAX_PLAYERS)})`;
   else label = `Score ${Math.min(todo.length, MAX_PLAYERS)} more`;
   const button =
-    todo.length && !running
-      ? `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="score"${state.starting ? " disabled" : ""}>${escapeHtml(label)}</button>`
-      : "";
+    todo.length && !running && !state.auto ? `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="score"${state.starting ? " disabled" : ""}>${escapeHtml(label)}</button>` : "";
+  const auto = `<label class="nfh-rs-auto" title="Score each page of this list as it opens. Turns itself off when you leave this page."><input type="checkbox" data-rs-bar="auto"${state.auto ? " checked" : ""}> Auto-score each page</label>`;
   const status = state.error
     ? `<span class="nfh-cw-error">${escapeHtml(state.error)}</span>`
     : `<span class="nfh-cw-muted">${escapeHtml(state.lookup ? progressText(state.lookup, state.results) : `${ids.length} players on this page. Click a badge for its reasons.`)}</span>`;
-  return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>${button}<span class="nfh-rs-bar-status">${status}</span>`;
+  return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>${button}${auto}<span class="nfh-rs-bar-status">${status}</span>`;
+}
+
+function onBarClick(event) {
+  const control = event.target.closest("[data-rs-bar]");
+  if (!control || control.dataset.rsBar === "auto") return; // the checkbox's change does that one
+  event.preventDefault();
+  const action = control.dataset.rsBar;
+  if (action === "score") start();
+  if (action === "auto-yes") {
+    try {
+      setItem(AUTO_WARNED_KEY, "true");
+    } catch (error) {
+      // asked again next time
+    }
+    state.confirmingAuto = false;
+    setAuto(true);
+  }
+  if (action === "auto-no") {
+    state.confirmingAuto = false;
+    schedule(0);
+  }
+}
+
+function onBarChange(event) {
+  const box = event.target.closest('[data-rs-bar="auto"]');
+  if (!box) return;
+  if (!box.checked) {
+    setAuto(false);
+    return;
+  }
+  let warned = null;
+  try {
+    warned = getItem(AUTO_WARNED_KEY);
+  } catch (error) {
+    // warn again
+  }
+  if (warned === "true") {
+    setAuto(true);
+  } else {
+    box.checked = false;
+    state.confirmingAuto = true;
+    schedule(0);
+  }
+}
+
+function setAuto(on) {
+  state.auto = on;
+  state.autoKind = on ? kind() : null;
+  if (on) state.error = null;
+  schedule(0);
 }
 
 function renderBar(container, entries) {
@@ -80,12 +182,8 @@ function renderBar(container, entries) {
     bar = document.createElement("div");
     bar.id = "nfh-rs-bar";
     bar.className = "nfh-cw nfh-rs-bar";
-    bar.addEventListener("click", (event) => {
-      if (event.target.closest('[data-rs-bar="score"]')) {
-        event.preventDefault();
-        start();
-      }
-    });
+    bar.addEventListener("click", onBarClick);
+    bar.addEventListener("change", onBarChange);
   }
   // Right above the list where the page is known, else under the page's
   // title, else at the top of the content.
@@ -98,8 +196,12 @@ function renderBar(container, entries) {
   } else if (container.firstElementChild !== bar) {
     container.prepend(bar);
   }
+  // Compared with what was last drawn, so the checkbox isn't redrawn under the pointer.
   const html = `<div class="nfh-cw-bar">${barHtml(entries)}</div>`;
-  if (bar.innerHTML !== html) bar.innerHTML = html;
+  if (bar.dataset.rendered !== html) {
+    bar.innerHTML = html;
+    bar.dataset.rendered = html;
+  }
 }
 
 // ---- scoring --------------------------------------------------------------------
@@ -115,7 +217,10 @@ async function start() {
   state.error = null;
   schedule(0);
   try {
-    const answer = await api("/candidate-score/bulk", { method: "POST", data: { player_ids: ids, page: kind() } });
+    const answer = await api("/candidate-score/bulk", {
+      method: "POST",
+      data: { player_ids: ids, page: kind() },
+    });
     ids.forEach((id) => {
       state.results.delete(id);
       state.pending.add(id);
@@ -124,10 +229,41 @@ async function start() {
   } catch (error) {
     LogInfo("[recruiting-scores] bulk", error);
     state.error = errorText(error);
+    // Never keep retrying on every redraw: auto-score stops, with the reason.
+    if (state.auto) {
+      state.auto = false;
+      state.error = `Auto-score turned off. ${state.error}`;
+    }
   } finally {
     state.starting = false;
     schedule(0);
   }
+}
+
+// The member paged on (or left): the site stops scoring what the lookup still owed.
+async function cancelLookup() {
+  const lookup = state.lookup;
+  if (!lookup || isFinished(lookup.status)) return;
+  clearTimeout(pollTimer);
+  pollTimer = null;
+  state.lookup = { ...lookup, status: "cancelled" };
+  state.pending.clear();
+  try {
+    const answer = await api(`/candidate-score/bulk/${lookup.id}/cancel?after=${state.cursor}`, { method: "POST" });
+    if (state.lookup?.id === lookup.id) {
+      state.lookup = {
+        id: answer.id,
+        status: answer.status,
+        total: answer.total,
+        done: answer.done,
+      };
+      state.cursor = applyProgress(state.results, answer, state.cursor);
+      keepScores(answer.results);
+    }
+  } catch (error) {
+    LogInfo("[recruiting-scores] cancel", error);
+  }
+  schedule(0);
 }
 
 function errorText(error) {
@@ -140,8 +276,14 @@ function errorText(error) {
 }
 
 function track(answer, cursor) {
-  state.lookup = { id: answer.id, status: answer.status, total: answer.total, done: answer.done };
+  state.lookup = {
+    id: answer.id,
+    status: answer.status,
+    total: answer.total,
+    done: answer.done,
+  };
   state.cursor = applyProgress(state.results, answer, cursor);
+  keepScores(answer.results);
   for (const result of answer.results || []) state.pending.delete(result.player_id);
   if (isFinished(answer.status)) {
     state.pending.clear();
@@ -155,7 +297,8 @@ async function poll() {
   pollTimer = null;
   const lookup = state.lookup;
   if (!lookup || isFinished(lookup.status) || !kind()) return;
-  // Only while the member can see the page; picked up again when they come back.
+  // Only while the member can see the page; picked up again when they come back
+  // (the site stops a lookup nobody has asked about for half a minute).
   if (document.visibilityState !== "visible") return;
   try {
     const answer = await api(`/candidate-score/bulk/${lookup.id}?after=${state.cursor}`);
@@ -184,7 +327,12 @@ document.addEventListener("visibilitychange", () => {
 function slotState(id) {
   const result = state.results.get(id);
   if (result?.state === "scored") return { kind: "score", data: result };
-  if (result?.state === "failed") return { kind: "note", text: "?", title: result.error || "Couldn't be scored." };
+  if (result?.state === "failed")
+    return {
+      kind: "note",
+      text: "?",
+      title: result.error || "Couldn't be scored.",
+    };
   if (state.pending.has(id)) return { kind: "busy" };
   return null;
 }
@@ -200,6 +348,19 @@ function redraw() {
   if (!kind() || !container || state.allowed !== true) return;
   observe(container);
   const entries = entriesOnPage();
+  const ids = entries.map((entry) => entry.id);
+  fillFromCache(ids);
+
+  // Paged on while the last page was still scoring: stop that, and with
+  // auto-score on, start on this page. Players that failed are left to the
+  // button, so auto-score never asks for them again by itself.
+  if (state.lookup && !isFinished(state.lookup.status) && lookupLeftBehind(state.pending, ids)) cancelLookup();
+  if (state.auto && state.autoKind !== kind()) state.auto = false;
+  if (state.auto && !state.starting && !(state.lookup && !isFinished(state.lookup.status))) {
+    const todo = unscoredIds(ids, state.results).filter((id) => !state.pending.has(id) && !state.results.has(id));
+    if (todo.length) start();
+  }
+
   renderBar(container, entries);
   for (const entry of entries) {
     upsertSlot(entry, slotState(entry.id), onAction, { compact: true });
@@ -209,6 +370,7 @@ function redraw() {
       schedule(0);
     });
   }
+  refreshTints(kind(), entries);
 }
 
 function schedule(delay = 250) {
@@ -217,7 +379,7 @@ function schedule(delay = 250) {
 }
 
 // Torn loads and pages these lists in place: redraw when the list changes
-// (never for our own badges).
+// (never for our own badges and tags).
 function observe(container) {
   if (observed === container) return;
   observer?.disconnect();
@@ -225,7 +387,7 @@ function observe(container) {
   observer = new MutationObserver((records) => {
     const ours = records.every((record) =>
       [...record.addedNodes, ...record.removedNodes].every(
-        (node) => node.nodeType !== 1 || node.closest?.(".nfh-rs-slot, .nfh-rs-detail, #nfh-rs-bar") || /(^|\s)nfh-rs/.test(node.className || "") || node.id === "nfh-rs-bar",
+        (node) => node.nodeType !== 1 || node.closest?.(".nfh-rs-slot, .nfh-rs-detail, .nfh-rs-tried, #nfh-rs-bar") || /(^|\s)nfh-rs/.test(node.className || "") || node.id === "nfh-rs-bar",
       ),
     );
     if (!ours) schedule();
@@ -240,12 +402,21 @@ export default {
     if (!kind()) {
       observer?.disconnect();
       observed = null;
+      state.auto = false;
+      if (state.lookup && !isFinished(state.lookup.status)) cancelLookup();
       document.getElementById("nfh-rs-bar")?.remove();
       return;
     }
     if (state.allowed === null) {
       const permissions = await getOwnPermissions();
       state.allowed = permissions.includes(RECRUITING_PERMISSION);
+      if (state.allowed) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(pruneScoreCache(readCache(), Date.now())));
+        } catch (error) {
+          // nothing kept yet
+        }
+      }
     }
     if (!state.allowed) {
       clearAll();

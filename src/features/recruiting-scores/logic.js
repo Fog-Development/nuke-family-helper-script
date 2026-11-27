@@ -95,7 +95,75 @@ export function applyProgress(results, answer, cursor = 0) {
 }
 
 export function isFinished(status) {
-  return status === "completed" || status === "failed";
+  return status === "completed" || status === "failed" || status === "cancelled";
+}
+
+// Whether a running lookup is for a page the member has left: none of the
+// players it still owes is on the page now (Torn pages these lists in place).
+export function lookupLeftBehind(pendingIds, pageIds) {
+  if (!pendingIds.size) return false;
+  const onPage = new Set(pageIds);
+  return ![...pendingIds].some((id) => onPage.has(id));
+}
+
+// ---- the script's own copy of scores (12 hours, like the site's) ---------------------
+
+export const SCORE_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+export const SCORE_CACHE_MAX = 1500;
+
+// Scored results worth keeping: a score, with when it was kept.
+export function cacheResults(cache, results, now) {
+  for (const result of results) {
+    if (result?.state === "scored" && result.player_id) cache[result.player_id] = { t: now, r: result };
+  }
+  return pruneScoreCache(cache, now);
+}
+
+// The kept score for a player, while it is under 12 hours old.
+export function cachedResult(cache, id, now) {
+  const entry = cache?.[id];
+  return entry && now - entry.t < SCORE_CACHE_TTL_MS ? entry.r : null;
+}
+
+// Drop scores past 12 hours, then the oldest past the cap.
+export function pruneScoreCache(cache, now, max = SCORE_CACHE_MAX) {
+  const fresh = Object.entries(cache || {}).filter(([, entry]) => entry && now - entry.t < SCORE_CACHE_TTL_MS);
+  fresh.sort((a, b) => b[1].t - a[1].t);
+  return Object.fromEntries(fresh.slice(0, max));
+}
+
+// ---- recruiting attempts on the lists --------------------------------------------------
+
+// The lists whose rows are tinted for players someone tried to recruit lately.
+export const TINTED_PAGES = new Set(["halloffame", "search"]);
+
+// How strongly a row is tinted for the newest recruiting attempt on the player:
+// stronger the more recent, nothing past six months.
+export function attemptTint(days) {
+  if (days === null || days === undefined || Number.isNaN(Number(days))) return null;
+  const n = Number(days);
+  if (n < 0 || n > 180) return null;
+  if (n <= 7) return "week";
+  if (n <= 30) return "month";
+  if (n <= 90) return "quarter";
+  return "half";
+}
+
+export function agoText(days) {
+  const n = Math.max(0, Math.floor(Number(days)));
+  if (n === 0) return "today";
+  if (n < 31) return `${n}d ago`;
+  return `${Math.floor(n / 30)}mo ago`;
+}
+
+// The row's tag, and its tooltip.
+export function attemptTag(attempt) {
+  const count = attempt.count > 1 ? `, ${attempt.count} attempts in 6 months` : "";
+  const by = attempt.faction ? ` by ${attempt.faction}` : "";
+  return {
+    text: `Tried ${agoText(attempt.days)}`,
+    title: `Someone tried to recruit them ${agoText(attempt.days)}${by}${count}. Check their profile's notes before trying again.`,
+  };
 }
 
 // "Scoring 12 of 40…" / "Scored 40 players" / "Scored 38 of 40 (2 couldn't be read)"
@@ -104,5 +172,6 @@ export function progressText(lookup, results) {
   const failed = [...results.values()].filter((result) => result.state === "failed").length;
   if (!isFinished(lookup.status)) return `Scoring ${lookup.done} of ${lookup.total}…`;
   if (lookup.status === "failed") return `Stopped after ${lookup.done} of ${lookup.total}.`;
+  if (lookup.status === "cancelled") return `Stopped after ${lookup.done} of ${lookup.total}.`;
   return failed ? `Scored ${lookup.total - failed} of ${lookup.total} (${failed} couldn't be read).` : `Scored ${lookup.total} ${lookup.total === 1 ? "player" : "players"}.`;
 }

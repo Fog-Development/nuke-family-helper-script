@@ -83,7 +83,13 @@ function init() {
     shitListProfileDiv.appendChild(headerDiv);
     shitListProfileDiv.appendChild(shitListEntryContainer);
 
-    injectPoint.parentNode.append(shitListProfileDiv);
+    // Above the reputation box if that got there first: it sits under this one.
+    const reputation = injectPoint.parentNode.querySelector(
+      ":scope > .nfh-reputation",
+    );
+    if (reputation)
+      reputation.insertAdjacentElement("beforebegin", shitListProfileDiv);
+    else injectPoint.parentNode.append(shitListProfileDiv);
 
     // Render the player-level entries right away; faction-level entries can
     // only be rendered once the faction link is on the page (it may never

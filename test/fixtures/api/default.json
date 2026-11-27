@@ -103,6 +103,8 @@
   "POST /candidate-score/bulk": { "id": 1, "status": "completed", "total": 0, "done": 0, "results": [] },
   "GET /candidate-score/bulk/1": { "id": 1, "status": "completed", "total": 0, "done": 0, "results": [] },
   "GET /reputation/1234": { "paid_revives_90d": 7, "window_days": 90 },
+  "POST /recruiting/attempts/recent": { "days": 180, "attempts": {} },
+  "GET /recruiting/players/1234": { "data": { "player_id": 1234, "family_member": false, "can_mark": true, "attempts": [], "notes": [], "note_max": 2000 } },
   "GET /contracts/active-coverage": { "coverage": [] },
   "GET /chain-watch": { "data": [] },
   "GET /shit-list-categories": {
