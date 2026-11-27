@@ -10,6 +10,7 @@ import {
   onUserRoleRefreshed,
 } from "../core/user.js";
 import { maybeAddRecruitingButton } from "./recruiting.js";
+import { maybeAddRecruitingNotes } from "./recruiting-notes.js";
 
 const REPUTATION_CACHE_PREFIX = "nfh_reputation_";
 const REPUTATION_CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes
@@ -119,7 +120,9 @@ export async function checkAndInsertReputation() {
     return;
   }
 
-  const elm = await waitForElm("div.profile-left-wrapper");
+  // In the right-hand column under the Nuke Family Shitlist box, leaving the
+  // left column's spot under the profile to the active contract.
+  const anchor = await waitForElm(".profile-status.m-top10");
   // Guard against duplicate insertion if two calls raced
   if (document.querySelector(".nfh-reputation")) {
     return;
@@ -146,21 +149,23 @@ export async function checkAndInsertReputation() {
 
   container.appendChild(list);
 
-  // Recruiting score button — only shown to users with the permission.
-  maybeAddRecruitingButton(container, playerId);
+  // Recruiting score button, attempts and staff notes: only shown to users
+  // with the permission.
+  maybeAddRecruitingButton(container, playerId).then(() =>
+    maybeAddRecruitingNotes(container, playerId),
+  );
 
   innerDiv.appendChild(title);
   innerDiv.appendChild(container);
   outerDiv.appendChild(innerDiv);
 
-  // Insert after the first child of profile-left-wrapper (same as active
-  // contract section)
-  const firstChild = elm.firstChild;
-  if (firstChild && firstChild.nextSibling) {
-    elm.insertBefore(outerDiv, firstChild.nextSibling);
-  } else {
-    elm.appendChild(outerDiv);
-  }
+  // Right after the shitlist box when it is there; it puts itself before this
+  // box when it arrives later.
+  const shitlist = anchor.parentNode.querySelector(
+    ":scope > .nfh-shitlist-profile",
+  );
+  if (shitlist) shitlist.insertAdjacentElement("afterend", outerDiv);
+  else anchor.parentNode.append(outerDiv);
 
   LogInfo(
     `Reputation section injected for player ${playerId}: ${data.paid_revives_90d} paid revives`,

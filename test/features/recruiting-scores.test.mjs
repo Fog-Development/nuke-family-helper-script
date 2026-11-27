@@ -348,6 +348,117 @@ describe("Score this page", () => {
     }
   });
 
+  it("auto-scores each page after a first-use warning, cancelling the page left behind", async () => {
+    const first = searchIds(0);
+    const second = searchIds(1);
+    let posts = 0;
+    const api = {
+      ...PERMITTED,
+      "POST /candidate-score/bulk": (details) => {
+        posts += 1;
+        const asked = JSON.parse(details.data).player_ids;
+        // The first page never finishes here; the second answers at once.
+        if (posts === 1) return respond(201, { id: 10, status: "running", total: asked.length, done: 0, results: [] });
+        return respond(201, { id: 11, status: "completed", total: asked.length, done: asked.length, results: asked.map((id, n) => ({ ...score(id, 55), position: n, seq: n + 1, state: "scored" })) });
+      },
+      "GET /candidate-score/bulk/10": { id: 10, status: "running", total: first.length, done: 0, results: [] },
+      "POST /candidate-score/bulk/10/cancel": { id: 10, status: "cancelled", total: first.length, done: 0, results: [] },
+    };
+    const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "search-results", theme: "dark", api });
+    try {
+      const auto = page.locator('#nfh-rs-bar [data-rs-bar="auto"]');
+      await auto.waitFor();
+      // The first tick asks first, so the box stays clear until it's accepted.
+      await auto.click();
+      await page.waitForSelector("#nfh-rs-bar .nfh-rs-auto-warn");
+      assert.match(await page.locator("#nfh-rs-bar").innerText(), /turns itself off when you leave/);
+      await page.waitForTimeout(400);
+      assert.equal(posts, 0, "nothing is scored before the warning is accepted");
+      await screenshot(page.locator("#nfh-rs-bar"), "recruiting-auto-warning");
+
+      await page.click('#nfh-rs-bar [data-rs-bar="auto-yes"]');
+      await page.waitForSelector(`${slot(first[0])} .nfh-rs-note`);
+      assert.equal(await page.locator('#nfh-rs-bar [data-rs-bar="auto"]').isChecked(), true);
+      assert.equal(await page.locator('#nfh-rs-bar [data-rs-bar="score"]').count(), 0, "no button while auto-score is on");
+
+      await gotoStep(page, "search-results", 1);
+      await page.waitForSelector(`${slot(second[0])} .nfh-rs-badge`);
+      assert.ok(apiCalls.some((call) => call.method === "POST" && call.path.startsWith("/candidate-score/bulk/10/cancel")), "the page left behind is cancelled");
+      const bulkPosts = apiCalls.filter((call) => call.path === "/candidate-score/bulk");
+      assert.deepEqual(JSON.parse(bulkPosts[1].data).player_ids, second);
+
+      // Turned off and on again: no second warning.
+      await page.locator('#nfh-rs-bar [data-rs-bar="auto"]').uncheck();
+      await page.locator('#nfh-rs-bar [data-rs-bar="auto"]').check();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#nfh-rs-bar .nfh-rs-auto-warn").count(), 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
+
+  it("starts with auto-score off on a fresh page", async () => {
+    const { page, apiCalls, close } = await openTornPage(browser, { page: "search-results", api: PERMITTED, localStorage: { nfhRsAutoWarned: "true" } });
+    try {
+      await page.locator('#nfh-rs-bar [data-rs-bar="auto"]').waitFor();
+      assert.equal(await page.locator('#nfh-rs-bar [data-rs-bar="auto"]').isChecked(), false);
+      await page.waitForTimeout(600);
+      assert.ok(!apiCalls.some((call) => call.path === "/candidate-score/bulk"));
+    } finally {
+      await close();
+    }
+  });
+
+  it("shows scores kept from the last 12 hours without asking again", async () => {
+    const ids = searchIds(0);
+    const now = Date.now();
+    const kept = Object.fromEntries(ids.slice(0, 3).map((id) => [id, { t: now - 60 * 60 * 1000, r: { ...score(id, 66), state: "scored" } }]));
+    kept[ids[3]] = { t: now - 13 * 60 * 60 * 1000, r: { ...score(ids[3], 10), state: "scored" } };
+    const { page, apiCalls, close } = await openTornPage(browser, { page: "search-results", api: PERMITTED, localStorage: { nfh_rs_scores: JSON.stringify(kept) } });
+    try {
+      await page.waitForSelector(`${slot(ids[0])} .nfh-rs-badge`);
+      assert.equal(await page.locator(`${slot(ids[3])}`).count(), 0, "a score past 12 hours is not shown");
+      assert.equal(await page.locator('#nfh-rs-bar [data-rs-bar="score"]').innerText(), `Score ${ids.length - 3} more`);
+      await page.click('#nfh-rs-bar [data-rs-bar="score"]');
+      await page.waitForTimeout(500);
+      const post = apiCalls.find((call) => call.path === "/candidate-score/bulk");
+      assert.deepEqual(JSON.parse(post.data).player_ids, ids.slice(3), "only players with no kept score");
+    } finally {
+      await close();
+    }
+  });
+
+  it("tints the rows of players someone tried to recruit lately", async () => {
+    const ids = searchIds(0);
+    const api = {
+      ...PERMITTED,
+      "POST /recruiting/attempts/recent": {
+        days: 180,
+        attempts: { [ids[0]]: { at: "2026-11-25T10:00:00Z", days: 2, count: 2, faction: "Nuclear Blast" }, [ids[1]]: { at: "2026-07-01T10:00:00Z", days: 150, count: 1, faction: null } },
+      },
+    };
+    const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "search-results", theme: "dark", api });
+    try {
+      await page.waitForSelector(`.nfh-rs-tried[data-player="${ids[0]}"]`);
+      const recent = await page.evaluate((id) => {
+        const tag = document.querySelector(`.nfh-rs-tried[data-player="${id}"]`);
+        return { text: tag.innerText, title: tag.title, row: tag.closest(".nfh-rs-tried-row")?.className || "" };
+      }, ids[0]);
+      assert.equal(recent.text, "Tried 2d ago");
+      assert.match(recent.title, /by Nuclear Blast, 2 attempts in 6 months/);
+      assert.match(recent.row, /nfh-rs-tried-row--week/);
+      assert.match(await page.evaluate((id) => document.querySelector(`.nfh-rs-tried[data-player="${id}"]`).closest(".nfh-rs-tried-row").className, ids[1]), /nfh-rs-tried-row--half/);
+      assert.equal(await page.locator(".nfh-rs-tried").count(), 2);
+      assert.deepEqual(JSON.parse(apiCalls.find((call) => call.path === "/recruiting/attempts/recent").data).player_ids, ids);
+      assert.ok(!apiCalls.some((call) => call.path.startsWith("/candidate-score")), "no scoring is asked for");
+      await screenshot(page.locator(".userlist-wrapper"), "recruiting-tried-rows");
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
+
   it("is not offered without the permission", async () => {
     const { page, close } = await openTornPage(browser, { page: "search-results" });
     try {

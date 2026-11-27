@@ -41,6 +41,7 @@ const LOCAL_KEYS = [
   "nfhOcHint",
   "nfhOcItemShow",
   "nfhOcFinePanel",
+  "nfhRsAutoWarned",
 ];
 
 const UNSAVED_KEY = "nfhNativeStorageUnsaved";

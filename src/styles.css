@@ -2240,6 +2240,162 @@ body.dark-mode .nfh-rs-detail {
     padding: 2px 8px 5px 30px;
 }
 
+/* "Auto-score each page" on the score bar */
+.nfh-rs-auto {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 8px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.nfh-rs-auto input {
+    margin: 0;
+}
+
+.nfh-rs-auto-warn {
+    flex: 1 1 260px;
+    margin-right: 8px;
+}
+
+/* Players someone tried to recruit lately (Hall of Fame, player search):
+   the row is tinted, stronger the more recent, with a small tag. */
+.nfh-rs-tried-row {
+    --nfh-rs-tried: 142, 98, 214;
+    background-image: linear-gradient(rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a)), rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a))) !important;
+    box-shadow: inset 3px 0 0 rgba(var(--nfh-rs-tried), calc(var(--nfh-rs-tried-a) * 3));
+}
+
+.nfh-rs-tried-row--week {
+    --nfh-rs-tried-a: 0.28;
+}
+
+.nfh-rs-tried-row--month {
+    --nfh-rs-tried-a: 0.2;
+}
+
+.nfh-rs-tried-row--quarter {
+    --nfh-rs-tried-a: 0.13;
+}
+
+.nfh-rs-tried-row--half {
+    --nfh-rs-tried-a: 0.07;
+}
+
+.nfh-rs-tried {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background-color: rgba(142, 98, 214, 0.85);
+    color: #fff;
+    font: 10px/15px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: help;
+}
+
+.nfh-rs-tried--quarter,
+.nfh-rs-tried--half {
+    background-color: rgba(142, 98, 214, 0.45);
+}
+
+/* Recruiting attempts and staff notes in the profile's reputation box */
+.nfh-rn {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.nfh-rn-head {
+    margin: 10px 0 4px;
+    font-weight: 700;
+}
+
+.nfh-rn-list {
+    margin: 0 0 6px;
+    padding-left: 16px;
+    list-style: disc;
+}
+
+.nfh-rn-list li {
+    margin-bottom: 2px;
+}
+
+.nfh-rn-muted {
+    color: var(--nfh-list-key);
+}
+
+.nfh-rn-error {
+    margin-top: 6px;
+    color: #d33;
+}
+
+.nfh-rn-note {
+    margin-bottom: 6px;
+    padding: 5px 7px;
+    border-left: 3px solid var(--nfh-border);
+    border-radius: 3px;
+    background-color: var(--nfh-container-bg);
+}
+
+.nfh-rn-note-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nfh-rn-btn {
+    margin-top: 4px;
+    padding: 3px 8px;
+    border: 1px solid var(--nfh-border);
+    border-radius: 5px;
+    background-color: var(--nfh-section-bg);
+    color: var(--nfh-text);
+    cursor: pointer;
+}
+
+.nfh-rn-btn:hover {
+    background-color: var(--nfh-btn-hover);
+}
+
+.nfh-rn-btn--primary {
+    border-color: #4caf50;
+}
+
+.nfh-rn-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.nfh-rn-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.nfh-rn-text {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56px;
+    padding: 4px 6px;
+    border: 1px solid var(--nfh-border);
+    border-radius: 4px;
+    background-color: var(--nfh-container-bg);
+    color: var(--nfh-text);
+    font: inherit;
+    resize: vertical;
+}
+
+.nfh-rn-actions {
+    display: flex;
+    gap: 6px;
+}
+
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */
 #nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {
     position: relative;

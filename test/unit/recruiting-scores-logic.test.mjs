@@ -92,3 +92,51 @@ describe("Score this page", () => {
     assert.deepEqual(["queued", "running", "completed", "failed"].map(isFinished), [false, false, true, true]);
   });
 });
+
+describe("score this page: paging on, the kept scores and the attempt tints", async () => {
+  const logic = await import("../../src/features/recruiting-scores/logic.js");
+
+  it("treats a cancelled lookup as finished, and words it", () => {
+    assert.equal(logic.isFinished("cancelled"), true);
+    assert.equal(logic.progressText({ status: "cancelled", done: 4, total: 20 }, new Map()), "Stopped after 4 of 20.");
+  });
+
+  it("leaves a lookup behind only when none of what it owes is on the page", () => {
+    assert.equal(logic.lookupLeftBehind(new Set(), [1, 2]), false);
+    assert.equal(logic.lookupLeftBehind(new Set([3, 4]), [1, 2]), true);
+    assert.equal(logic.lookupLeftBehind(new Set([2, 4]), [1, 2]), false);
+  });
+
+  it("keeps scores for 12 hours, newest first up to the cap", () => {
+    const hour = 60 * 60 * 1000;
+    let cache = logic.cacheResults(
+      {},
+      [
+        { player_id: 1, state: "scored", composite: 50 },
+        { player_id: 2, state: "failed" },
+      ],
+      0,
+    );
+    assert.deepEqual(Object.keys(cache), ["1"]);
+    assert.equal(logic.cachedResult(cache, 1, 11 * hour).composite, 50);
+    assert.equal(logic.cachedResult(cache, 1, 12 * hour), null);
+    assert.equal(logic.cachedResult(cache, 3, 0), null);
+
+    cache = logic.cacheResults(cache, [{ player_id: 3, state: "scored" }], 2 * hour);
+    assert.deepEqual(Object.keys(logic.pruneScoreCache(cache, 13 * hour)), ["3"]);
+    assert.deepEqual(Object.keys(logic.pruneScoreCache(cache, 3 * hour, 1)), ["3"]);
+  });
+
+  it("tints a row more the more recent the attempt, and not past six months", () => {
+    assert.deepEqual([0, 7, 8, 30, 31, 90, 91, 180, 181, -1, null].map(logic.attemptTint), ["week", "week", "month", "month", "quarter", "quarter", "half", "half", null, null, null]);
+    assert.deepEqual([0, 3, 30, 45, 179].map(logic.agoText), ["today", "3d ago", "30d ago", "1mo ago", "5mo ago"]);
+    const tag = logic.attemptTag({
+      days: 3,
+      count: 2,
+      faction: "Nuclear Blast",
+    });
+    assert.equal(tag.text, "Tried 3d ago");
+    assert.match(tag.title, /3d ago by Nuclear Blast, 2 attempts in 6 months/);
+    assert.equal(logic.TINTED_PAGES.has("halloffame") && logic.TINTED_PAGES.has("search") && !logic.TINTED_PAGES.has("abroad"), true);
+  });
+});
