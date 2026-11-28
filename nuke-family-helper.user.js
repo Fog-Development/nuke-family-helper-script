@@ -3683,7 +3683,9 @@ body.dark-mode .nfh-oc-hint--warn {
     font-size: 11px;
 }
 
+/* The verdict is a flex tag, which drops the space before this. */
 .nfh-oc-plan__for {
+    margin-left: 0.3em;
     font-weight: normal;
     font-size: 11px;
 }
@@ -7668,7 +7670,9 @@ body.dark-mode .nfh-oc-hint--warn {
   var DEFAULTS2 = {
     show: { [Flag.Unqualified]: true, [Flag.Unproductive]: true, [Flag.UnderLevel]: true },
     thresholdHours: null,
-    levelGap: null
+    levelGap: null,
+    // The spawn plan beside Torn's spawn buttons (its panel and button badges).
+    spawnPlan: true
   };
   function getStaffPrefs() {
     let saved2 = null;
@@ -9321,16 +9325,17 @@ body.dark-mode .nfh-oc-hint--warn {
     const note = items.changed ? `You changed these; your faction's defaults are shown on hover. <button type="button" class="nfh-oc-link-button" data-nfh-oc-items-reset>Use your faction's choices</button>` : "Your faction's defaults. Changes are yours alone, in this browser.";
     return `<div class="nfh-oc-settings-group"><span class="nfh-oc-settings-heading">OC items</span>${groups}<span class="nfh-oc-bar-muted">${note}</span></div>`;
   }
-  function settingsHtml({ open, weights, staff, items = null, hint = null }) {
+  function settingsHtml({ open, weights, staff, items = null, hint = null, spawnPlan = null }) {
     const button3 = `<button type="button" class="nfh-oc-bar-button" data-nfh-oc-settings-toggle aria-expanded="${open ? "true" : "false"}">Settings</button>`;
     if (!open) return { button: button3, panel: "" };
     const faction = `Your faction ${weights.factionShows ? "shows" : "hides"} them by default.`;
     const note = weights.own ? `You changed this. ${faction} <button type="button" class="nfh-oc-link-button" data-nfh-oc-weights-reset>Use your faction's choice</button>` : faction;
     const weightsGroup = `<div class="nfh-oc-settings-group"><label class="nfh-oc-staff-option"><input type="checkbox" data-nfh-oc-weights${weights.show ? " checked" : ""}> Show role weights</label><span class="nfh-oc-bar-muted">${note}</span></div>`;
     const hintGroup = hint === null ? "" : `<div class="nfh-oc-settings-group"><label class="nfh-oc-staff-option"><input type="checkbox" data-nfh-oc-hint${hint ? " checked" : ""}> Show "No OC" in the sidebar</label><span class="nfh-oc-bar-muted">A small reminder beside My Faction while you're not in a crime. In this browser only.</span></div>`;
+    const planGroup = spawnPlan === null ? "" : `<div class="nfh-oc-settings-group"><span class="nfh-oc-settings-heading">Spawn plan</span><label class="nfh-oc-staff-option"><input type="checkbox" data-nfh-oc-spawn-plan${spawnPlan ? " checked" : ""}> Show the spawn plan</label><span class="nfh-oc-bar-muted">What to spawn under Torn's spawn buttons, and the badges on them. Your choice alone, in this browser.</span></div>`;
     return {
       button: button3,
-      panel: `<div class="nfh-oc-staff-panel">${weightsGroup}${hintGroup}${staff ? staffSettingsHtml(staff) : ""}${items ? itemSettingsHtml(items) : ""}</div>`
+      panel: `<div class="nfh-oc-staff-panel">${weightsGroup}${hintGroup}${planGroup}${staff ? staffSettingsHtml(staff) : ""}${items ? itemSettingsHtml(items) : ""}</div>`
     };
   }
   var TAG_TEXT = { [Rank.Best]: "Best for you", [Rank.Good]: "Good for you" };
@@ -9634,7 +9639,8 @@ body.dark-mode .nfh-oc-hint--warn {
     const suggestions = suggesting ? result.suggestions : [];
     renderSuggestions(root4, suggestions);
     renderIdleMembers(root4, idleList ? members : null);
-    const planning = recruiting && members !== null && root4.querySelector(SPAWNER_SELECTOR) !== null;
+    const spawner = recruiting && members !== null && root4.querySelector(SPAWNER_SELECTOR) !== null;
+    const planning = spawner && prefs4.spawnPlan;
     if (planning) {
       refreshSpawnPlan().then((fresh2) => {
         if (fresh2) scheduleRender2();
@@ -9642,8 +9648,9 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     const spawnPlan = planning ? cachedSpawnPlan() : null;
     renderSpawnPlan(root4, spawnPlan && !spawnPlan.refused ? spawnPlan.plan : null);
+    const planChoice = spawner && !cachedSpawnPlan()?.refused ? prefs4.spawnPlan : null;
     const staff = members && active ? { counts, prefs: prefs4, factionLimits: limitsFor(config) } : null;
-    const settings = settingsHtml({ open: settingsOpen, weights, staff, items: itemSettings(), hint: hintShown() });
+    const settings = settingsHtml({ open: settingsOpen, weights, staff, items: itemSettings(), hint: hintShown(), spawnPlan: planChoice });
     const staffPart = staff ? staffHtml(staff) : "";
     const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
     let memberPart = "";
@@ -9685,6 +9692,8 @@ body.dark-mode .nfh-oc-hint--warn {
           if (!items) return;
           setItemChoice(items.factionId, item, event.target.checked);
           itemSettingsChanged();
+        } else if (event.target.hasAttribute("data-nfh-oc-spawn-plan")) {
+          setStaffPrefs({ spawnPlan: event.target.checked });
         } else if (event.target.hasAttribute("data-nfh-oc-hint")) {
           setHintShown(event.target.checked);
         } else if (event.target.hasAttribute("data-nfh-oc-weights")) {
