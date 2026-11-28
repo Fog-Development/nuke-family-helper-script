@@ -2,28 +2,18 @@
   "about": "The Torn markup each feature relies on. The recorder extension checks these live on the page you are viewing (read only) and flags a contract that no longer holds; test/features/page-contracts.test.mjs checks them against the listed fixtures. When a feature starts relying on a new Torn selector, add it here. url is a regex on the full URL; when (optional) is a selector that must be present before the contract applies (Torn lazy-loads panels); min defaults to 1. A fixture \"id@n\" is checked at recorded step n.",
   "contracts": [
     {
-      "id": "profile-status",
-      "feature": "shitlist",
-      "description": "Shitlist section goes after the profile status box",
+      "id": "profile-panel",
+      "feature": "profile-panel",
+      "description": "The Nuke Family panel goes beside the profile's top section (user information and actions); its parts read Basic Information",
       "url": "profiles\\.php\\?XID=",
       "expect": [
         {
-          "selector": ".profile-status.m-top10",
-          "note": "shitlist/profile.js anchor"
-        }
-      ],
-      "fixtures": [
-        "profiles"
-      ]
-    },
-    {
-      "id": "profile-left",
-      "feature": "reputation / contracts",
-      "description": "Reputation and Active Contract boxes go in the profile's left column",
-      "url": "profiles\\.php\\?XID=",
-      "expect": [
+          "selector": ".profile-wrapper > .profile-left-wrapper .user-information",
+          "note": "profile-panel/panel.js anchor: the first .profile-wrapper is the top section"
+        },
         {
-          "selector": "div.profile-left-wrapper"
+          "selector": ".basic-information .info-table li",
+          "note": "Faction row read for the family badge, contracts and the shitlist"
         }
       ],
       "fixtures": [

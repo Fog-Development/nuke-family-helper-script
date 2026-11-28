@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { launch, openTornPage, respond, screenshot } from "../harness/torn.js";
 import { measureContrast, THEMES } from "../harness/theme.js";
+import { block, PANEL } from "../harness/profile.js";
 
-// Recruiting attempts and staff notes in the profile's Nuke Family Reputation
-// box, and where that box sits (under the Nuke Family Shitlist box, in the
-// right-hand column). Names and factions are made up.
+// The recruiting blocks in the profile's Nuke Family panel: score, attempts
+// and staff notes. Names and factions are made up.
 
 const PERMITTED = { "GET /user/get-own-permissions": { permissions: ["recruiting.predict"] } };
+const ROWS = `${block("attempts")} .nfh-rn-attempt:not(.nfh-rn-attempt--head)`;
 
 let browser;
 before(async () => {
@@ -32,20 +33,24 @@ const NOTE = {
   can_delete: false,
 };
 
-describe("recruiting attempts and staff notes on a profile", () => {
-  it("sits under the shitlist box in the right-hand column, leaving the left to the active contract", async () => {
+const SCORE = {
+  composite: 72,
+  activity: 81,
+  kick_safety: 64,
+  retention: 70,
+  combat: 28,
+  feature_set: "full",
+  explanation: { activity: { up: [{ label: "Daily Xanax", value: 1.2 }], down: [] } },
+};
+
+describe("recruiting blocks in the profile panel", () => {
+  it("shows the score, attempts and notes blocks in that order", async () => {
     const { page, errors, close } = await openTornPage(browser, { page: "profiles", api: { ...PERMITTED, "GET /recruiting/players/1234": { data: box() } } });
     try {
-      await page.waitForSelector(".nfh-reputation .nfh-rn-head");
-      await page.waitForSelector(".nfh-shitlist-profile");
-      const placement = await page.evaluate(() => {
-        const reputation = document.querySelector(".nfh-reputation");
-        return {
-          afterShitlist: reputation.previousElementSibling?.classList.contains("nfh-shitlist-profile"),
-          rightColumn: !!reputation.closest(".profile-right-wrapper") || !reputation.closest(".profile-left-wrapper"),
-        };
-      });
-      assert.deepEqual(placement, { afterShitlist: true, rightColumn: true });
+      await page.waitForSelector(`${block("notes")} [data-rn="add-note"]`);
+      const order = await page.evaluate((panel) => [...document.querySelectorAll(`${panel} .nfh-pp-block`)].map((el) => el.dataset.section), PANEL);
+      assert.deepEqual(order.filter((key) => ["score", "attempts", "notes"].includes(key)), ["score", "attempts", "notes"]);
+      assert.match(await page.locator(`${block("attempts")} .nfh-block__head`).innerText(), /none yet/);
       assert.deepEqual(errors, []);
     } finally {
       await close();
@@ -70,23 +75,38 @@ describe("recruiting attempts and staff notes on a profile", () => {
       };
       const { page, errors, close } = await openTornPage(browser, { page: "profiles", theme, api });
       try {
-        await page.waitForSelector(".nfh-rn-list li");
-        const line = await page.locator(".nfh-rn-list li").first().innerText();
-        assert.match(line, /20 Nov 2026 \(\d+(d|mo) ago\) · Recruiter One \(Nuclear Blast\) · score 63/);
+        await page.waitForSelector(ROWS);
+        assert.match(await page.locator(ROWS).first().innerText(), /20 Nov 2026\s+Recruiter One\s+Nuclear Blast\s+63/);
         assert.match(await page.locator(".nfh-rn-note").first().innerText(), /Ask again in December[\s\S]*Recruiter One \(Nuclear Blast\) · 20 Nov 2026 · with the attempt of 20 Nov 2026/);
-        assert.equal(await page.locator('[data-rn="delete-note"]').count(), 0, "only the author deletes a note");
-        await screenshot(page.locator(".nfh-reputation"), `recruiting-notes-${theme}`);
+        assert.equal(await page.locator('[data-rn="confirm-note"]').count(), 0, "only the author deletes a note");
+        await screenshot(page.locator(PANEL), `recruiting-notes-${theme}`);
 
         await page.click('[data-rn="mark"]');
-        await page.fill('[data-rn-field="mark"]', "Offered a spot, will think about it");
+        await page.fill('[data-rn-field="attempt"]', "Offered a spot, will think about it");
         await page.click('[data-rn="save-attempt"]');
-        await page.waitForSelector('[data-rn="remove-attempt"]');
+        await page.waitForSelector('[data-rn="confirm-attempt"]');
         assert.equal(marked.note, "Offered a spot, will think about it");
-        assert.equal(await page.locator(".nfh-rn-list li").count(), 2);
+        assert.equal(await page.locator(ROWS).count(), 2);
         assert.match(await page.locator(".nfh-rn-note").first().innerText(), /Offered a spot/);
 
-        const { ratio } = await measureContrast(page, ".nfh-rn-muted");
-        assert.ok(ratio >= 4.5, `muted text contrast ${ratio.toFixed(2)} < 4.5`);
+        const { ratio } = await measureContrast(page, ".nfh-rn-meta");
+        assert.ok(ratio >= 4.5, `note meta contrast ${ratio.toFixed(2)} < 4.5`);
+        assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+
+    it(`checks the score and shows it as bars (${theme})`, async () => {
+      const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box() }, "GET /candidate-score/1234": SCORE };
+      const { page, errors, close } = await openTornPage(browser, { page: "profiles", theme, api });
+      try {
+        await page.click(`${block("score")} [data-rn="score"]`);
+        await page.waitForSelector(`${block("score")} .nfh-meter`);
+        assert.equal(await page.locator(`${block("score")} .nfh-meter`).count(), 4);
+        assert.match(await page.locator(`${block("score")} .nfh-rs-total`).innerText(), /72/);
+        assert.equal(await page.locator(`${block("score")} .nfh-meter__fill--low`).count(), 1);
+        await screenshot(page.locator(block("score")), `recruiting-score-${theme}`);
         assert.deepEqual(errors, []);
       } finally {
         await close();
@@ -94,14 +114,35 @@ describe("recruiting attempts and staff notes on a profile", () => {
     });
   }
 
+  it("asks before taking back an attempt", async () => {
+    let removed = false;
+    const api = {
+      ...PERMITTED,
+      "GET /recruiting/players/1234": { data: box({ attempts: [{ ...ATTEMPT, can_remove: true }] }) },
+      "POST /recruiting/attempts/5/delete": () => {
+        removed = true;
+        return { data: box() };
+      },
+    };
+    const { page, close } = await openTornPage(browser, { page: "profiles", api });
+    try {
+      await page.click('[data-rn="confirm-attempt"]');
+      await page.click('[data-rn="remove-attempt"]');
+      await page.waitForSelector(ROWS, { state: "detached" });
+      assert.equal(removed, true);
+    } finally {
+      await close();
+    }
+  });
+
   it("offers only notes on a family member", async () => {
     const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box({ family_member: true, can_mark: false }) } };
     const { page, close } = await openTornPage(browser, { page: "profiles", api });
     try {
       await page.waitForSelector('[data-rn="add-note"]');
+      await page.waitForSelector(block("attempts"), { state: "detached" });
       assert.equal(await page.locator('[data-rn="mark"]').count(), 0);
-      assert.equal(await page.locator(".nfh-rn-head").count(), 1, "no attempts heading");
-      assert.equal(await page.locator(".nfh-rn-head").innerText(), "Staff notes");
+      assert.match(await page.locator(block("notes")).innerText(), /Family: notes only/);
     } finally {
       await close();
     }
@@ -147,10 +188,25 @@ describe("recruiting attempts and staff notes on a profile", () => {
     }
   });
 
+  it("can be switched off in the panel's settings", async () => {
+    const { page, close } = await openTornPage(browser, {
+      page: "profiles",
+      localStorage: { nfhPanelSectionsOff: '["recruiting"]' },
+      api: { ...PERMITTED, "GET /recruiting/players/1234": { data: box() } },
+    });
+    try {
+      await page.waitForSelector(PANEL);
+      await page.waitForTimeout(800);
+      assert.equal(await page.locator(".nfh-rn").count(), 0);
+    } finally {
+      await close();
+    }
+  });
+
   it("isn't shown without the recruiting permission", async () => {
     const { page, apiCalls, close } = await openTornPage(browser, { page: "profiles", api: { "GET /user/get-own-roles": { role: "member", in_reviving_faction: true } } });
     try {
-      await page.waitForSelector(".nfh-reputation");
+      await page.waitForSelector(PANEL);
       await page.waitForTimeout(800);
       assert.equal(await page.locator(".nfh-rn").count(), 0);
       assert.ok(!apiCalls.some((call) => call.path.startsWith("/recruiting/")));

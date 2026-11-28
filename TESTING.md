@@ -27,28 +27,37 @@ real-site pass; do each UI check in both Torn light and dark mode.
 
 ## Profile pages (`torn.com/profiles.php?XID=...`)
 
-- [ ] "Nuke Family Shitlist" section appears below the profile status box.
-- [ ] A player with shitlist entries shows the entries (reason, category,
-      updated time); the section is tinted red/bordered.
-- [ ] A player in a friendly-flagged faction shows the green friendly styling.
-- [ ] The settings cog opens the panel; unchecking a category hides its
-      entries and shows the "N entries hidden by category settings" note;
-      faction-ban categories are locked on.
-- [ ] "Add to Shitlist" shows the warning dialogue, then the form; submitting
+- [ ] One full-width "Nuke Family" panel appears under the user information
+      and actions (above them with the "Where it goes" setting), at 976, 784
+      and 386px, in both themes; two blocks sit side by side, one column on a
+      phone.
+- [ ] A family member's profile starts with the green "Nuke Family member"
+      message (faction, position, days in faction); no friendly shitlist
+      styling anywhere.
+- [ ] A player with shitlist entries shows the red message and a Shitlist
+      block (reason, category, updated time); with none, "Shitlist: Not
+      listed" sits in the fact row with the Add button.
+- [ ] The cog opens the settings; unchecking a category hides its entries and
+      says how many are hidden; faction-ban categories are locked on; the
+      Shitlist switch leaves only faction bans.
+- [ ] "Add to shitlist" shows the warning dialogue, then the form; submitting
       with a category + reason succeeds (check the entry appears on
       nuke.family, with the correct reporter name/ID).
 - [ ] Submitting with no category or empty reason shows the validation error.
-- [ ] A player whose faction has an active revive contract shows the "Active
-      Contract" section with the rules.
-- [ ] "Nuke Family Reputation" box appears (when enabled in settings) with the
-      paid-revives count; toggling it off in settings removes it.
-- [ ] With the `recruiting.predict` permission: "Check Recruiting Score"
-      button appears and clicking it renders the score breakdown.
+- [ ] A player covered by a revive contract shows the teal message and the
+      Revive contract block; Compact keeps the teal message.
+- [ ] Reputation shows in the fact row (when enabled in settings); turning it
+      off in settings removes it.
+- [ ] With the `recruiting.predict` permission: Recruiting score ("Check
+      score" draws the bars), Recruiting attempts and Staff notes blocks.
+- [ ] Compact (title bar button, or the "Open the panel as" setting) shows only
+      tags, no buttons or fields; Expand brings the full panel back. A
+      collapsed section stays collapsed on the next profile.
 
 ## Hospital (`torn.com/hospitalview.php`)
 
-- [ ] Rows are highlighted: teal (active contract), green (friendly faction),
-      red (shitlisted player/faction).
+- [ ] Rows are highlighted: teal (active contract), green (a family faction,
+      unless "Tint family members" is off), red (shitlisted player/faction).
 - [ ] Highlighting persists as the hospital list refreshes/paginates.
 
 ## Chain watch (`factions.php?step=your`, main tab)

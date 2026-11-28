@@ -34,6 +34,8 @@ import reputation from "./features/reputation.js";
 import retals from "./features/retals/index.js";
 import { categoriesStore, shitlistStore } from "./features/shitlist/data.js";
 import shitlistProfile from "./features/shitlist/profile.js";
+import profilePanel from "./features/profile-panel/index.js";
+import recruitingProfile from "./features/recruiting-notes.js";
 import { initTokenCapture } from "./features/token-capture.js";
 
 // Every Torn page-scoped feature. A feature is { name, pages: [PageType],
@@ -42,9 +44,11 @@ import { initTokenCapture } from "./features/token-capture.js";
 // module exporting such an object, list it here, and add a @match line in
 // src/header.txt if it targets a new URL.
 const features = [
+  profilePanel,
   shitlistProfile,
   contracts,
   reputation,
+  recruitingProfile,
   ocFines,
   hospital,
   factionButtons,

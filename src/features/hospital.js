@@ -1,16 +1,19 @@
 import { waitForElm } from "../core/dom.js";
 import { LogInfo } from "../core/log.js";
 import { PageType } from "../core/pages.js";
-import { SettingsManager } from "../core/settings.js";
+import { onSettingsChanged, SettingsManager } from "../core/settings.js";
+import { familyFactions, isFamilyFaction, onUserRoleRefreshed } from "../core/user.js";
 import {
   contractsStore,
   findActiveContract,
   onActiveContractSettingChanged,
 } from "./contracts.js";
 import { shitlistStore } from "./shitlist/data.js";
+import { entriesFor } from "./shitlist/render.js";
 
 // Colour-codes hospital rows: teal for players under an active revive
-// contract, green for friendly factions, red for shitlisted players/factions.
+// contract, green for family members (by faction, a setting), red for
+// shitlisted players/factions.
 
 // Extract player ID and faction ID from a hospital row <li>.
 function getPlayerAndFactionFromHospitalRow(li) {
@@ -42,55 +45,17 @@ function getPlayerAndFactionFromHospitalRow(li) {
   return { playerId, factionId };
 }
 
-// Returns 'friendly', 'shitlist', or null for a player/faction.
+// "shitlist" when a shitlist entry the member sees covers the player or
+// their faction, else null. Friendly entries are retired (family is decided
+// by faction) and never count.
 function checkShitlistStatus(playerId, factionId) {
-  const shitListEntries = shitlistStore.data;
-  if (!shitListEntries) {
-    return null;
-  }
+  return entriesFor(playerId, factionId).shown.length ? "shitlist" : null;
+}
 
-  // Check faction-level entries first (if faction exists)
-  if (factionId) {
-    for (const key in shitListEntries) {
-      if (key.startsWith("f" + factionId + "#")) {
-        const entry = shitListEntries[key];
-
-        // Respect category visibility settings
-        if (
-          SettingsManager.isCategoryVisible(
-            entry.shitListCategoryId,
-            entry.isFactionBan,
-          )
-        ) {
-          if (entry.shitListCategory && entry.shitListCategory.is_friendly) {
-            return "friendly";
-          } else {
-            return "shitlist";
-          }
-        }
-      }
-    }
-  }
-
-  // Check player-level entries (player bans are never friendly)
-  if (playerId) {
-    for (const key in shitListEntries) {
-      if (key.startsWith("p" + playerId + "#")) {
-        const entry = shitListEntries[key];
-
-        if (
-          SettingsManager.isCategoryVisible(
-            entry.shitListCategoryId,
-            entry.isFactionBan,
-          )
-        ) {
-          return "shitlist";
-        }
-      }
-    }
-  }
-
-  return null;
+// "friendly" for a family member, while the member wants family tinted.
+function checkFamilyStatus(factionId) {
+  if (!factionId || !SettingsManager.isFamilyHospitalTint()) return null;
+  return isFamilyFaction(factionId) === true ? "friendly" : null;
 }
 
 function applyHospitalRowColor(li, status) {
@@ -125,6 +90,8 @@ function reprocessHospitalRows() {
 shitlistStore.subscribe(reprocessHospitalRows);
 contractsStore.subscribe(reprocessHospitalRows);
 onActiveContractSettingChanged(reprocessHospitalRows);
+onSettingsChanged(reprocessHospitalRows);
+onUserRoleRefreshed(reprocessHospitalRows);
 
 function processHospitalRows() {
   LogInfo("Processing hospital rows...");
@@ -135,7 +102,8 @@ function processHospitalRows() {
 
   if (
     !(showContracts && contractsStore.data.length) &&
-    !Object.keys(shitlistStore.data).length
+    !Object.keys(shitlistStore.data).length &&
+    !(familyFactions() || []).length
   ) {
     LogInfo("No contracts or shitlist data available");
     return;
@@ -174,8 +142,8 @@ function processHospitalRows() {
       return;
     }
 
-    // Priority 2 & 3: shitlist (friendly or regular)
-    const shitlistStatus = checkShitlistStatus(playerId, factionId);
+    // Priority 2 & 3: family, then the shitlist
+    const shitlistStatus = checkFamilyStatus(factionId) || checkShitlistStatus(playerId, factionId);
     if (shitlistStatus) {
       LogInfo(`Player ${playerId} has shitlist status: ${shitlistStatus}`);
       applyHospitalRowColor(li, shitlistStatus);

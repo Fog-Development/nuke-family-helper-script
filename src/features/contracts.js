@@ -5,8 +5,9 @@ import { IsPage, PageType } from "../core/pages.js";
 import { SettingsManager } from "../core/settings.js";
 import { createSyncedStore } from "../core/synced-store.js";
 import { formatDateTime, parseApiUtcDate } from "../core/time.js";
-import { getFactionId, getPlayerId } from "../core/torn-page.js";
+import { getFactionId, getPlayerId, getProfileFaction } from "../core/torn-page.js";
 import { onUserRoleRefreshed } from "../core/user.js";
+import { setSection } from "./profile-panel/panel.js";
 
 // Who is covered by an active contract. Each entry names a faction and/or a
 // list of players; the site decides the shape, so new kinds of coverage
@@ -46,7 +47,7 @@ export function applyActiveContractSetting() {
     if (contractsStore.isStale()) contractsStore.refresh();
     maybeInsertActiveContract();
   } else {
-    document.querySelector(".nfh-active-contract")?.remove();
+    setSection("contract", null);
   }
   for (const listener of settingListeners) listener();
 }
@@ -83,127 +84,86 @@ export function findActiveContract(factionId, playerId) {
   return match ? match.contract : null;
 }
 
-// On a profile page: check whether the viewed player is covered by an active
-// contract and, if so, insert the "Active Contract" section.
+// On a profile page: the viewed player's active contract (if any) in the Nuke
+// Family panel: a teal message that stays in the compact view, and a block
+// with the contract's rules. With none, a "Revive contract: None" fact.
 export function maybeInsertActiveContract() {
-  if (!IsPage(PageType.Profile) || !SettingsManager.isActiveContractVisible()) {
+  if (!IsPage(PageType.Profile)) {
+    return;
+  }
+  if (!SettingsManager.isActiveContractVisible()) {
+    setSection("contract", null);
     return;
   }
 
-  LogInfo("Waiting for faction info to load before checking contracts...");
-  waitForElm(
-    "div.basic-information.profile-left-wrapper.left > div > div.cont.bottom-round > div > ul",
-  ).then(() => {
-    LogInfo("Checking for active contract...");
-    const activeContract = findActiveContract(getFactionId(), getPlayerId());
-    if (activeContract) {
-      LogInfo("Inserting active contract section:", activeContract);
-      insertActiveContractSection(activeContract);
-    }
+  waitForElm(PROFILE_INFO).then(() => {
+    if (!SettingsManager.isActiveContractVisible()) return;
+    const contract = findActiveContract(getFactionId(), getPlayerId());
+    LogInfo("Active contract:", contract);
+    setSection("contract", contract ? contractSection(contract) : noContractSection());
   });
 }
 
-function insertActiveContractSection(contract) {
-  // Prevent duplicate insertion
-  if (document.querySelector(".nfh-active-contract")) {
-    return;
-  }
+const PROFILE_INFO = "div.basic-information.profile-left-wrapper.left > div > div.cont.bottom-round > div > ul";
 
-  waitForElm("div.profile-left-wrapper").then((elm) => {
-    // Double-check after waiting for element
-    if (document.querySelector(".nfh-active-contract")) {
-      return;
-    }
-
-    const activeContractDiv = document.createElement("div");
-    activeContractDiv.classList.add(
-      "nfh-active-contract",
-      "nfh-section",
-      "m-top10",
-    );
-    activeContractDiv.appendChild(document.createElement("div"));
-
-    const activeContractTitle = document.createElement("p");
-    activeContractTitle.innerText = "Active Contract";
-    activeContractTitle.classList.add(
-      "nfh-active-contract-title",
-      "nfh-section-title",
-      "title-black",
-      "top-round",
-    );
-
-    const contractInfoContainer = buildContractInfoContainer(contract);
-
-    activeContractDiv.appendChild(activeContractTitle);
-    activeContractDiv.appendChild(contractInfoContainer);
-
-    // Insert after the first child of profile-left-wrapper
-    const firstChild = elm.firstChild;
-    if (firstChild && firstChild.nextSibling) {
-      elm.insertBefore(activeContractDiv, firstChild.nextSibling);
-    } else {
-      elm.appendChild(activeContractDiv);
-    }
-  });
+function noContractSection() {
+  return { order: 20, fact: { label: "Revive contract", html: "None" } };
 }
 
-function buildContractInfoContainer(contract) {
-  const contractInfoContainer = document.createElement("div");
-  contractInfoContainer.classList.add(
-    "nfh-active-contract-container",
-    "nfh-section-container",
-  );
+function titleCase(text) {
+  return String(text || "")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (l) => l.toUpperCase());
+}
 
-  const contractInfoList = document.createElement("ul");
-  contractInfoList.classList.add(
-    "nfh-active-contract-list",
-    "nfh-section-list",
-  );
+// Who may be revived for pay, in words: one line per rule.
+export function contractRuleLines(contract) {
+  const rules = Array.isArray(contract.rules) ? contract.rules : [];
+  if (rules.length > 1) return rules.map(String);
+  const online = [contract.rule_is_online ? "online" : null, contract.rule_is_away ? "idle" : null, contract.rule_is_offline ? "offline" : null].filter(Boolean);
+  return [
+    `${contract.rule_revive_chance_percentage}% chance or higher`,
+    titleCase(contract.rule_player_status),
+    online.length ? `When ${online.join(" or ")}` : "",
+  ].filter(Boolean);
+}
 
-  // A contract can pay revives under several rules at once (e.g. auto at
-  // 50%+, or requested at any chance); then list the rules instead of the
-  // single rule's details.
+function contractSection(contract) {
+  const factionName = getProfileFaction()?.name;
+  const who = factionName ? ` · ${escapeHtml(factionName)}` : "";
+  const started = `${formatDateTime(parseApiUtcDate(contract.contract_start_date))} TCT`;
+  const summary = [...contractRuleLines(contract), contract.is_premium ? "Premium" : "", `Since ${started}`]
+    .filter(Boolean)
+    .map((part) => `<span>${escapeHtml(part)}</span>`)
+    .join("");
+
   const rules = Array.isArray(contract.rules) ? contract.rules : [];
   const items =
     rules.length > 1
       ? rules.map((rule, index) => [`Rule ${index + 1}`, rule])
       : [
-          [
-            "Minimum Revive Chance",
-            `${contract.rule_revive_chance_percentage}%`,
-          ],
-          [
-            "Player Status",
-            contract.rule_player_status
-              .replace(/_/g, " ")
-              .toLowerCase()
-              .replace(/\b\w/g, (l) => l.toUpperCase()),
-          ],
-          ["Online Required", contract.rule_is_online ? "Yes" : "No"],
-          ["Idle Allowed", contract.rule_is_away ? "Yes" : "No"],
-          ["Offline Allowed", contract.rule_is_offline ? "Yes" : "No"],
+          ["Revive chance", `${contract.rule_revive_chance_percentage}% or higher`],
+          ["Player status", titleCase(contract.rule_player_status)],
+          ["Online", contract.rule_is_online ? "Yes" : "No"],
+          ["Idle", contract.rule_is_away ? "Yes" : "No"],
+          ["Offline", contract.rule_is_offline ? "Yes" : "No"],
         ];
+  items.push(["Premium", contract.is_premium ? "Yes" : "No"], ["Started", started]);
+  if (contract.note) items.push(["Note", contract.note]);
 
-  items.push(
-    ["Premium Contract", contract.is_premium ? "Yes" : "No"],
-    [
-      "Start Date",
-      `${formatDateTime(parseApiUtcDate(contract.contract_start_date))} TCT`,
-    ],
-  );
+  const body = document.createElement("div");
+  body.className = "nfh-active-contract";
+  body.innerHTML = items
+    .map(([key, value]) => `<div class="nfh-row"><span class="nfh-row__label">${escapeHtml(key)}</span><span class="nfh-row__value">${escapeHtml(value)}</span></div>`)
+    .join("");
 
-  if (contract.note) {
-    items.push(["Note", contract.note]);
-  }
-
-  for (const [key, value] of items) {
-    const li = document.createElement("li");
-    li.innerHTML = `<span class="nfh-list-key">${escapeHtml(key)}:</span><span class="nfh-list-value">${escapeHtml(value)}</span>`;
-    contractInfoList.appendChild(li);
-  }
-
-  contractInfoContainer.appendChild(contractInfoList);
-  return contractInfoContainer;
+  return {
+    order: 20,
+    flagged: true,
+    message: { tone: "info", html: `<b>Revive contract${who}</b>${summary}`, keepInCompact: true },
+    block: { title: "Revive contract", meta: "Active", body },
+  };
 }
 
 export default {

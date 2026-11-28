@@ -2,10 +2,12 @@ import { api } from "../../core/api.js";
 import { getApiToken } from "../../core/auth.js";
 import { escapeHtml, waitForElm } from "../../core/dom.js";
 import { IsPage, PageType } from "../../core/pages.js";
+import { onSettingsChanged, SettingsManager } from "../../core/settings.js";
 import { getItem, setItem } from "../../core/storage.js";
 import { getFactionId, getPlayerId, getUserscriptUsersPlayerId } from "../../core/torn-page.js";
 import { getOwnPermissions } from "../../core/user.js";
 import { ocConfigStore } from "../organized-crimes/data.js";
+import { setSection } from "../profile-panel/panel.js";
 import { openFineForm } from "./form.js";
 import { bannerText, clampPanel, PANEL_MARGIN, panelPosition } from "./logic.js";
 
@@ -57,47 +59,44 @@ async function canFineProfile() {
   return Boolean(theirs && own) && String(own) === String(theirs);
 }
 
+let profileBox = null;
+
+onSettingsChanged(() => {
+  if (IsPage(PageType.Profile)) insertProfileBox();
+});
+
+// The "OC fines" block in the profile's Nuke Family panel.
 async function insertProfileBox() {
   if (!IsPage(PageType.Profile) || !getApiToken()) return;
   const playerId = getPlayerId();
   if (!playerId || String(playerId) === String(getUserscriptUsersPlayerId())) return;
-  if (document.querySelector(`.${BOX_CLASS}`)) return;
-  if (!(await canFineProfile())) return;
+  if (!SettingsManager.isSectionOn("ocFines")) {
+    setSection("ocFines", null);
+    return;
+  }
+  if (!profileBox || profileBox.playerId !== playerId) {
+    if (!(await canFineProfile()) || playerId !== getPlayerId()) return;
+    profileBox = { playerId, body: buildProfileBox(playerId) };
+  }
+  setSection("ocFines", { order: 70, block: { title: "OC fines", meta: "your faction", body: profileBox.body } });
+}
 
-  const wrapper = await waitForElm("div.profile-left-wrapper");
-  if (document.querySelector(`.${BOX_CLASS}`)) return;
-
+function buildProfileBox(playerId) {
   const box = document.createElement("div");
-  box.className = `${BOX_CLASS} nfh-section m-top10`;
-  box.innerHTML = `<div>
-    <p class="nfh-section-title title-black top-round">OC Fines</p>
-    <div class="nfh-section-container">
-      <button type="button" class="nfh-ocf-open">Give OC fine</button>
-      <div class="nfh-ocf-slot"></div>
-    </div>
-  </div>`;
-
+  box.className = BOX_CLASS;
+  box.innerHTML = `<div class="nfh-block__actions"><button type="button" class="torn-btn nfh-ocf-open">Give OC fine</button></div><div class="nfh-ocf-slot"></div>`;
   const openButton = box.querySelector(".nfh-ocf-open");
   const slot = box.querySelector(".nfh-ocf-slot");
   openButton.addEventListener("click", () => {
-    openButton.hidden = true;
+    openButton.parentElement.hidden = true;
     openFineForm(slot, {
       playerId,
       onClose: () => {
-        openButton.hidden = false;
+        openButton.parentElement.hidden = false;
       },
     });
   });
-
-  // Below the reputation box when it is there, else where it would be.
-  const reputation = document.querySelector(".nfh-reputation");
-  if (reputation) {
-    reputation.insertAdjacentElement("afterend", box);
-  } else if (wrapper.firstChild && wrapper.firstChild.nextSibling) {
-    wrapper.insertBefore(box, wrapper.firstChild.nextSibling);
-  } else {
-    wrapper.appendChild(box);
-  }
+  return box;
 }
 
 async function loadMine() {

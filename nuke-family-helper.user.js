@@ -370,26 +370,32 @@ body:not(.dark-mode) {
     background: rgba(255, 255, 255, 0.08);
 }
 
+/* Two balanced columns, dealt out by balanceFlow() in core/flow.js */
 .nfh-flow {
-    column-count: 2;
-    column-gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
 }
 
-.nfh-flow > * {
-    display: inline-block;
-    width: 100%;
-    margin-bottom: 8px;
-    break-inside: avoid;
-    vertical-align: top;
+.nfh-flow--single {
+    grid-template-columns: minmax(0, 1fr);
 }
 
-.nfh-flow > *:only-child {
-    margin-bottom: 0;
+.nfh-flow__col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.nfh-flow__col:empty {
+    display: none;
 }
 
 @container (max-width: 600px) {
     .nfh-flow {
-        column-count: 1;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -710,129 +716,298 @@ textarea.nfh-input {
     overflow: auto;
 }
 
-.nfh-section {
-    margin-top: 10px;
-    background-color: var(--nfh-bg);
-    border-radius: 5px;
+/* ---- Profile panel (features/profile-panel, STYLEGUIDE.md) ---- */
+
+.nfh-pp {
+    clear: both;
+}
+
+.nfh-pp [hidden],
+.nfh-overlay [hidden] {
+    display: none !important;
+}
+
+.nfh-pp-messages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+}
+
+.nfh-pp-messages:empty {
+    display: none;
+}
+
+.nfh-panel--compact .nfh-pp-facts,
+.nfh-panel--compact .nfh-pp-flow,
+.nfh-panel--compact .nfh-pp-msg:not(.nfh-pp-msg--keep) {
+    display: none !important;
+}
+
+.nfh-pp-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nfh-pp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nfh-pp-tags .nfh-tag {
+    padding: 3px 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-pp-line {
+    padding: 6px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    white-space: nowrap;
     overflow: hidden;
-    font-family: 'Roboto', sans-serif;
+    text-overflow: ellipsis;
 }
 
-.nfh-section-title {
-    padding: 8px 12px;
-    font-weight: 600;
-    font-size: 14px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
+.nfh-pp .nfh-block__head--toggle {
+    min-height: 34px;
 }
 
-.nfh-section-container {
-    padding: 10px 12px !important;
-    background-color: var(--nfh-container-bg);
+/* The settings window, opened from the panel's cog */
+.nfh-pp-group {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 10px;
+    border-top: 6px solid var(--nfh-gutter);
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font-size: 13px;
+    font-weight: bold;
 }
 
-.nfh-section-list {
-    list-style-type: none;
-    padding-left: 0;
+.nfh-pp-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-pp-setting .nfh-input {
+    width: auto;
+    max-width: 60%;
+}
+
+.nfh-pp-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    cursor: pointer;
+}
+
+.nfh-pp-check input {
+    flex: none;
+    width: 16px;
+    height: 16px;
     margin: 0;
 }
 
-.nfh-section-list li {
+.nfh-pp-check__label {
+    display: block;
+}
+
+.nfh-pp-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--nfh-muted);
+}
+
+.nfh-pp-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nfh-pp-categories .nfh-pp-check {
+    border-bottom: 0;
+}
+
+.nfh-pp-note {
+    padding: 8px 10px;
+    border-top: 1px solid var(--nfh-sep);
+}
+
+/* Shitlist entries and the add form */
+.nfh-sl-entry + .nfh-sl-entry {
+    border-top: 4px solid var(--nfh-gutter);
+}
+
+.nfh-sl-entry .nfh-tag {
+    margin-left: 4px;
+}
+
+.nfh-shitlist-add-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nfh-shitlist-add-description {
+    margin: 0;
+}
+
+.nfh-shitlist-add-actions,
+.nfh-rn-actions,
+.nfh-dialog__actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Recruiting score (profile panel and the score badges' reasons) */
+.nfh-rs-total {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
     margin-bottom: 8px;
-    padding: 8px 10px 8px 20px;
-    background-color: var(--nfh-section-bg);
-    border-radius: 3px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--nfh-text);
-    position: relative;
 }
 
-.nfh-shitlist-entry-profile-container {
-  background-color: var(--nfh-container-bg) !important;
-  border-bottom: 0px !important;
+.nfh-rs-total__value {
+    font-size: 26px;
+    line-height: 28px;
 }
 
-.nfh-section-list li::before {
-    content: '\u25B6';
-    position: absolute;
-    left: 8px;
-    top: 11px;
-    color: #4caf50;
-    font-size: 10px;
+.nfh-rs-drivers {
+    margin: -3px 0 0 86px;
+    font-size: 11px;
+    line-height: 15px;
+    overflow-wrap: anywhere;
 }
 
-.nfh-shitlist-profile-list li {
-  margin-bottom: 8px;
-    padding: 8px 10px 8px 20px;
-    background-color: var(--nfh-section-bg);
-    border-radius: 3px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--nfh-text);
-    position: relative;
+/* Recruiting attempts and staff notes */
+.nfh-rn-attempts {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;
 }
 
-.nfh-shitlist-profile-list li::before {
-    content: '\u25B6';
-    position: absolute;
-    left: 8px;
-    top: 11px;
-    color: #4caf50;
-    font-size: 10px;
+.nfh-rn-attempt {
+    display: contents;
 }
 
-.nfh-list-key {
-    font-weight: 600;
-    color: var(--nfh-list-key);
-    display: inline-block;
-    width: 100px;
-    vertical-align: top;
+.nfh-rn-attempt > * {
+    min-width: 0;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--nfh-sep);
 }
 
-.nfh-list-value {
-    display: inline-block;
-    width: calc(100% - 105px);
-    vertical-align: top;
+.nfh-rn-attempt--head > * {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-muted);
+    font-weight: bold;
 }
 
-.nfh-shitlist-entry-container {
-    border-left: 3px solid #4caf50;
-    background-color: var(--nfh-container-bg);
+.nfh-rn-note {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
 }
 
-.nfh-extra-shitlist-entry-condition {
-    font-size: 12px;
-    color: #4caf50;
-    margin-left: 5px;
+.nfh-rn-note:nth-child(even) {
+    background: var(--nfh-row-alt-bg);
 }
 
-.nfh-btn {
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    border: none;
-    padding: 6px 10px;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    font-size: 13px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+.nfh-rn-note-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nfh-rn-meta {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--nfh-muted);
+}
+
+.nfh-rn-note .nfh-rn-actions,
+.nfh-rn-form .nfh-rn-actions {
     margin-top: 8px;
 }
 
-.nfh-btn:hover {
-    background-color: var(--nfh-btn-hover);
+.nfh-rn-confirm {
+    white-space: nowrap;
 }
 
-.nfh-shitlist-entry-profile-container-friendly {
-  border-right: 3px solid #4caf50;
+/* Dialogs (the shitlist warning) */
+.nfh-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.6);
 }
 
-.nfh-shitlist-entry-container-friendly {
-  background-color: #00ff1466 !important;
-  border-left: 0px !important;
+.nfh-dialog {
+    width: min(480px, 100%);
+    margin-top: 0;
+}
+
+.nfh-dialog__text p {
+    margin: 0 0 8px;
+}
+
+.nfh-dialog__list {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.nfh-dialog__list li {
+    display: list-item;
+    margin-bottom: 4px;
+    list-style: disc;
+}
+
+.nfh-dialog__actions {
+    justify-content: flex-end;
+}
+
+@container (max-width: 600px) {
+    .nfh-pp-categories {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nfh-pp-setting {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .nfh-pp-setting .nfh-input {
+        max-width: none;
+    }
+
+    .nfh-pp .nfh-block__head--toggle {
+        min-height: 38px;
+    }
+
+    .nfh-rn-attempts {
+        grid-template-columns: 84px minmax(0, 1fr) 34px auto;
+    }
+
+    .nfh-rn-attempt > :nth-child(3) {
+        display: none;
+    }
+
+    .nfh-rs-drivers {
+        margin-left: 0;
+    }
 }
 
 /* Hospital row highlight styles */
@@ -846,119 +1021,6 @@ textarea.nfh-input {
 
 .nfh-hospital-shitlist {
   background-color: #f933337d !important;
-}
-
-/* Settings panel styles */
-.nfh-shitlist-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    position: relative;
-}
-
-.nfh-settings-cog {
-    cursor: pointer;
-    color: var(--nfh-text);
-    font-size: 16px;
-    margin-right: 10px;
-    transition: transform 0.3s ease;
-}
-
-.nfh-settings-cog:hover {
-    color: #4caf50;
-    transform: rotate(90deg);
-}
-
-.nfh-settings-panel {
-    background-color: var(--nfh-section-bg);
-    border-radius: 5px;
-    padding: 15px;
-    border: 1px solid var(--nfh-border);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-    position: fixed;
-    z-index: 9999;
-    width: 250px;
-    right: 20px;
-    bottom: 50px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    max-width: 95vw;
-    display: flex;
-    flex-direction: column;
-}
-
-.nfh-settings-title {
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 10px;
-    color: var(--nfh-text);
-    border-bottom: 1px solid var(--nfh-border);
-    padding-bottom: 5px;
-}
-
-.nfh-category-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 8px;
-    padding: 5px;
-    border-radius: 3px;
-    transition: background-color 0.2s;
-}
-
-.nfh-category-item:hover {
-    background-color: var(--nfh-btn-bg);
-}
-
-.nfh-category-item input[type="checkbox"] {
-    margin-right: 8px;
-}
-
-.nfh-category-item.faction-locked {
-    opacity: 0.8;
-    pointer-events: none;
-}
-
-.nfh-category-item.faction-locked input[type="checkbox"] {
-    cursor: not-allowed;
-}
-
-/* A setting the script decides, with the reason on hover and in a note below
-   (hover alone does nothing on a phone). Unlike faction-locked it keeps
-   pointer events, or the tooltip would never show. */
-.nfh-category-item.nfh-setting-locked {
-    opacity: 0.8;
-    cursor: not-allowed;
-}
-
-.nfh-setting-note {
-    font-size: 11px;
-    color: var(--nfh-hidden-count);
-    margin: -4px 0 6px 5px;
-    font-style: italic;
-}
-
-.nfh-hidden-count {
-    font-size: 11px;
-    color: var(--nfh-hidden-count);
-    margin-top: 5px;
-    font-style: italic;
-}
-
-.nfh-close-settings {
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    border: none;
-    padding: 5px 10px;
-    border-radius: 3px;
-    cursor: pointer;
-    font-size: 12px;
-    margin-top: 10px;
-    transition: background-color 0.2s;
-    width: 100%;
-}
-
-.nfh-close-settings:hover {
-    background-color: var(--nfh-btn-hover);
 }
 
 /* Chain watch bar (own faction page) */
@@ -2618,20 +2680,6 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 
 /* OC fines (features/oc-fines): profile box, shared form, crimes-page modal,
    unpaid banner, and the mail bar's recent fines. */
-.nfh-ocf-open {
-    cursor: pointer;
-    width: 100%;
-    padding: 5px 8px;
-    border-radius: 5px;
-    border: 1px solid var(--nfh-border, #444);
-    background: var(--nfh-btn-bg, #333);
-    color: inherit;
-}
-
-.nfh-ocf-open:hover {
-    background: var(--nfh-btn-hover, #444);
-}
-
 .nfh-ocf-form {
     display: flex;
     flex-direction: column;
@@ -2987,101 +3035,6 @@ body.dark-mode .nfh-rs-detail {
     background-color: rgba(142, 98, 214, 0.45);
 }
 
-/* Recruiting attempts and staff notes in the profile's reputation box */
-.nfh-rn {
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.nfh-rn-head {
-    margin: 10px 0 4px;
-    font-weight: 700;
-}
-
-.nfh-rn-list {
-    margin: 0 0 6px;
-    padding-left: 16px;
-    list-style: disc;
-}
-
-.nfh-rn-list li {
-    margin-bottom: 2px;
-}
-
-.nfh-rn-muted {
-    color: var(--nfh-list-key);
-}
-
-.nfh-rn-error {
-    margin-top: 6px;
-    color: #d33;
-}
-
-.nfh-rn-note {
-    margin-bottom: 6px;
-    padding: 5px 7px;
-    border-left: 3px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-container-bg);
-}
-
-.nfh-rn-note-body {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.nfh-rn-btn {
-    margin-top: 4px;
-    padding: 3px 8px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 5px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    cursor: pointer;
-}
-
-.nfh-rn-btn:hover {
-    background-color: var(--nfh-btn-hover);
-}
-
-.nfh-rn-btn--primary {
-    border-color: #4caf50;
-}
-
-.nfh-rn-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.nfh-rn-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.nfh-rn-text {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 56px;
-    padding: 4px 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-container-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    resize: vertical;
-}
-
-.nfh-rn-actions {
-    display: flex;
-    gap: 6px;
-}
-
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */
 #nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {
     position: relative;
@@ -3323,7 +3276,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     "nfhOcHint",
     "nfhOcItemShow",
     "nfhOcFinePanel",
-    "nfhRsAutoWarned"
+    "nfhRsAutoWarned",
+    "nfhPanelPlacement",
+    "nfhPanelView",
+    "nfhPanelRemember",
+    "nfhPanelCollapsed",
+    "nfhPanelSectionsOff",
+    "nfhFamilyMark",
+    "nfhFamilyHospital"
   ];
   var UNSAVED_KEY = "nfhNativeStorageUnsaved";
   var LOAD_TIMEOUT_MS = 3e3;
@@ -3671,12 +3631,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
     return readReply(response, method, path);
   }
-  async function publicApi(path, options = {}) {
+  async function publicApi(path, options2 = {}) {
     try {
-      return await api(path, { ...options, token: "" });
+      return await api(path, { ...options2, token: "" });
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      return pageRequest(path, options);
+      return pageRequest(path, options2);
     }
   }
   function readReply(response, method, path) {
@@ -3744,6 +3704,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
           role: result["role"],
           // Absent from an older site: unknown, not "no".
           reviving: typeof result["in_reviving_faction"] === "boolean" ? result["in_reviving_faction"] : null,
+          // The family's factions ({ id, name }); null from an older site.
+          family: Array.isArray(result["family_factions"]) ? result["family_factions"] : null,
           timestamp: Date.now()
         })
       );
@@ -3759,18 +3721,32 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   }
   var staleRefreshStarted = false;
   function inRevivingFaction() {
+    const saved2 = savedRole((role) => typeof role.reviving === "boolean");
+    return saved2 ? saved2.reviving : null;
+  }
+  function familyFactions() {
+    const saved2 = savedRole((role) => Array.isArray(role.family));
+    return saved2 ? saved2.family : null;
+  }
+  function isFamilyFaction(factionId) {
+    const family = familyFactions();
+    if (!family) return null;
+    if (factionId == null || factionId === "") return false;
+    return family.some((faction) => String(faction.id) === String(factionId));
+  }
+  function savedRole(has) {
     let saved2 = null;
     try {
       saved2 = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || "null");
     } catch (e) {
     }
-    const known2 = saved2 && typeof saved2.reviving === "boolean";
+    const known2 = Boolean(saved2 && has(saved2));
     const fresh2 = known2 && saved2.timestamp && Date.now() - saved2.timestamp < PERMISSIONS_CACHE_TTL_MS;
     if (!fresh2 && !staleRefreshStarted && getApiToken()) {
       staleRefreshStarted = true;
       refreshUserRole();
     }
-    return known2 ? saved2.reviving : null;
+    return known2 ? saved2 : null;
   }
   var RECRUITING_PERMISSION = "recruiting.predict";
   function cachedPermissions() {
@@ -4149,6 +4125,29 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
     return null;
   }
+  function getProfileFaction() {
+    const link = document.querySelector(
+      ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']"
+    );
+    if (!link) return null;
+    const id = new URLSearchParams(link.href.split("?")[1] || "").get("ID");
+    const holder = link.parentElement;
+    const before = [];
+    for (const node of holder.childNodes) {
+      if (node === link) break;
+      before.push(node.textContent);
+    }
+    const position = before.join("").replace(/\s+of\s*$/i, "").trim();
+    const value = link.closest(".user-info-value") || holder;
+    const titled = value.querySelector("[title]");
+    const days = (titled && titled.getAttribute("title") || "").match(/([\d,]+)\s+days?/i);
+    return {
+      id: id || null,
+      name: link.textContent.trim() || null,
+      position: position || null,
+      days: days ? Number(days[1].replace(/,/g, "")) : null
+    };
+  }
   function getUserscriptUsersPlayerId() {
     try {
       return getCookie("uid");
@@ -4268,11 +4267,11 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   var BEEP_HZ = 440;
   var MIN_CHAIN_HITS = 25;
   function readChainTimer() {
-    const box = document.querySelector(".chain-box");
-    if (!box) return null;
-    const title = box.querySelector(".chain-box-title");
-    const timeLeft = box.querySelector(".chain-box-timeleft");
-    const count = box.querySelector(".chain-box-center-stat");
+    const box2 = document.querySelector(".chain-box");
+    if (!box2) return null;
+    const title = box2.querySelector(".chain-box-title");
+    const timeLeft = box2.querySelector(".chain-box-timeleft");
+    const count = box2.querySelector(".chain-box-center-stat");
     const match = timeLeft && timeLeft.textContent.trim().match(/^(\d+):(\d{2})$/);
     const hits = count ? count.textContent.replace(/[,\s]/g, "") : "";
     return {
@@ -4450,8 +4449,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     );
     return board;
   }
-  async function boardCall(path, options) {
-    return remember((await api(path, options)).data);
+  async function boardCall(path, options2) {
+    return remember((await api(path, options2)).data);
   }
   function fetchBoard(watchId) {
     return boardCall(`/chain-watch/${watchId}`);
@@ -5264,7 +5263,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     { selector: "#faction-crimes-root", place: "beforebegin" },
     { selector: "#nfh-chain-watch", place: "afterend" },
     { selector: "#nfh-war-bar", place: "afterend" },
-    { selector: ".nfh-shitlist-profile", place: "beforeend" }
+    { selector: "#nfh-profile-panel > .nfh-panel__body", place: "beforeend" }
   ];
   var phase = null;
   var pollTimer = null;
@@ -5703,8 +5702,70 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     },
     setActiveContractVisible: (isVisible) => {
       setItem("nfhShowActiveContract", String(isVisible));
+    },
+    // The profile's Nuke Family panel (features/profile-panel).
+    // Where the panel goes: "under" Torn's user information and actions (the
+    // default), or "above" them.
+    getPanelPlacement: () => readString("nfhPanelPlacement") === "above" ? "above" : "under",
+    setPanelPlacement: (placement) => setItem("nfhPanelPlacement", placement === "above" ? "above" : "under"),
+    // How the panel opens: "full" (the default), "compact" (read-only summary),
+    // or "auto" (compact unless something on the profile is flagged).
+    getPanelView: () => {
+      const view3 = readString("nfhPanelView");
+      return view3 === "compact" || view3 === "auto" ? view3 : "full";
+    },
+    setPanelView: (view3) => setItem("nfhPanelView", view3 === "compact" || view3 === "auto" ? view3 : "full"),
+    // Whether sections the member collapsed stay collapsed on the next profile.
+    isRememberCollapsed: () => readString("nfhPanelRemember") !== "false",
+    setRememberCollapsed: (remember2) => {
+      setItem("nfhPanelRemember", String(remember2));
+      if (!remember2) setItem("nfhPanelCollapsed", "[]");
+    },
+    getCollapsedSections: () => readList("nfhPanelCollapsed"),
+    setSectionCollapsed: (key, collapsed2) => {
+      const keys = readList("nfhPanelCollapsed").filter((k) => k !== key);
+      if (collapsed2) keys.push(key);
+      setItem("nfhPanelCollapsed", JSON.stringify(keys));
+    },
+    // Sections the member can switch off in the panel's settings ("shitlist",
+    // "recruiting", "ocFines"); reputation and the contract keep their own
+    // settings above. All on by default.
+    isSectionOn: (key) => !readList("nfhPanelSectionsOff").includes(key),
+    setSectionOn: (key, on) => {
+      const off = readList("nfhPanelSectionsOff").filter((k) => k !== key);
+      if (!on) off.push(key);
+      setItem("nfhPanelSectionsOff", JSON.stringify(off));
+    },
+    // Family members (players in a family faction) are marked on their profile
+    // and tinted in the hospital list; both on by default.
+    isFamilyMarked: () => readString("nfhFamilyMark") !== "false",
+    setFamilyMarked: (on) => setItem("nfhFamilyMark", String(on)),
+    isFamilyHospitalTint: () => readString("nfhFamilyHospital") !== "false",
+    setFamilyHospitalTint: (on) => setItem("nfhFamilyHospital", String(on)),
+    // Tell whoever draws something these settings decide that one changed.
+    changed: () => {
+      for (const listener of changeListeners) listener();
     }
   };
+  var changeListeners = [];
+  function onSettingsChanged(listener) {
+    changeListeners.push(listener);
+  }
+  function readString(key) {
+    try {
+      return getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  function readList(key) {
+    try {
+      const value = JSON.parse(getItem(key) || "[]");
+      return Array.isArray(value) ? value.map(String) : [];
+    } catch (e) {
+      return [];
+    }
+  }
 
   // src/core/synced-store.js
   function createSyncedStore({
@@ -5787,6 +5848,318 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return store;
   }
 
+  // src/core/flow.js
+  var NARROW_PX = 600;
+  function columns(flow) {
+    let cols = flow.querySelectorAll(":scope > .nfh-flow__col");
+    if (cols.length !== 2) {
+      flow.replaceChildren();
+      for (let i = 0; i < 2; i++) {
+        const col = document.createElement("div");
+        col.className = "nfh-flow__col";
+        flow.appendChild(col);
+      }
+      cols = flow.querySelectorAll(":scope > .nfh-flow__col");
+    }
+    return [cols[0], cols[1]];
+  }
+  function balanceFlow(flow, blocks2) {
+    const [left, right] = columns(flow);
+    const wanted = new Set(blocks2);
+    for (const col of [left, right]) {
+      for (const child of [...col.children]) {
+        if (!wanted.has(child)) child.remove();
+      }
+    }
+    for (const block of blocks2) {
+      if (!block.parentElement || block.parentElement !== left && block.parentElement !== right) left.appendChild(block);
+    }
+    const narrow = flow.clientWidth > 0 && flow.clientWidth < NARROW_PX;
+    const focused = blocks2.find((block) => block.contains(document.activeElement));
+    const target = [[], []];
+    const height = [0, 0];
+    for (const block of blocks2) {
+      let side;
+      if (narrow) side = 0;
+      else if (block === focused) side = block.parentElement === right ? 1 : 0;
+      else side = height[1] < height[0] ? 1 : 0;
+      target[side].push(block);
+      height[side] += block.offsetHeight + 8;
+    }
+    for (const [index, col] of [left, right].entries()) {
+      const current = [...col.children];
+      const want = target[index];
+      if (current.length === want.length && current.every((child, i) => child === want[i])) continue;
+      for (const block of want) {
+        if (block === focused && block.parentElement === col) continue;
+        col.appendChild(block);
+      }
+    }
+    flow.classList.toggle("nfh-flow--single", target[1].length === 0);
+    flow.hidden = blocks2.length === 0;
+  }
+
+  // src/features/profile-panel/panel.js
+  var PANEL_ID = "nfh-profile-panel";
+  var ANCHOR = ".profile-wrapper";
+  var sections = /* @__PURE__ */ new Map();
+  var blocks = /* @__PURE__ */ new Map();
+  var panel = null;
+  var panelPlayer = null;
+  var mounting = null;
+  var renderQueued = false;
+  var viewOverride = null;
+  var settingsOpener = null;
+  var ICONS = {
+    danger: '<path d="M12 5v9"></path><path d="M12 19h.01"></path>',
+    warning: '<path d="M12 5v9"></path><path d="M12 19h.01"></path>',
+    info: '<path d="M12 5v14"></path><path d="M5 12h14"></path>',
+    success: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>'
+  };
+  var COG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>';
+  onSettingsChanged(() => {
+    if (panel && panel.root.isConnected) {
+      placePanel(panel.root);
+    }
+    scheduleRender();
+  });
+  function setSection(key, spec) {
+    forgetOtherPlayer();
+    if (spec) sections.set(key, spec);
+    else sections.delete(key);
+    scheduleRender();
+  }
+  function registerSettings(open) {
+    settingsOpener = open;
+  }
+  function settingsHost() {
+    return panel ? panel.settings : null;
+  }
+  function refreshPanel() {
+    scheduleRender();
+  }
+  function forgetOtherPlayer() {
+    const playerId = String(getPlayerId() || "");
+    if (panelPlayer !== null && panelPlayer !== playerId) {
+      sections.clear();
+      blocks.clear();
+      viewOverride = null;
+      if (panel) panel.root.remove();
+      panel = null;
+    }
+    panelPlayer = playerId;
+  }
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    queueMicrotask(async () => {
+      renderQueued = false;
+      if (!IsPage(PageType.Profile)) return;
+      if (!hasContent()) {
+        if (panel) panel.root.remove();
+        return;
+      }
+      if (!await ensurePanel()) return;
+      render3();
+    });
+  }
+  function hasContent() {
+    for (const spec of sections.values()) {
+      if (spec.message || spec.fact || spec.block) return true;
+    }
+    return false;
+  }
+  async function ensurePanel() {
+    if (panel && panel.root.isConnected) return true;
+    if (panel && !panel.root.isConnected) {
+      const anchor = document.querySelector(ANCHOR);
+      if (anchor) {
+        placePanel(panel.root);
+        return true;
+      }
+    }
+    if (!mounting) {
+      mounting = waitForElm(ANCHOR).then(() => {
+        mounting = null;
+        if (!panel) panel = buildPanel();
+        placePanel(panel.root);
+      });
+    }
+    await mounting;
+    return Boolean(panel);
+  }
+  function placePanel(root4) {
+    const anchor = document.querySelector(ANCHOR);
+    if (!anchor) return;
+    if (SettingsManager.getPanelPlacement() === "above") {
+      if (anchor.previousElementSibling !== root4) anchor.insertAdjacentElement("beforebegin", root4);
+    } else if (anchor.nextElementSibling !== root4) {
+      anchor.insertAdjacentElement("afterend", root4);
+    }
+  }
+  function buildPanel() {
+    const root4 = document.createElement("section");
+    root4.id = PANEL_ID;
+    root4.className = "nfh-panel nfh-pp";
+    root4.setAttribute("aria-label", "Nuke Family");
+    root4.innerHTML = `
+    <div class="nfh-panel__title title-black top-round">
+      <span>Nuke Family</span>
+      <span class="nfh-panel__tools">
+        <button type="button" class="nfh-icon-btn" data-pp="view" aria-pressed="false">Compact</button>
+        <button type="button" class="nfh-icon-btn" data-pp="settings" aria-label="Panel settings" title="Panel settings">${COG}</button>
+      </span>
+    </div>
+    <div class="nfh-panel__body">
+      <div class="nfh-pp-settings" hidden></div>
+      <div class="nfh-pp-messages"></div>
+      <div class="nfh-pp-compact" hidden></div>
+      <div class="nfh-facts nfh-pp-facts" hidden></div>
+      <div class="nfh-flow nfh-pp-flow"></div>
+    </div>`;
+    const view3 = root4.querySelector('[data-pp="view"]');
+    view3.addEventListener("click", () => {
+      viewOverride = !root4.classList.contains("nfh-panel--compact");
+      render3();
+    });
+    root4.querySelector('[data-pp="settings"]').addEventListener("click", () => {
+      if (settingsOpener) settingsOpener();
+    });
+    if (typeof ResizeObserver === "function") {
+      let width = 0;
+      new ResizeObserver(() => {
+        if (root4.clientWidth === width) return;
+        width = root4.clientWidth;
+        layoutBlocks();
+      }).observe(root4);
+    }
+    return {
+      root: root4,
+      view: view3,
+      settings: root4.querySelector(".nfh-pp-settings"),
+      messages: root4.querySelector(".nfh-pp-messages"),
+      compact: root4.querySelector(".nfh-pp-compact"),
+      facts: root4.querySelector(".nfh-pp-facts"),
+      flow: root4.querySelector(".nfh-pp-flow")
+    };
+  }
+  function ordered() {
+    return [...sections.entries()].sort((a, b) => (a[1].order ?? 50) - (b[1].order ?? 50));
+  }
+  function render3() {
+    if (!panel) return;
+    const list = ordered();
+    panel.messages.replaceChildren(
+      ...list.filter(([, spec]) => spec.message).map(([key, spec]) => messageElement(key, spec.message))
+    );
+    const facts = list.filter(([, spec]) => spec.fact);
+    panel.facts.hidden = facts.length === 0;
+    panel.facts.replaceChildren(...facts.flatMap(([key, spec]) => factElements(key, spec.fact)));
+    renderCompact(list);
+    renderBlocks(list);
+  }
+  function messageElement(key, message) {
+    const element = document.createElement("div");
+    element.className = `nfh-msg nfh-msg--${message.tone} nfh-pp-msg${message.keepInCompact ? " nfh-pp-msg--keep" : ""}`;
+    element.dataset.section = key;
+    element.innerHTML = `<span class="nfh-msg__mark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[message.tone] || ICONS.info}</svg></span><span class="nfh-msg__text">${message.html}</span>`;
+    return element;
+  }
+  function factElements(key, fact) {
+    const cell = document.createElement("div");
+    cell.className = "nfh-fact";
+    cell.dataset.section = key;
+    cell.innerHTML = `<span class="nfh-fact__label"></span><span class="nfh-fact__value">${fact.html}</span>`;
+    cell.querySelector(".nfh-fact__label").textContent = fact.label;
+    if (!fact.action) return [cell];
+    const action = document.createElement("div");
+    action.className = "nfh-fact nfh-fact--action";
+    action.dataset.section = key;
+    action.appendChild(fact.action);
+    return [cell, action];
+  }
+  function renderBlocks(list) {
+    const wanted = list.filter(([, spec]) => spec.block);
+    const keys = new Set(wanted.map(([key]) => key));
+    for (const [key, block] of blocks) {
+      if (!keys.has(key)) {
+        block.element.remove();
+        blocks.delete(key);
+      }
+    }
+    for (const [key, spec] of wanted) {
+      const block = blocks.get(key) || createBlock(key);
+      block.title.textContent = spec.block.title;
+      block.meta.textContent = spec.block.meta || "";
+      if (block.content !== spec.block.body) {
+        block.body.replaceChildren(spec.block.body);
+        block.content = spec.block.body;
+      }
+    }
+    layoutBlocks();
+  }
+  function layoutBlocks() {
+    if (!panel) return;
+    const order = ordered().filter(([, spec]) => spec.block).map(([key]) => blocks.get(key)?.element).filter(Boolean);
+    balanceFlow(panel.flow, order);
+  }
+  function createBlock(key) {
+    const element = document.createElement("div");
+    element.className = "nfh-block nfh-pp-block";
+    element.dataset.section = key;
+    const collapsed2 = SettingsManager.isRememberCollapsed() && SettingsManager.getCollapsedSections().includes(key);
+    element.innerHTML = `
+    <button type="button" class="nfh-block__head nfh-block__head--toggle" aria-expanded="${collapsed2 ? "false" : "true"}">
+      <span class="nfh-pp-block-title"></span><span class="nfh-block__meta"></span>
+    </button>
+    <div class="nfh-pp-block-body"${collapsed2 ? " hidden" : ""}></div>`;
+    const head = element.querySelector(".nfh-block__head");
+    const body = element.querySelector(".nfh-pp-block-body");
+    head.addEventListener("click", () => {
+      const open = head.getAttribute("aria-expanded") !== "true";
+      head.setAttribute("aria-expanded", String(open));
+      body.hidden = !open;
+      if (SettingsManager.isRememberCollapsed()) SettingsManager.setSectionCollapsed(key, !open);
+      layoutBlocks();
+    });
+    const block = {
+      element,
+      title: element.querySelector(".nfh-pp-block-title"),
+      meta: element.querySelector(".nfh-block__meta"),
+      body,
+      content: null
+    };
+    blocks.set(key, block);
+    return block;
+  }
+  function isCompact(list) {
+    if (viewOverride !== null) return viewOverride;
+    const view3 = SettingsManager.getPanelView();
+    if (view3 === "compact") return true;
+    if (view3 === "auto") return !list.some(([, spec]) => spec.flagged);
+    return false;
+  }
+  function renderCompact(list) {
+    const compact = isCompact(list);
+    panel.root.classList.toggle("nfh-panel--compact", compact);
+    panel.view.textContent = compact ? "Expand" : "Compact";
+    panel.view.setAttribute("aria-pressed", String(compact));
+    panel.compact.hidden = !compact;
+    if (!compact) return;
+    const tags = list.flatMap(([, spec]) => spec.compact || []);
+    const lines = list.map(([, spec]) => spec.compactLine).filter(Boolean);
+    const kept = list.some(([, spec]) => spec.message && spec.message.keepInCompact);
+    let html = "";
+    if (tags.length) {
+      html += `<div class="nfh-pp-tags">${tags.map((tag) => `<span class="nfh-tag${tag.tone ? ` nfh-tag--${tag.tone}` : ""}">${tag.html}</span>`).join("")}</div>`;
+    } else if (!kept) {
+      html += `<div class="nfh-pp-tags"><span class="nfh-tag">Nothing on record</span></div>`;
+    }
+    html += lines.map((line) => `<div class="nfh-pp-line">${line}</div>`).join("");
+    panel.compact.innerHTML = html;
+    panel.compact.hidden = html === "";
+  }
+
   // src/features/contracts.js
   var contractsStore = createSyncedStore({
     storageKey: "contractCoverage",
@@ -5811,7 +6184,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       if (contractsStore.isStale()) contractsStore.refresh();
       maybeInsertActiveContract();
     } else {
-      document.querySelector(".nfh-active-contract")?.remove();
+      setSection("contract", null);
     }
     for (const listener of settingListeners) listener();
   }
@@ -5833,97 +6206,61 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return match ? match.contract : null;
   }
   function maybeInsertActiveContract() {
-    if (!IsPage(PageType.Profile) || !SettingsManager.isActiveContractVisible()) {
+    if (!IsPage(PageType.Profile)) {
       return;
     }
-    LogInfo("Waiting for faction info to load before checking contracts...");
-    waitForElm(
-      "div.basic-information.profile-left-wrapper.left > div > div.cont.bottom-round > div > ul"
-    ).then(() => {
-      LogInfo("Checking for active contract...");
-      const activeContract = findActiveContract(getFactionId(), getPlayerId());
-      if (activeContract) {
-        LogInfo("Inserting active contract section:", activeContract);
-        insertActiveContractSection(activeContract);
-      }
-    });
-  }
-  function insertActiveContractSection(contract) {
-    if (document.querySelector(".nfh-active-contract")) {
+    if (!SettingsManager.isActiveContractVisible()) {
+      setSection("contract", null);
       return;
     }
-    waitForElm("div.profile-left-wrapper").then((elm) => {
-      if (document.querySelector(".nfh-active-contract")) {
-        return;
-      }
-      const activeContractDiv = document.createElement("div");
-      activeContractDiv.classList.add(
-        "nfh-active-contract",
-        "nfh-section",
-        "m-top10"
-      );
-      activeContractDiv.appendChild(document.createElement("div"));
-      const activeContractTitle = document.createElement("p");
-      activeContractTitle.innerText = "Active Contract";
-      activeContractTitle.classList.add(
-        "nfh-active-contract-title",
-        "nfh-section-title",
-        "title-black",
-        "top-round"
-      );
-      const contractInfoContainer = buildContractInfoContainer(contract);
-      activeContractDiv.appendChild(activeContractTitle);
-      activeContractDiv.appendChild(contractInfoContainer);
-      const firstChild = elm.firstChild;
-      if (firstChild && firstChild.nextSibling) {
-        elm.insertBefore(activeContractDiv, firstChild.nextSibling);
-      } else {
-        elm.appendChild(activeContractDiv);
-      }
+    waitForElm(PROFILE_INFO).then(() => {
+      if (!SettingsManager.isActiveContractVisible()) return;
+      const contract = findActiveContract(getFactionId(), getPlayerId());
+      LogInfo("Active contract:", contract);
+      setSection("contract", contract ? contractSection(contract) : noContractSection());
     });
   }
-  function buildContractInfoContainer(contract) {
-    const contractInfoContainer = document.createElement("div");
-    contractInfoContainer.classList.add(
-      "nfh-active-contract-container",
-      "nfh-section-container"
-    );
-    const contractInfoList = document.createElement("ul");
-    contractInfoList.classList.add(
-      "nfh-active-contract-list",
-      "nfh-section-list"
-    );
+  var PROFILE_INFO = "div.basic-information.profile-left-wrapper.left > div > div.cont.bottom-round > div > ul";
+  function noContractSection() {
+    return { order: 20, fact: { label: "Revive contract", html: "None" } };
+  }
+  function titleCase(text) {
+    return String(text || "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase());
+  }
+  function contractRuleLines(contract) {
+    const rules = Array.isArray(contract.rules) ? contract.rules : [];
+    if (rules.length > 1) return rules.map(String);
+    const online = [contract.rule_is_online ? "online" : null, contract.rule_is_away ? "idle" : null, contract.rule_is_offline ? "offline" : null].filter(Boolean);
+    return [
+      `${contract.rule_revive_chance_percentage}% chance or higher`,
+      titleCase(contract.rule_player_status),
+      online.length ? `When ${online.join(" or ")}` : ""
+    ].filter(Boolean);
+  }
+  function contractSection(contract) {
+    const factionName = getProfileFaction()?.name;
+    const who = factionName ? ` \xB7 ${escapeHtml(factionName)}` : "";
+    const started3 = `${formatDateTime(parseApiUtcDate(contract.contract_start_date))} TCT`;
+    const summary = [...contractRuleLines(contract), contract.is_premium ? "Premium" : "", `Since ${started3}`].filter(Boolean).map((part2) => `<span>${escapeHtml(part2)}</span>`).join("");
     const rules = Array.isArray(contract.rules) ? contract.rules : [];
     const items = rules.length > 1 ? rules.map((rule, index) => [`Rule ${index + 1}`, rule]) : [
-      [
-        "Minimum Revive Chance",
-        `${contract.rule_revive_chance_percentage}%`
-      ],
-      [
-        "Player Status",
-        contract.rule_player_status.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (l) => l.toUpperCase())
-      ],
-      ["Online Required", contract.rule_is_online ? "Yes" : "No"],
-      ["Idle Allowed", contract.rule_is_away ? "Yes" : "No"],
-      ["Offline Allowed", contract.rule_is_offline ? "Yes" : "No"]
+      ["Revive chance", `${contract.rule_revive_chance_percentage}% or higher`],
+      ["Player status", titleCase(contract.rule_player_status)],
+      ["Online", contract.rule_is_online ? "Yes" : "No"],
+      ["Idle", contract.rule_is_away ? "Yes" : "No"],
+      ["Offline", contract.rule_is_offline ? "Yes" : "No"]
     ];
-    items.push(
-      ["Premium Contract", contract.is_premium ? "Yes" : "No"],
-      [
-        "Start Date",
-        `${formatDateTime(parseApiUtcDate(contract.contract_start_date))} TCT`
-      ]
-    );
-    if (contract.note) {
-      items.push(["Note", contract.note]);
-    }
-    for (const [key, value] of items) {
-      const li = document.createElement("li");
-      li.innerHTML = `<span class="nfh-list-key">${escapeHtml(key)}:</span><span class="nfh-list-value">${escapeHtml(value)}</span>`;
-      contractInfoList.appendChild(li);
-    }
-    contractInfoContainer.appendChild(contractInfoList);
-    return contractInfoContainer;
+    items.push(["Premium", contract.is_premium ? "Yes" : "No"], ["Started", started3]);
+    if (contract.note) items.push(["Note", contract.note]);
+    const body = document.createElement("div");
+    body.className = "nfh-active-contract";
+    body.innerHTML = items.map(([key, value]) => `<div class="nfh-row"><span class="nfh-row__label">${escapeHtml(key)}</span><span class="nfh-row__value">${escapeHtml(value)}</span></div>`).join("");
+    return {
+      order: 20,
+      flagged: true,
+      message: { tone: "info", html: `<b>Revive contract${who}</b>${summary}`, keepInCompact: true },
+      block: { title: "Revive contract", meta: "Active", body }
+    };
   }
   var contracts_default = {
     name: "contracts",
@@ -6603,6 +6940,57 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
   });
 
+  // src/features/shitlist/render.js
+  function isFriendlyEntry(entry) {
+    if (entry.shitListCategory && entry.shitListCategory.is_friendly) return true;
+    const category = categoriesStore.data && categoriesStore.data[entry.shitListCategoryId];
+    return Boolean(category && category.isFriendly);
+  }
+  function entriesFor(playerId, factionId) {
+    const shown3 = [];
+    let hidden = 0;
+    const sectionOn = SettingsManager.isSectionOn("shitlist");
+    const prefixes = [];
+    if (factionId) prefixes.push(`f${factionId}#`);
+    if (playerId) prefixes.push(`p${playerId}#`);
+    const entries = shitlistStore.data || {};
+    for (const prefix of prefixes) {
+      for (const key in entries) {
+        if (!key.startsWith(prefix)) continue;
+        const entry = entries[key];
+        if (isFriendlyEntry(entry)) continue;
+        if (!entry.isFactionBan && !sectionOn) continue;
+        if (!SettingsManager.isCategoryVisible(entry.shitListCategoryId, entry.isFactionBan)) {
+          hidden++;
+          continue;
+        }
+        shown3.push(entry);
+      }
+    }
+    return { shown: shown3, hidden };
+  }
+  function categoryName(entry) {
+    return entry.shitListCategory && entry.shitListCategory.name || "Shitlisted";
+  }
+  function categoryNames(entries) {
+    return [...new Set(entries.map(categoryName))].join(", ");
+  }
+  function entryHtml(entry) {
+    const tags = [];
+    if (entry.isFactionBan) tags.push('<span class="nfh-tag nfh-tag--danger">Whole faction</span>');
+    if (!entry.isApproved && !entry.isFactionBan) tags.push('<span class="nfh-tag nfh-tag--warning">Pending approval</span>');
+    let updated = "";
+    if (entry.updatedAt) {
+      const date = new Date(entry.updatedAt);
+      updated = `<div class="nfh-row"><span class="nfh-row__label">Updated</span><span class="nfh-row__value" title="${escapeHtml(`${formatDateTime(date)} TCT`)}">${escapeHtml(timeSince(date))}</span></div>`;
+    }
+    return `<div class="nfh-sl-entry">
+    <div class="nfh-row"><span class="nfh-row__label">Reason</span><span class="nfh-row__value">${escapeHtml(entry.reason)}</span></div>
+    <div class="nfh-row"><span class="nfh-row__label">Category</span><span class="nfh-row__value"><b class="nfh-low">${escapeHtml(categoryName(entry))}</b> ${tags.join(" ")}</span></div>
+    ${updated}
+  </div>`;
+  }
+
   // src/features/hospital.js
   function getPlayerAndFactionFromHospitalRow(li) {
     let playerId = null;
@@ -6628,41 +7016,11 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return { playerId, factionId };
   }
   function checkShitlistStatus(playerId, factionId) {
-    const shitListEntries = shitlistStore.data;
-    if (!shitListEntries) {
-      return null;
-    }
-    if (factionId) {
-      for (const key in shitListEntries) {
-        if (key.startsWith("f" + factionId + "#")) {
-          const entry = shitListEntries[key];
-          if (SettingsManager.isCategoryVisible(
-            entry.shitListCategoryId,
-            entry.isFactionBan
-          )) {
-            if (entry.shitListCategory && entry.shitListCategory.is_friendly) {
-              return "friendly";
-            } else {
-              return "shitlist";
-            }
-          }
-        }
-      }
-    }
-    if (playerId) {
-      for (const key in shitListEntries) {
-        if (key.startsWith("p" + playerId + "#")) {
-          const entry = shitListEntries[key];
-          if (SettingsManager.isCategoryVisible(
-            entry.shitListCategoryId,
-            entry.isFactionBan
-          )) {
-            return "shitlist";
-          }
-        }
-      }
-    }
-    return null;
+    return entriesFor(playerId, factionId).shown.length ? "shitlist" : null;
+  }
+  function checkFamilyStatus(factionId) {
+    if (!factionId || !SettingsManager.isFamilyHospitalTint()) return null;
+    return isFamilyFaction(factionId) === true ? "friendly" : null;
   }
   function applyHospitalRowColor(li, status) {
     li.classList.remove(
@@ -6685,10 +7043,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   shitlistStore.subscribe(reprocessHospitalRows);
   contractsStore.subscribe(reprocessHospitalRows);
   onActiveContractSettingChanged(reprocessHospitalRows);
+  onSettingsChanged(reprocessHospitalRows);
+  onUserRoleRefreshed(reprocessHospitalRows);
   function processHospitalRows() {
     LogInfo("Processing hospital rows...");
     const showContracts = SettingsManager.isActiveContractVisible();
-    if (!(showContracts && contractsStore.data.length) && !Object.keys(shitlistStore.data).length) {
+    if (!(showContracts && contractsStore.data.length) && !Object.keys(shitlistStore.data).length && !(familyFactions() || []).length) {
       LogInfo("No contracts or shitlist data available");
       return;
     }
@@ -6715,7 +7075,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         li.classList.add("nfh-hospital-processed");
         return;
       }
-      const shitlistStatus = checkShitlistStatus(playerId, factionId);
+      const shitlistStatus = checkFamilyStatus(factionId) || checkShitlistStatus(playerId, factionId);
       if (shitlistStatus) {
         LogInfo(`Player ${playerId} has shitlist status: ${shitlistStatus}`);
         applyHospitalRowColor(li, shitlistStatus);
@@ -6941,7 +7301,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   var FRESH_MS = 5 * 60 * 1e3;
   var REFUSED_MS = 12 * 60 * 60 * 1e3;
   var SPAWNER_SELECTOR = '[class*="manualSpawnerContainer"]';
-  var PANEL_ID = "nfh-oc-plan";
+  var PANEL_ID2 = "nfh-oc-plan";
   var BADGE_CLASS = "nfh-oc-plan-badge";
   function readCache2() {
     try {
@@ -6977,7 +7337,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   }
   function isSpawnPlanElement(node) {
     const element = node && node.nodeType === Node.ELEMENT_NODE ? node : node && node.parentElement;
-    return Boolean(element && element.closest && element.closest(`#${PANEL_ID}, .${BADGE_CLASS}`));
+    return Boolean(element && element.closest && element.closest(`#${PANEL_ID2}, .${BADGE_CLASS}`));
   }
   function renderSpawnPlan(root4, plan) {
     const spawner = root4.querySelector(SPAWNER_SELECTOR);
@@ -7002,23 +7362,23 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         if (el.title !== badge.title) el.title = badge.title;
       }
     }
-    let panel = document.getElementById(PANEL_ID);
+    let panel2 = document.getElementById(PANEL_ID2);
     const html = spawner && plan ? spawnPanelHtml(plan) : "";
     if (!html) {
-      if (panel) panel.remove();
+      if (panel2) panel2.remove();
       return;
     }
-    if (!panel) {
-      panel = document.createElement("div");
-      panel.id = PANEL_ID;
-      panel.className = "nfh-oc-plan";
+    if (!panel2) {
+      panel2 = document.createElement("div");
+      panel2.id = PANEL_ID2;
+      panel2.className = "nfh-oc-plan";
     }
-    if (panel.previousElementSibling !== spawner) spawner.after(panel);
-    if (panel.dataset.nfhHtml !== html) {
-      const open = new Set([...panel.querySelectorAll("details[open]")].map((el) => el.dataset.nfhKey));
-      panel.dataset.nfhHtml = html;
-      panel.innerHTML = html;
-      for (const el of panel.querySelectorAll("details[data-nfh-key]")) {
+    if (panel2.previousElementSibling !== spawner) spawner.after(panel2);
+    if (panel2.dataset.nfhHtml !== html) {
+      const open = new Set([...panel2.querySelectorAll("details[open]")].map((el) => el.dataset.nfhKey));
+      panel2.dataset.nfhHtml = html;
+      panel2.innerHTML = html;
+      for (const el of panel2.querySelectorAll("details[data-nfh-key]")) {
         if (open.has(el.dataset.nfhKey)) el.open = true;
       }
     }
@@ -7312,10 +7672,10 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const li = container.querySelector("li.item-loan-act, li.item-give-act");
     if (!li) return null;
     const kind2 = li.classList.contains("item-loan-act") ? "loan" : "give";
-    const box = li.querySelector(`.${kind2}-cont.action-cont`);
-    const input = box?.querySelector('input[name="user"]');
-    if (!box || !input) return null;
-    return { li, kind: kind2, box, input, itemId: Number(box.dataset.itemid || li.querySelector(".img-wrap")?.dataset.itemid) };
+    const box2 = li.querySelector(`.${kind2}-cont.action-cont`);
+    const input = box2?.querySelector('input[name="user"]');
+    if (!box2 || !input) return null;
+    return { li, kind: kind2, box: box2, input, itemId: Number(box2.dataset.itemid || li.querySelector(".img-wrap")?.dataset.itemid) };
   }
 
   // src/features/oc-items/prefs.js
@@ -7434,7 +7794,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   }
 
   // src/features/oc-items/index.js
-  var PANEL_ID2 = "nfh-oc-items";
+  var PANEL_ID3 = "nfh-oc-items";
   var WANTED_TAB_KEY = "nfhOcItemsTab";
   var FILL_CLASS = "nfh-oci-fill";
   var BADGE_CLASS2 = "nfh-oci-badge";
@@ -7470,11 +7830,11 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
   }
   function panelElement() {
-    const panel = document.createElement("div");
-    panel.id = PANEL_ID2;
-    panel.className = "nfh-cw nfh-oci";
-    panel.addEventListener("click", onPanelClick);
-    return panel;
+    const panel2 = document.createElement("div");
+    panel2.id = PANEL_ID3;
+    panel2.className = "nfh-cw nfh-oci";
+    panel2.addEventListener("click", onPanelClick);
+    return panel2;
   }
   async function load2() {
     if (state2.loading) return state2.loading;
@@ -7623,14 +7983,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
     return parts.join("");
   }
-  function render3(v) {
-    const panel = document.getElementById(PANEL_ID2);
-    if (!panel) return;
+  function render4(v) {
+    const panel2 = document.getElementById(PANEL_ID3);
+    if (!panel2) return;
     const staffPanel = v?.staff && (v.show.missingPanel || v.where === "armoury" && v.show.retrievePanel);
     const show = v && (v.mine.length || staffPanel);
-    panel.hidden = !show && !state2.error;
+    panel2.hidden = !show && !state2.error;
     if (!show) {
-      panel.innerHTML = state2.error ? `<div class="nfh-cw-bar"><span class="nfh-cw-error">${escapeHtml(state2.error)}</span></div>` : "";
+      panel2.innerHTML = state2.error ? `<div class="nfh-cw-bar"><span class="nfh-cw-error">${escapeHtml(state2.error)}</span></div>` : "";
       return;
     }
     const counts = [];
@@ -7640,7 +8000,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (missingShown) counts.push(`${v.missing.length} missing`);
     if (retrieveShown) counts.push(`${v.unused.length} to retrieve`);
     const attention = v.mine.length || missingShown && v.missing.length || retrieveShown && v.unused.length;
-    panel.classList.toggle("nfh-cw--attn", !!attention);
+    panel2.classList.toggle("nfh-cw--attn", !!attention);
     const isCollapsed = collapsed();
     const message = state2.message ? `<div class="nfh-oci-message nfh-oci-message--${state2.message.tone}" role="status">${escapeHtml(state2.message.text)}</div>` : "";
     const hint = wantedTabHint(v);
@@ -7648,7 +8008,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       <button type="button" class="nfh-cw-toggle" data-act="toggle" aria-expanded="${!isCollapsed}"><span class="nfh-cw-caret">${isCollapsed ? "\u25B8" : "\u25BE"}</span> OC items</button>
       <span class="nfh-cw-status">${escapeHtml(counts.join(" \xB7 "))}</span>
     </div>${isCollapsed ? "" : `<div class="nfh-oci-body">${hint}${message}${renderMine(v.mine, v.where)}${staffPanel ? renderStaff(v) : ""}</div>`}`;
-    if (panel.innerHTML !== html) panel.innerHTML = html;
+    if (panel2.innerHTML !== html) panel2.innerHTML = html;
   }
   function decorate(v) {
     if (!v || !v.staff || v.where !== "armoury" || !v.tab) return;
@@ -7666,14 +8026,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       }
       setBadge(row2.li, badge);
     }
-    const box = openActionBox(v.tab);
+    const box2 = openActionBox(v.tab);
     document.querySelectorAll(`.${FILL_CLASS}`).forEach((fill2) => {
-      if (!box || !box.box.contains(fill2)) fill2.remove();
+      if (!box2 || !box2.box.contains(fill2)) fill2.remove();
     });
-    if (box && needers.has(box.itemId)) {
-      const who = needers.get(box.itemId);
+    if (box2 && needers.has(box2.itemId)) {
+      const who = needers.get(box2.itemId);
       const html = `<span class="nfh-cw-muted">Fill in:</span> ${who.map((entry) => `<button type="button" class="nfh-cw-chip" data-fill="${escapeHtml(`${entry.player_name} [${entry.player_id}]`)}">${escapeHtml(entry.player_name || entry.player_id)}</button>`).join(" ")}`;
-      let fill2 = box.box.querySelector(`.${FILL_CLASS}`);
+      let fill2 = box2.box.querySelector(`.${FILL_CLASS}`);
       if (!fill2) {
         fill2 = document.createElement("div");
         fill2.className = `nfh-cw ${FILL_CLASS}`;
@@ -7681,10 +8041,10 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
           const chip = event.target.closest("[data-fill]");
           if (!chip) return;
           event.preventDefault();
-          setInputValue(box.input, chip.dataset.fill);
-          box.input.focus();
+          setInputValue(box2.input, chip.dataset.fill);
+          box2.input.focus();
         });
-        box.box.appendChild(fill2);
+        box2.box.appendChild(fill2);
       }
       if (fill2.innerHTML !== html) fill2.innerHTML = html;
     }
@@ -7707,14 +8067,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   }
   function redraw() {
     const v = view();
-    render3(v);
+    render4(v);
     decorate(v);
   }
   function scheduleRedraw() {
     clearTimeout(redrawTimer);
     redrawTimer = setTimeout(redraw, 250);
   }
-  var ourNode = (node) => node.nodeType !== 1 || node.id === PANEL_ID2 || node.classList.contains(BADGE_CLASS2) || node.classList.contains(FILL_CLASS) || !!node.closest?.(`#${PANEL_ID2}`);
+  var ourNode = (node) => node.nodeType !== 1 || node.id === PANEL_ID3 || node.classList.contains(BADGE_CLASS2) || node.classList.contains(FILL_CLASS) || !!node.closest?.(`#${PANEL_ID3}`);
   function isOurs(record) {
     if (record.type === "attributes") {
       const before = new Set(String(record.oldValue || "").split(/\s+/).filter((name) => name && !name.startsWith("nfh-")));
@@ -7796,13 +8156,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     init() {
       const where = place();
       if (!where) {
-        document.getElementById(PANEL_ID2)?.remove();
+        document.getElementById(PANEL_ID3)?.remove();
         observer?.disconnect();
         observed = null;
         return;
       }
       const settle = (container2) => {
-        if (!document.getElementById(PANEL_ID2)) PLACES[where].insert(container2);
+        if (!document.getElementById(PANEL_ID3)) PLACES[where].insert(container2);
         watch(where === "armoury" ? document.getElementById("faction-armoury") || container2 : container2.parentElement || container2);
         redraw();
         load2();
@@ -7812,8 +8172,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       let tries = 10;
       const again = () => {
         const now = document.querySelector(PLACES[where].container);
-        if (now && (!document.getElementById(PANEL_ID2) || document.getElementById(PANEL_ID2).nextElementSibling !== now)) {
-          document.getElementById(PANEL_ID2)?.remove();
+        if (now && (!document.getElementById(PANEL_ID3) || document.getElementById(PANEL_ID3).nextElementSibling !== now)) {
+          document.getElementById(PANEL_ID3)?.remove();
           settle(now);
         }
         if (--tries > 0 && place() === where) setTimeout(again, 400);
@@ -8000,7 +8360,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       issued: null
     };
     state10.crime = state10.reason ? defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null) : null;
-    const render8 = () => {
+    const render9 = () => {
       if (state10.issued) {
         const fine = state10.issued;
         container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-done">
@@ -8041,7 +8401,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const issue = async (force = false) => {
       state10.busy = true;
       state10.error = null;
-      render8();
+      render9();
       try {
         const payload = {
           player_id: Number(opts.playerId),
@@ -8067,7 +8427,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         }
       }
       state10.busy = false;
-      render8();
+      render9();
     };
     container.onchange = (event) => {
       const field = event.target.getAttribute("data-ocf");
@@ -8075,7 +8435,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         state10.reason = event.target.value;
         state10.crime = defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null);
         state10.forceNext = false;
-        render8();
+        render9();
       } else if (field === "crime") {
         state10.crime = event.target.value || null;
       }
@@ -8093,7 +8453,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         if (opts.onClose) opts.onClose();
       }
     };
-    render8();
+    render9();
   }
   function recordHtml(record) {
     return `<details class="nfh-ocf-record"><summary>Their OC record (${record.length})</summary><ul>${record.map(
@@ -8109,13 +8469,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   var MINE_TTL_MS = 30 * 60 * 1e3;
   var BANNER_HIDDEN_KEY = "nfhOcFinesBannerHidden";
   var PROFILE_FACTION_LINK = ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']";
-  var PROFILE_INFO = ".basic-information .info-table li";
+  var PROFILE_INFO2 = ".basic-information .info-table li";
   var PROFILE_WAIT_MS = 15 * 1e3;
   function waitBriefly(selector, ms = PROFILE_WAIT_MS) {
     return Promise.race([waitForElm(selector), new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
   }
   async function profileFaction() {
-    if (!await waitBriefly(PROFILE_INFO)) return null;
+    if (!await waitBriefly(PROFILE_INFO2)) return null;
     const link = await waitBriefly(PROFILE_FACTION_LINK, 2e3);
     return link ? getFactionId() : null;
   }
@@ -8129,42 +8489,40 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const [theirs, own] = await Promise.all([profileFaction(), ownFaction()]);
     return Boolean(theirs && own) && String(own) === String(theirs);
   }
+  var profileBox = null;
+  onSettingsChanged(() => {
+    if (IsPage(PageType.Profile)) insertProfileBox();
+  });
   async function insertProfileBox() {
     if (!IsPage(PageType.Profile) || !getApiToken()) return;
     const playerId = getPlayerId();
     if (!playerId || String(playerId) === String(getUserscriptUsersPlayerId())) return;
-    if (document.querySelector(`.${BOX_CLASS}`)) return;
-    if (!await canFineProfile()) return;
-    const wrapper = await waitForElm("div.profile-left-wrapper");
-    if (document.querySelector(`.${BOX_CLASS}`)) return;
-    const box = document.createElement("div");
-    box.className = `${BOX_CLASS} nfh-section m-top10`;
-    box.innerHTML = `<div>
-    <p class="nfh-section-title title-black top-round">OC Fines</p>
-    <div class="nfh-section-container">
-      <button type="button" class="nfh-ocf-open">Give OC fine</button>
-      <div class="nfh-ocf-slot"></div>
-    </div>
-  </div>`;
-    const openButton = box.querySelector(".nfh-ocf-open");
-    const slot = box.querySelector(".nfh-ocf-slot");
+    if (!SettingsManager.isSectionOn("ocFines")) {
+      setSection("ocFines", null);
+      return;
+    }
+    if (!profileBox || profileBox.playerId !== playerId) {
+      if (!await canFineProfile() || playerId !== getPlayerId()) return;
+      profileBox = { playerId, body: buildProfileBox(playerId) };
+    }
+    setSection("ocFines", { order: 70, block: { title: "OC fines", meta: "your faction", body: profileBox.body } });
+  }
+  function buildProfileBox(playerId) {
+    const box2 = document.createElement("div");
+    box2.className = BOX_CLASS;
+    box2.innerHTML = `<div class="nfh-block__actions"><button type="button" class="torn-btn nfh-ocf-open">Give OC fine</button></div><div class="nfh-ocf-slot"></div>`;
+    const openButton = box2.querySelector(".nfh-ocf-open");
+    const slot = box2.querySelector(".nfh-ocf-slot");
     openButton.addEventListener("click", () => {
-      openButton.hidden = true;
+      openButton.parentElement.hidden = true;
       openFineForm(slot, {
         playerId,
         onClose: () => {
-          openButton.hidden = false;
+          openButton.parentElement.hidden = false;
         }
       });
     });
-    const reputation = document.querySelector(".nfh-reputation");
-    if (reputation) {
-      reputation.insertAdjacentElement("afterend", box);
-    } else if (wrapper.firstChild && wrapper.firstChild.nextSibling) {
-      wrapper.insertBefore(box, wrapper.firstChild.nextSibling);
-    } else {
-      wrapper.appendChild(box);
-    }
+    return box2;
   }
   async function loadMine() {
     try {
@@ -8486,7 +8844,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function itemSettingsHtml(items) {
     const on = (value) => value ? "on" : "off";
     const groups = ITEM_OPTIONS.filter(([kind2]) => items.kinds[kind2]).map(
-      ([, title, options]) => `<span class="nfh-oc-bar-muted">${title}:</span>` + options.map(
+      ([, title, options2]) => `<span class="nfh-oc-bar-muted">${title}:</span>` + options2.map(
         ([key, label]) => `<label class="nfh-oc-staff-option" title="Your faction's default: ${on(items.defaults[key])}"><input type="checkbox" data-nfh-oc-item="${key}"${items.show[key] ? " checked" : ""}> ${label}</label>`
       ).join("")
     ).join("");
@@ -8727,7 +9085,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!board || !me) return;
     const upcoming = (board.crimes || []).filter((crime) => typeof crime.ready_at === "number" && crime.slots.some((slot) => String(slot.player_id) === me)).map((crime) => crime.ready_at * 1e3 - Date.now()).filter((wait2) => wait2 > 0 && wait2 < 24 * 3600 * 1e3);
     if (upcoming.length === 0) return;
-    readyTimer = setTimeout(scheduleRender, Math.min(...upcoming) + 2e3);
+    readyTimer = setTimeout(scheduleRender2, Math.min(...upcoming) + 2e3);
   }
   var observer2 = null;
   var observedRoot = null;
@@ -8737,7 +9095,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return window.location.search.includes("step=your") && IsPage(PageType.FactionCrimes);
   }
   var permissionsAsked = false;
-  function render4() {
+  function render5() {
     const root4 = document.querySelector(CRIMES_ROOT_SELECTOR);
     if (!root4 || !isOwnFactionCrimesTab()) return;
     const config = ocConfigStore.data;
@@ -8756,7 +9114,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const cachedNow = wantsBoard ? cachedBoard2() : null;
     if (wantsBoard) {
       refreshBoard2(boardIsBehind(cachedNow)).then((fresh2) => {
-        if (fresh2) scheduleRender();
+        if (fresh2) scheduleRender2();
       });
     }
     const cached = wantsBoard ? cachedBoard2() : null;
@@ -8786,7 +9144,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const permissions = cachedPermissions();
     if (members && permissions === null && !permissionsAsked) {
       permissionsAsked = true;
-      getOwnPermissions().then(() => scheduleRender());
+      getOwnPermissions().then(() => scheduleRender2());
     }
     const canFine = Boolean(members) && (permissions || []).includes(FINE_PERMISSION);
     for (const crime of result.crimes) {
@@ -8810,7 +9168,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const planning = recruiting && members !== null && root4.querySelector(SPAWNER_SELECTOR) !== null;
     if (planning) {
       refreshSpawnPlan().then((fresh2) => {
-        if (fresh2) scheduleRender();
+        if (fresh2) scheduleRender2();
       });
     }
     const spawnPlan = planning ? cachedSpawnPlan() : null;
@@ -8871,34 +9229,34 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         } else {
           return;
         }
-        scheduleRender();
+        scheduleRender2();
       });
       bar2.addEventListener("click", (event) => {
         if (event.target.closest("[data-nfh-oc-settings-toggle]")) {
           settingsOpen = !settingsOpen;
-          scheduleRender();
+          scheduleRender2();
           return;
         }
         if (event.target.closest("[data-nfh-oc-items-reset]")) {
           resetItemChoices();
           itemSettingsChanged();
-          scheduleRender();
+          scheduleRender2();
           return;
         }
         if (event.target.closest("[data-nfh-oc-weights-reset]")) {
           setWeightsPref(null);
-          scheduleRender();
+          scheduleRender2();
           return;
         }
         if (event.target.closest("[data-nfh-oc-spawn]")) {
           if (spawnState.busy) return;
           spawnState.busy = true;
-          scheduleRender();
+          scheduleRender2();
           requestSpawn().then((outcome) => {
             spawnState.busy = false;
             spawnState.message = outcome.message;
             spawnState.error = !outcome.ok;
-            scheduleRender();
+            scheduleRender2();
           });
           return;
         }
@@ -8926,12 +9284,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       details
     };
   }
-  function scheduleRender() {
+  function scheduleRender2() {
     if (renderTimer) clearTimeout(renderTimer);
     renderTimer = setTimeout(() => {
       renderTimer = null;
       try {
-        render4();
+        render5();
       } catch (error) {
         console.error("[NFH] OC Assistant failed to render:", error);
       }
@@ -8963,7 +9321,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     observer2 = new MutationObserver((mutations) => {
       if (!isOwnFactionCrimesTab()) return;
       if (mutations.every(isOwnMutation)) return;
-      scheduleRender();
+      scheduleRender2();
     });
     observer2.observe(root4, { childList: true, subtree: true });
     LogInfo("OC Assistant watching the crimes list");
@@ -8972,12 +9330,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!isOwnFactionCrimesTab()) return;
     if (!subscribed) {
       subscribed = true;
-      ocConfigStore.subscribe(() => scheduleRender());
-      onItemSettingsChange(() => scheduleRender());
+      ocConfigStore.subscribe(() => scheduleRender2());
+      onItemSettingsChange(() => scheduleRender2());
     }
     waitForElm(CRIMES_ROOT_SELECTOR).then((root4) => {
       watch2(root4);
-      scheduleRender();
+      scheduleRender2();
     });
   }
   var organized_crimes_default = {
@@ -9085,9 +9443,9 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!state10.open || !state10.list) return "";
     const list = state10.list;
     const query = state10.query.trim().toLowerCase();
-    const sections = [];
+    const sections2 = [];
     const personal = (list.personal || []).filter((template) => matches(query, template.name, template.subject));
-    sections.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Your templates</div>${personal.length ? personal.map(
+    sections2.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Your templates</div>${personal.length ? personal.map(
       (template) => `<div class="nfh-mt-row">
               <span class="nfh-mt-name" title="${escapeHtml(template.subject || "")}">${escapeHtml(template.name)}</span>
               <span class="nfh-cw-muted nfh-mt-scope">${SCOPE_LABELS[template.scope] || ""}</span>
@@ -9101,7 +9459,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     ).join("") : `<div class="nfh-cw-muted">${query ? "None match." : "None yet: write a message and press Save."}</div>`}</div>`);
     if (list.faction) {
       const faction = list.faction.filter((template) => matches(query, template.name, template.audience));
-      sections.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Faction templates</div>${faction.length ? faction.map(
+      sections2.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Faction templates</div>${faction.length ? faction.map(
         (template) => `<div class="nfh-mt-row">
                 <span class="nfh-mt-name">${escapeHtml(template.name)}</span>
                 <span class="nfh-cw-muted nfh-mt-scope">${escapeHtml(template.audience)}</span>
@@ -9115,7 +9473,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (list.messages && list.messages.length) {
       const messages = list.messages.filter((message) => matches(query, message.subject, message.author));
       if (messages.length) {
-        sections.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Recent faction mail</div>${messages.map(
+        sections2.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Recent faction mail</div>${messages.map(
           (message) => `<div class="nfh-mt-row">
             <span class="nfh-mt-name">${escapeHtml(message.subject || "(no subject)")}</span>
             <span class="nfh-cw-muted nfh-mt-scope">${message.status === "draft" ? "Your draft" : `Sent${message.author ? ` by ${escapeHtml(message.author)}` : ""}`}</span>
@@ -9129,7 +9487,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const siteLink = list.links && list.links.faction_mail ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on nuke.family \u2197</a>` : "";
     return `<div class="nfh-mt-all">
     <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state10.query)}">
-    ${sections.join("")}
+    ${sections2.join("")}
     ${siteLink ? `<div class="nfh-mt-foot">${siteLink}</div>` : ""}
   </div>`;
   }
@@ -9193,7 +9551,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function bar() {
     return document.getElementById(BAR_ID2);
   }
-  function render5() {
+  function render6() {
     const element = bar();
     if (!element) return;
     const focused = document.activeElement && element.contains(document.activeElement) ? document.activeElement.dataset.field : null;
@@ -9214,7 +9572,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   }
   function say(tone, text) {
     state3.message = { tone, text };
-    render5();
+    render6();
   }
   function describeError2(error) {
     if (error instanceof ApiError) {
@@ -9229,11 +9587,11 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   async function load3(force = false) {
     if (connectionState() === "missing") {
       state3.error = "Connect the script to nuke.family to use templates.";
-      render5();
+      render6();
       return;
     }
     state3.loading = !state3.list;
-    render5();
+    render6();
     try {
       state3.list = await listTemplates(state3.page, { force });
       state3.error = null;
@@ -9241,14 +9599,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       state3.error = describeError2(error);
     } finally {
       state3.loading = false;
-      render5();
+      render6();
     }
     if (!force && state3.list) {
       try {
         const latest = await listTemplates(state3.page, { maxAgeMs: RECHECK_MS });
         if (latest !== state3.list) {
           state3.list = latest;
-          render5();
+          render6();
         }
       } catch (error) {
       }
@@ -9318,7 +9676,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const editor = findEditor(PAGES[state3.page].root());
     if (!replace && editorHasContent(editor)) {
       state3.confirm = { action: "use", kind: kind2, id, text: "Replace what is in the editor now?", yes: "Replace" };
-      render5();
+      render6();
       return;
     }
     await busy(async () => {
@@ -9330,7 +9688,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (state3.busy) return;
     state3.busy = true;
     state3.confirm = null;
-    render5();
+    render6();
     try {
       await work();
     } catch (error) {
@@ -9339,7 +9697,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       if (error instanceof ApiError && error.status === 404) load3(true);
     } finally {
       state3.busy = false;
-      render5();
+      render6();
     }
   }
   async function editorContents() {
@@ -9362,24 +9720,24 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       case "toggle-all":
         state3.open = !state3.open;
         if (state3.open) load3();
-        render5();
+        render6();
         return;
       case "help":
         state3.help = !state3.help;
-        render5();
+        render6();
         return;
       case "save":
         if (state3.form?.mode === "save") return bar()?.querySelector('[data-act="save-confirm"]')?.click();
         state3.form = { mode: "save", name: "", scope: state3.page };
         state3.confirm = null;
-        render5();
+        render6();
         bar()?.querySelector('[data-field="name"]')?.focus();
         return;
       case "form-cancel":
       case "confirm-no":
         state3.form = null;
         state3.confirm = null;
-        render5();
+        render6();
         return;
       case "save-confirm":
         if (!state3.form.name.trim()) return say("error", "Give the template a name.");
@@ -9395,7 +9753,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         const template = findPersonal(id);
         if (!template) return;
         state3.form = { mode: "rename", id, name: template.name, scope: template.scope };
-        render5();
+        render6();
         return;
       }
       case "rename-confirm":
@@ -9410,14 +9768,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         const template = findPersonal(id);
         if (!template) return;
         state3.confirm = { action: "overwrite", id, text: `Replace "${template.name}" with what is in the editor now?`, yes: "Update" };
-        render5();
+        render6();
         return;
       }
       case "delete": {
         const template = findPersonal(id);
         if (!template) return;
         state3.confirm = { action: "delete", id, text: `Delete "${template.name}"? This can't be undone.`, yes: "Delete" };
-        render5();
+        render6();
         return;
       }
       case "confirm-yes":
@@ -9444,7 +9802,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       case "fine-dismiss":
         state3.sentFine = null;
         state3.message = null;
-        render5();
+        render6();
         return;
       default:
     }
@@ -9474,7 +9832,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!field) return;
     if (field === "query") {
       state3.query = event.target.value;
-      render5();
+      render6();
     } else if (state3.form && (field === "name" || field === "scope")) {
       state3.form[field] = event.target.value;
     }
@@ -9496,7 +9854,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     element.addEventListener("keydown", onKeydown);
     const anchor = page.anchor(container);
     anchor.parentNode.insertBefore(element, anchor);
-    render5();
+    render6();
     if (!state3.list) load3();
   }
   var mail_templates_default = {
@@ -9845,32 +10203,32 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     state4.offer = { id: pending4.id, name: pending4.name, reason: pending4.reason, welcome: false, busy: false, done: false, error: null };
   }
   function renderOffer(root4) {
-    let panel = document.getElementById("nfh-kr-blacklist");
+    let panel2 = document.getElementById("nfh-kr-blacklist");
     const offer = state4.offer;
     if (!offer) {
-      panel?.remove();
+      panel2?.remove();
       return;
     }
-    if (!panel) {
-      panel = document.createElement("div");
-      panel.id = "nfh-kr-blacklist";
-      panel.className = "nfh-cw nfh-cw--attn nfh-kr-offer";
-      panel.addEventListener("click", onOfferClick);
-      panel.addEventListener("input", (event) => {
+    if (!panel2) {
+      panel2 = document.createElement("div");
+      panel2.id = "nfh-kr-blacklist";
+      panel2.className = "nfh-cw nfh-cw--attn nfh-kr-offer";
+      panel2.addEventListener("click", onOfferClick);
+      panel2.addEventListener("input", (event) => {
         if (event.target.dataset.kr === "reason") offer.reason = event.target.value;
         if (event.target.dataset.kr === "welcome") offer.welcome = event.target.checked;
       });
-      root4.parentElement.insertBefore(panel, root4);
+      root4.parentElement.insertBefore(panel2, root4);
     }
     const name = escapeHtml(offer.name || `#${offer.id}`);
     if (offer.done) {
-      panel.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-ok">Added ${name} to the faction blacklist.</span>
+      panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-ok">Added ${name} to the faction blacklist.</span>
       <button type="button" class="nfh-cw-btn" data-kr="dismiss">OK</button></div>`;
       return;
     }
-    if (panel.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
+    if (panel2.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
     offer.refresh = false;
-    panel.innerHTML = `<div class="nfh-kr-offer-body">
+    panel2.innerHTML = `<div class="nfh-kr-offer-body">
       <div><strong>${name} was kicked.</strong> Add them to the faction blacklist?</div>
       <textarea class="nfh-cw-input" data-kr="reason" rows="2" maxlength="1000" aria-label="Blacklist reason">${escapeHtml(offer.reason)}</textarea>
       <label><input type="checkbox" data-kr="welcome"${offer.welcome ? " checked" : ""}> Welcome back in Nuke later</label>
@@ -10064,74 +10422,44 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       throw new Error("Network error fetching recruiting score.");
     }
   }
-  function recruitingScoreColor(score) {
-    if (score === null || score === void 0 || isNaN(score)) return "#999";
-    if (score >= 67) return "#3a3";
-    if (score >= 34) return "#c90";
-    return "#d33";
+  function scoreTone(score) {
+    if (score === null || score === void 0 || score === "" || isNaN(score)) return null;
+    if (score >= 67) return "good";
+    if (score >= 34) return "mid";
+    return "low";
   }
   function renderRecruitingScore(container, data) {
     const subs = [
       ["Activity", data.activity, "activity"],
-      ["Kick Safety", data.kick_safety, "kick_safety"],
+      ["Kick safety", data.kick_safety, "kick_safety"],
       ["Retention", data.retention, "retention"],
       ["Combat", data.combat, "combat"]
     ];
     const explanation = data.explanation || {};
-    function driverLine(items, marker, color) {
+    function driverLine(items, marker, tone) {
       if (!items || !items.length) return "";
       const parts = items.slice(0, 3).map(function(d) {
         const tip = d.value === null || d.value === void 0 ? d.label : `${d.label} = ${d.value}`;
         return `<span title="${escapeHtml(tip)}">${escapeHtml(d.label)}</span>`;
       });
-      return `<div style="color:${color};margin-top:1px;">${marker} ${parts.join(" \xB7 ")}</div>`;
+      return `<div class="nfh-rs-driver nfh-${tone}">${marker} ${parts.join(" \xB7 ")}</div>`;
     }
-    let html = `<div style="margin-top:8px;font-weight:bold;">Recruiting Score: <span style="color:${recruitingScoreColor(data.composite)};">${escapeHtml(data.composite)}</span>/100</div>`;
-    if (data.feature_set === "public") {
-      html += `<div style="font-size:11px;opacity:0.7;">Public model (battle stats not available)</div>`;
+    const compositeTone = scoreTone(data.composite);
+    let html = `<div class="nfh-rs-total"><b class="nfh-rs-total__value${compositeTone ? ` nfh-${compositeTone}` : ""}">${escapeHtml(data.composite ?? "\u2013")}</b><span class="nfh-muted">/ 100${data.feature_set === "public" ? " \xB7 public model, no battle stats" : ""}</span></div>`;
+    html += `<div class="nfh-meters">`;
+    for (const [name, value, key] of subs) {
+      const tone = scoreTone(value);
+      const width = tone ? Math.max(0, Math.min(100, Number(value))) : 0;
+      const drivers = explanation[key] || {};
+      const lines = driverLine(drivers.up, "\u25B2", "good") + driverLine(drivers.down, "\u25BC", "low");
+      html += `<div class="nfh-meter">
+      <span class="nfh-meter__label">${name}</span>
+      <span class="nfh-meter__track"><span class="nfh-meter__fill${tone ? ` nfh-meter__fill--${tone}` : ""}" style="width: ${width}%"></span></span>
+      <b class="nfh-meter__value${tone ? ` nfh-${tone}` : ""}">${escapeHtml(value ?? "\u2013")}</b>
+    </div>${lines ? `<div class="nfh-rs-drivers">${lines}</div>` : ""}`;
     }
-    html += `<ul class="nfh-section-list" style="margin-top:6px;">`;
-    subs.forEach(function(entry) {
-      const name = entry[0];
-      const val = entry[1];
-      const drivers = explanation[entry[2]] || {};
-      const lines = driverLine(drivers.up, "\u25B2", "#3a3") + driverLine(drivers.down, "\u25BC", "#d33");
-      html += `<li><span class="nfh-list-key">${name}:</span><span class="nfh-list-value"><strong style="color:${recruitingScoreColor(val)};">${escapeHtml(val)}</strong>` + (lines ? `<div style="font-size:11px;line-height:1.5;margin-top:3px;">${lines}</div>` : "") + `</span></li>`;
-    });
-    html += `</ul>`;
+    html += `</div>`;
     container.innerHTML = html;
-  }
-  async function maybeAddRecruitingButton(container, playerId) {
-    const permissions = await getOwnPermissions();
-    if (!permissions.includes(RECRUITING_PERMISSION)) return;
-    if (container.querySelector(".nfh-recruiting-wrap")) return;
-    const wrap = document.createElement("div");
-    wrap.classList.add("nfh-recruiting-wrap");
-    wrap.style.marginTop = "8px";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.classList.add("nfh-recruiting-btn");
-    btn.innerText = "Check Recruiting Score";
-    btn.style.cssText = "cursor:pointer;width:100%;padding:5px 8px;border-radius:5px;border:1px solid var(--nfh-border, #444);background:var(--nfh-bg, #2b2b2b);color:inherit;";
-    const result = document.createElement("div");
-    result.classList.add("nfh-recruiting-result");
-    btn.addEventListener("click", async function() {
-      btn.disabled = true;
-      btn.innerText = "Checking\u2026";
-      try {
-        const data = await getRecruitingScoreForPlayer(playerId);
-        wrap.removeChild(btn);
-        renderRecruitingScore(result, data);
-        LogInfo(`Recruiting score for player ${playerId}: ${data.composite}`);
-      } catch (error) {
-        btn.disabled = false;
-        btn.innerText = "Check Recruiting Score";
-        result.innerHTML = `<div style="color:#d33;margin-top:6px;font-size:12px;">${escapeHtml(error.message)}</div>`;
-      }
-    });
-    wrap.appendChild(btn);
-    wrap.appendChild(result);
-    container.appendChild(wrap);
   }
 
   // src/features/recruiting-scores/logic.js
@@ -10336,33 +10664,33 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function setDetail(entry, data, onClose) {
     const container = entry.row?.tagName === "TR" ? entry.host.closest("td") || entry.row : entry.row;
     if (!container) return;
-    let panel = container.querySelector(`:scope > .nfh-rs-detail[data-player="${entry.id}"]`);
+    let panel2 = container.querySelector(`:scope > .nfh-rs-detail[data-player="${entry.id}"]`);
     if (!data) {
-      panel?.remove();
+      panel2?.remove();
       return;
     }
-    if (!panel) {
-      panel = document.createElement("div");
-      panel.className = "nfh-cw nfh-rs-detail";
-      panel.dataset.player = String(entry.id);
-      panel.addEventListener("click", (event) => {
+    if (!panel2) {
+      panel2 = document.createElement("div");
+      panel2.className = "nfh-cw nfh-rs-detail";
+      panel2.dataset.player = String(entry.id);
+      panel2.addEventListener("click", (event) => {
         if (event.target.closest('[data-rs-action="close"]')) {
           event.preventDefault();
           event.stopPropagation();
           onClose(entry.id);
         }
       });
-      container.appendChild(panel);
+      container.appendChild(panel2);
     }
-    if (panel.dataset.rendered === JSON.stringify(data)) return;
-    panel.dataset.rendered = JSON.stringify(data);
+    if (panel2.dataset.rendered === JSON.stringify(data)) return;
+    panel2.dataset.rendered = JSON.stringify(data);
     const body = document.createElement("div");
     body.className = "nfh-rs-detail-body";
     renderRecruitingScore(body, data);
     const scored = data.scored_at ? ` \xB7 scored ${escapeHtml(data.scored_at.slice(0, 10))}` : "";
-    panel.innerHTML = `<button type="button" class="nfh-cw-btn nfh-rs-close" data-rs-action="close" aria-label="Close">\u2715</button>
+    panel2.innerHTML = `<button type="button" class="nfh-cw-btn nfh-rs-close" data-rs-action="close" aria-label="Close">\u2715</button>
     <div class="nfh-cw-muted nfh-rs-detail-note">\u25B2 raised the score \xB7 \u25BC lowered it${scored}</div>`;
-    panel.appendChild(body);
+    panel2.appendChild(body);
   }
   function clearAll2(root4 = document) {
     root4.querySelectorAll(".nfh-rs-slot, .nfh-rs-detail").forEach((element) => element.remove());
@@ -10679,9 +11007,9 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
   }
   function onBarChange(event) {
-    const box = event.target.closest('[data-rs-bar="auto"]');
-    if (!box) return;
-    if (!box.checked) {
+    const box2 = event.target.closest('[data-rs-bar="auto"]');
+    if (!box2) return;
+    if (!box2.checked) {
       setAuto(false);
       return;
     }
@@ -10693,7 +11021,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (warned === "true") {
       setAuto(true);
     } else {
-      box.checked = false;
+      box2.checked = false;
       state6.confirmingAuto = true;
       schedule3(0);
     }
@@ -11067,10 +11395,10 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
   }
   function decoratePanel(root4) {
-    const panel = root4.querySelector("#panel-ownedTab");
-    if (!panel) return;
-    const stockRow = panel.previousElementSibling?.matches('ul[id][class*="stock___"]') ? panel.previousElementSibling : panel.closest("[id]")?.previousElementSibling;
-    const stockId = Number(stockRow?.id || panel.parentElement?.querySelector('ul[id][class*="stock___"]')?.id);
+    const panel2 = root4.querySelector("#panel-ownedTab");
+    if (!panel2) return;
+    const stockRow = panel2.previousElementSibling?.matches('ul[id][class*="stock___"]') ? panel2.previousElementSibling : panel2.closest("[id]")?.previousElementSibling;
+    const stockId = Number(stockRow?.id || panel2.parentElement?.querySelector('ul[id][class*="stock___"]')?.id);
     if (!stockId) return;
     const signals = signalsFor(state7.data, stockId);
     const lots = (state7.data.lots || []).filter((lot) => lot.stock_id === stockId);
@@ -11082,20 +11410,20 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       else if (signal.action === "HOLD") lines.push(`<div>${escapeHtml(who)}Hold${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
       else if (signal.note) lines.push(`<div class="nfh-cw-muted">${escapeHtml(who)}${escapeHtml(signal.note)}</div>`);
     }
-    const anchor = panel.querySelector('[class*="transactionsContainer___"]') || panel.querySelector('[class*="manageTab___"]');
-    let box = panel.querySelector(".nfh-st-advice");
+    const anchor = panel2.querySelector('[class*="transactionsContainer___"]') || panel2.querySelector('[class*="manageTab___"]');
+    let box2 = panel2.querySelector(".nfh-st-advice");
     if (lines.length && anchor) {
-      if (!box) {
-        box = document.createElement("div");
-        box.className = "nfh-cw nfh-st-advice";
-        anchor.parentElement.insertBefore(box, anchor);
+      if (!box2) {
+        box2 = document.createElement("div");
+        box2.className = "nfh-cw nfh-st-advice";
+        anchor.parentElement.insertBefore(box2, anchor);
       }
       const html = lines.join("");
-      if (box.innerHTML !== html) box.innerHTML = html;
+      if (box2.innerHTML !== html) box2.innerHTML = html;
     } else {
-      box?.remove();
+      box2?.remove();
     }
-    const rows2 = [...panel.querySelectorAll('ul[class*="transaction___"]')];
+    const rows2 = [...panel2.querySelectorAll('ul[class*="transaction___"]')];
     const read2 = rows2.map((row2) => ({
       shares: parseNumber(row2.querySelector('[class*="shares___"]')?.textContent),
       price: parseNumber(row2.querySelector('[class*="bought___"]')?.textContent)
@@ -11512,8 +11840,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const found = {};
     const scouter = Number(row2.dataset.estValue);
     if (scouter > 0) found[Source.FfScouter] = Math.round(scouter);
-    const box = row2.querySelector(BSP_BOX_SELECTOR);
-    const predicted = box && (Math.round(Number(box.dataset.bspStats)) || parseStatText(box.textContent));
+    const box2 = row2.querySelector(BSP_BOX_SELECTOR);
+    const predicted = box2 && (Math.round(Number(box2.dataset.bspStats)) || parseStatText(box2.textContent));
     if (predicted > 0) found[Source.Bsp] = predicted;
     return found;
   }
@@ -11644,14 +11972,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return age < 15 ? "Live" : `Updated ${age}s ago`;
   }
   function thenSelect(prefs4) {
-    const options = [
+    const options2 = [
       ...state8.anyStats ? [[Then.StatsAsc, "lowest stats"], [Then.StatsDesc, "highest stats"]] : [],
       [Then.ScoreDesc, "highest score"],
       [Then.ScoreAsc, "lowest score"],
       [Then.Recent, "latest out of hospital"]
     ];
-    const chosen = options.some(([value]) => value === prefs4.then) ? prefs4.then : "";
-    return '<label title="How members with the same status are ordered">then <select data-pref="then">' + (chosen === "" ? `<option value="" selected>Torn's order</option>` : "") + options.map(([value, label]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${label}</option>`).join("") + "</select></label>";
+    const chosen = options2.some(([value]) => value === prefs4.then) ? prefs4.then : "";
+    return '<label title="How members with the same status are ordered">then <select data-pref="then">' + (chosen === "" ? `<option value="" selected>Torn's order</option>` : "") + options2.map(([value, label]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${label}</option>`).join("") + "</select></label>";
   }
   function renderBar6() {
     const prefs4 = getPrefs2();
@@ -11785,210 +12113,6 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     init: init6
   };
 
-  // src/features/recruiting-notes-logic.js
-  var DAY_MS = 24 * 60 * 60 * 1e3;
-  function shortDate(iso2) {
-    const date = new Date(iso2);
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC"
-    });
-  }
-  function daysSince2(iso2, now) {
-    const at = new Date(iso2).getTime();
-    if (Number.isNaN(at)) return null;
-    return Math.max(0, Math.floor((now - at) / DAY_MS));
-  }
-  function whenText(iso2, now) {
-    const days = daysSince2(iso2, now);
-    return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
-  }
-  function attemptParts(attempt, now) {
-    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
-    return {
-      when: whenText(attempt.at, now),
-      who,
-      faction: attempt.faction?.name || null,
-      score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite)))
-    };
-  }
-  function noteMeta(note, attempts = []) {
-    const author = note.author?.name || "Someone";
-    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
-    if (note.at) parts.push(shortDate(note.at));
-    const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
-    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
-    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
-    return parts.join(" \xB7 ");
-  }
-
-  // src/features/recruiting-notes.js
-  function errorText2(error) {
-    if (error instanceof ApiError) {
-      if (error.status === 403) return "You don't have permission to do that.";
-      if (error.body?.message) return error.body.message;
-    }
-    return "Couldn't reach nuke.family. Try again in a moment.";
-  }
-  function attemptHtml(attempt, now) {
-    const parts = attemptParts(attempt, now);
-    const faction = parts.faction ? ` <span class="nfh-rn-muted">(${escapeHtml(parts.faction)})</span>` : "";
-    const score = parts.score ? ` \xB7 score <strong>${escapeHtml(parts.score)}</strong>` : "";
-    const remove = attempt.can_remove ? ` <button type="button" class="nfh-rn-link" data-rn="remove-attempt" data-id="${attempt.id}">Take back</button>` : "";
-    return `<li>${escapeHtml(parts.when)} \xB7 ${escapeHtml(parts.who)}${faction}${score}${remove}</li>`;
-  }
-  function noteHtml(note, box) {
-    if (box.editing === note.id) {
-      return `<div class="nfh-rn-note">
-      <textarea class="nfh-rn-text" data-rn-field="edit" maxlength="${box.data.note_max || 2e3}">${escapeHtml(note.body)}</textarea>
-      <div class="nfh-rn-actions">
-        <button type="button" class="nfh-rn-btn nfh-rn-btn--primary" data-rn="save-edit" data-id="${note.id}"${box.busy ? " disabled" : ""}>Save</button>
-        <button type="button" class="nfh-rn-btn" data-rn="cancel">Cancel</button>
-      </div>
-    </div>`;
-    }
-    const remove = note.can_delete ? ` \xB7 <button type="button" class="nfh-rn-link" data-rn="delete-note" data-id="${note.id}">Delete</button>` : "";
-    return `<div class="nfh-rn-note">
-    <div class="nfh-rn-note-body">${escapeHtml(note.body)}</div>
-    <div class="nfh-rn-muted">${escapeHtml(noteMeta(note, box.data.attempts))} \xB7 <button type="button" class="nfh-rn-link" data-rn="edit" data-id="${note.id}">Edit</button>${remove}</div>
-  </div>`;
-  }
-  function formHtml2(box, kind2) {
-    const marking = kind2 === "mark";
-    return `<div class="nfh-rn-form">
-    <textarea class="nfh-rn-text" data-rn-field="${kind2}" maxlength="${box.data.note_max || 2e3}" placeholder="${marking ? "Notes on this attempt (optional): what you offered, what they said" : "A note for other staff"}"></textarea>
-    <div class="nfh-rn-actions">
-      <button type="button" class="nfh-rn-btn nfh-rn-btn--primary" data-rn="${marking ? "save-attempt" : "save-note"}"${box.busy ? " disabled" : ""}>${marking ? "Save attempt" : "Save note"}</button>
-      <button type="button" class="nfh-rn-btn" data-rn="cancel">Cancel</button>
-    </div>
-  </div>`;
-  }
-  function render6(box) {
-    const { data } = box;
-    const now = Date.now();
-    let html = "";
-    if (!data) {
-      html = box.error ? `<div class="nfh-rn-error">${escapeHtml(box.error)}</div>` : `<div class="nfh-rn-muted">Loading recruiting notes\u2026</div>`;
-      box.element.innerHTML = html;
-      return;
-    }
-    if (!data.family_member || data.attempts.length) {
-      html += `<div class="nfh-rn-head">Recruiting attempts</div>`;
-      html += data.attempts.length ? `<ul class="nfh-rn-list">${data.attempts.map((attempt) => attemptHtml(attempt, now)).join("")}</ul>` : `<div class="nfh-rn-muted">No one has marked an attempt to recruit them.</div>`;
-      if (data.can_mark) {
-        html += box.mode === "mark" ? formHtml2(box, "mark") : `<button type="button" class="nfh-rn-btn" data-rn="mark">Mark recruiting attempt</button>`;
-      }
-    }
-    html += `<div class="nfh-rn-head">Staff notes</div>`;
-    html += data.notes.length ? data.notes.map((note) => noteHtml(note, box)).join("") : `<div class="nfh-rn-muted">No notes yet.</div>`;
-    html += box.mode === "note" ? formHtml2(box, "note") : `<button type="button" class="nfh-rn-btn" data-rn="add-note">Add note</button>`;
-    if (box.error) html += `<div class="nfh-rn-error">${escapeHtml(box.error)}</div>`;
-    box.element.innerHTML = html;
-    const field = box.element.querySelector("[data-rn-field]");
-    if (field && box.focus) {
-      field.focus();
-      box.focus = false;
-    }
-  }
-  async function send(box, path, data) {
-    box.busy = true;
-    box.error = null;
-    render6(box);
-    try {
-      const answer = await api(path, { method: "POST", data });
-      box.data = answer.data;
-      box.mode = null;
-      box.editing = null;
-    } catch (error) {
-      LogInfo("[recruiting-notes]", error);
-      box.error = errorText2(error);
-    } finally {
-      box.busy = false;
-      render6(box);
-    }
-  }
-  function onClick5(box, event) {
-    const control = event.target.closest("[data-rn]");
-    if (!control || box.busy) return;
-    event.preventDefault();
-    const id = Number(control.dataset.id);
-    const text = (field) => box.element.querySelector(`[data-rn-field="${field}"]`)?.value ?? "";
-    switch (control.dataset.rn) {
-      case "mark":
-      case "add-note":
-        box.mode = control.dataset.rn === "mark" ? "mark" : "note";
-        box.editing = null;
-        box.focus = true;
-        box.error = null;
-        render6(box);
-        break;
-      case "edit":
-        box.editing = id;
-        box.mode = null;
-        box.focus = true;
-        box.error = null;
-        render6(box);
-        break;
-      case "cancel":
-        box.mode = null;
-        box.editing = null;
-        box.error = null;
-        render6(box);
-        break;
-      case "save-attempt":
-        send(box, `/recruiting/players/${box.playerId}/attempts`, {
-          name: getPlayerName() || void 0,
-          note: text("mark") || void 0
-        });
-        break;
-      case "save-note":
-        send(box, `/recruiting/players/${box.playerId}/notes`, {
-          body: text("note")
-        });
-        break;
-      case "save-edit":
-        send(box, `/recruiting/notes/${id}`, { body: text("edit") });
-        break;
-      case "delete-note":
-        if (window.confirm("Delete this note for everyone?")) send(box, `/recruiting/notes/${id}/delete`);
-        break;
-      case "remove-attempt":
-        if (window.confirm("Take back this recruiting attempt?")) send(box, `/recruiting/attempts/${id}/delete`);
-        break;
-    }
-  }
-  async function maybeAddRecruitingNotes(container, playerId) {
-    const permissions = await getOwnPermissions();
-    if (!permissions.includes(RECRUITING_PERMISSION)) return;
-    if (container.querySelector(".nfh-rn")) return;
-    const element = document.createElement("div");
-    element.className = "nfh-rn";
-    container.appendChild(element);
-    const box = {
-      element,
-      playerId,
-      data: null,
-      mode: null,
-      editing: null,
-      busy: false,
-      error: null,
-      focus: false
-    };
-    element.addEventListener("click", (event) => onClick5(box, event));
-    render6(box);
-    try {
-      const answer = await api(`/recruiting/players/${playerId}`);
-      box.data = answer.data;
-    } catch (error) {
-      LogInfo("[recruiting-notes] load", error);
-      box.error = errorText2(error);
-    }
-    render6(box);
-  }
-
   // src/features/reputation.js
   var REPUTATION_CACHE_PREFIX = "nfh_reputation_";
   var REPUTATION_CACHE_TTL_MS = 60 * 60 * 1e3;
@@ -12043,7 +12167,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (SettingsManager.isReputationVisible()) {
       checkAndInsertReputation();
     } else {
-      document.querySelector(".nfh-reputation")?.remove();
+      setSection("reputation", null);
     }
   }
   async function checkAndInsertReputation() {
@@ -12058,45 +12182,18 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!playerId) {
       return;
     }
-    if (document.querySelector(".nfh-reputation")) {
-      return;
-    }
     const data = await getReputationForPlayer(playerId);
-    if (!data) {
+    if (!data || playerId !== getPlayerId() || !SettingsManager.isReputationVisible()) {
       return;
     }
-    const anchor = await waitForElm(".profile-status.m-top10");
-    if (document.querySelector(".nfh-reputation")) {
-      return;
-    }
-    const outerDiv = document.createElement("div");
-    outerDiv.classList.add("nfh-reputation", "nfh-section", "m-top10");
-    const innerDiv = document.createElement("div");
-    const title = document.createElement("p");
-    title.innerText = "Nuke Family Reputation";
-    title.classList.add("nfh-section-title", "title-black", "top-round");
-    const container = document.createElement("div");
-    container.classList.add("nfh-section-container");
-    const list = document.createElement("ul");
-    list.classList.add("nfh-section-list");
-    const li = document.createElement("li");
-    li.innerHTML = `<span class="nfh-list-key">Paid Revives:</span><span class="nfh-list-value"><strong>${escapeHtml(data.paid_revives_90d)}</strong> confirmed paid revive${data.paid_revives_90d !== 1 ? "s" : ""} (last ${escapeHtml(data.window_days)} days)</span>`;
-    list.appendChild(li);
-    container.appendChild(list);
-    maybeAddRecruitingButton(container, playerId).then(
-      () => maybeAddRecruitingNotes(container, playerId)
-    );
-    innerDiv.appendChild(title);
-    innerDiv.appendChild(container);
-    outerDiv.appendChild(innerDiv);
-    const shitlist = anchor.parentNode.querySelector(
-      ":scope > .nfh-shitlist-profile"
-    );
-    if (shitlist) shitlist.insertAdjacentElement("afterend", outerDiv);
-    else anchor.parentNode.append(outerDiv);
-    LogInfo(
-      `Reputation section injected for player ${playerId}: ${data.paid_revives_90d} paid revives`
-    );
+    const count = Number(data.paid_revives_90d) || 0;
+    const revives = `<b>${escapeHtml(count.toLocaleString("en-US"))}</b> paid revive${count !== 1 ? "s" : ""}`;
+    setSection("reputation", {
+      order: 30,
+      fact: { label: "Reputation", html: `${revives} <span class="nfh-muted">\xB7 ${escapeHtml(data.window_days)} days</span>` },
+      compact: [{ html: revives }]
+    });
+    LogInfo(`Reputation shown for player ${playerId}: ${count} paid revives`);
   }
   var reputation_default = {
     name: "reputation",
@@ -12644,23 +12741,23 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const links = document.querySelectorAll(`.chain-attacks-list a[href*="XID=${enemyId}"]`);
     for (const link of links) {
       if (new URL(link.href, location.href).searchParams.get("XID") !== String(enemyId)) continue;
-      const box = link.closest('[class*="userInfoBox"]');
-      if (box && !box.closest("#nfh-retals")) return box;
+      const box2 = link.closest('[class*="userInfoBox"]');
+      if (box2 && !box2.closest("#nfh-retals")) return box2;
     }
     return null;
   }
   function captureTags(retals) {
     for (const retal of retals) {
       const id = retal.enemy_id;
-      const box = tornNameBox(id);
-      if (!box) continue;
+      const box2 = tornNameBox(id);
+      if (!box2) continue;
       const had = copied.get(id) || { bsp: null, ffs: null };
-      const bsp = box.querySelector(BSP_TAG);
-      const ffs = box.classList.contains(FFS_GAUGE) ? {
-        percent: box.style.getPropertyValue("--band-percent"),
-        side: box.dataset.ffscouterBandSide || "",
-        mode: box.dataset.ffscouterAttachMode || "",
-        marker: box.querySelector(FFS_MARKER)
+      const bsp = box2.querySelector(BSP_TAG);
+      const ffs = box2.classList.contains(FFS_GAUGE) ? {
+        percent: box2.style.getPropertyValue("--band-percent"),
+        side: box2.dataset.ffscouterBandSide || "",
+        mode: box2.dataset.ffscouterAttachMode || "",
+        marker: box2.querySelector(FFS_MARKER)
       } : null;
       copied.set(id, {
         bsp: bsp ? bsp.cloneNode(true) : had.bsp,
@@ -12924,7 +13021,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         regions2[name].dataset.region = name;
         root3.appendChild(regions2[name]);
       }
-      root3.addEventListener("click", onClick6);
+      root3.addEventListener("click", onClick5);
       root3.addEventListener("change", onChange3);
       root3.addEventListener("input", onChange3);
       anchor.insertAdjacentElement("afterend", root3);
@@ -13022,7 +13119,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (result.failed) showError("Could not claim it on nuke.family; attacking anyway.");
     openAttack(enemyId, tab);
   }
-  function onClick6(event) {
+  function onClick5(event) {
     const target = event.target.closest("[data-action]");
     if (!target || !root3.contains(target)) return;
     const enemyId = Number(target.dataset.enemy);
@@ -13090,189 +13187,116 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   // src/features/shitlist/form.js
   function showShitlistWarningDialogue(onConfirm) {
     const overlay = document.createElement("div");
-    overlay.style.position = "fixed";
-    overlay.style.top = "0";
-    overlay.style.left = "0";
-    overlay.style.width = "100%";
-    overlay.style.height = "100%";
-    overlay.style.backgroundColor = "rgba(0, 0, 0, 0.7)";
-    overlay.style.zIndex = "10000";
-    overlay.style.display = "flex";
-    overlay.style.alignItems = "center";
-    overlay.style.justifyContent = "center";
-    const dialogue = document.createElement("div");
-    dialogue.style.backgroundColor = "#2a2a2a";
-    dialogue.style.border = "2px solid #444";
-    dialogue.style.borderRadius = "8px";
-    dialogue.style.padding = "25px";
-    dialogue.style.maxWidth = "500px";
-    dialogue.style.color = "#ddd";
-    dialogue.style.fontFamily = "Arial, sans-serif";
-    dialogue.style.boxShadow = "0 4px 20px rgba(0, 0, 0, 0.5)";
-    const title = document.createElement("h3");
-    title.textContent = "\u26A0\uFE0F Shitlist Submission Warning";
-    title.style.color = "#ff6b6b";
-    title.style.marginTop = "0";
-    title.style.marginBottom = "15px";
-    title.style.fontSize = "18px";
-    const content = document.createElement("div");
-    content.innerHTML = `
-      <p><strong>Please ensure you provide a detailed explanation:</strong></p>
-      <ul style="margin-left: 20px; line-height: 1.6; list-style-type: disc !important; padding-left: 20px;">
-        <li style="display: list-item !important; list-style-type: disc !important; margin-bottom: 8px;">All shitlist entries require a clear, detailed reason</li>
-        <li style="display: list-item !important; list-style-type: disc !important; margin-bottom: 8px;"><strong>For "buy mugging" reports:</strong> You MUST include a log showing both the buy transaction AND the attack entry, or your report will be rejected</li>
-        <li style="display: list-item !important; list-style-type: disc !important; margin-bottom: 8px;">Vague or incomplete reasons will result in rejection</li>
-        <li style="display: list-item !important; list-style-type: disc !important; margin-bottom: 8px;">Review your submission carefully before proceeding</li>
-      </ul>
-    `;
-    content.style.marginBottom = "20px";
-    content.style.lineHeight = "1.5";
-    const buttonContainer = document.createElement("div");
-    buttonContainer.style.display = "flex";
-    buttonContainer.style.gap = "10px";
-    buttonContainer.style.justifyContent = "flex-end";
-    const proceedBtn = document.createElement("button");
-    proceedBtn.textContent = "I Understand - Proceed";
-    proceedBtn.classList.add("torn-btn");
-    proceedBtn.style.backgroundColor = "#28a745";
-    proceedBtn.style.border = "none";
-    proceedBtn.style.borderRadius = "4px";
-    proceedBtn.style.color = "white";
-    proceedBtn.style.cursor = "pointer";
-    const cancelBtn = document.createElement("button");
-    cancelBtn.textContent = "Cancel";
-    cancelBtn.classList.add("torn-btn");
-    cancelBtn.style.backgroundColor = "#6c757d";
-    cancelBtn.style.border = "none";
-    cancelBtn.style.borderRadius = "4px";
-    cancelBtn.style.color = "white";
-    cancelBtn.style.cursor = "pointer";
-    proceedBtn.addEventListener("click", function() {
-      document.body.removeChild(overlay);
-      onConfirm();
-    });
-    cancelBtn.addEventListener("click", function() {
-      document.body.removeChild(overlay);
-    });
-    overlay.addEventListener("click", function(e) {
-      if (e.target === overlay) {
-        document.body.removeChild(overlay);
+    overlay.className = "nfh-overlay";
+    overlay.innerHTML = `
+    <section class="nfh-panel nfh-dialog" role="dialog" aria-modal="true" aria-labelledby="nfh-sl-warning-title">
+      <div class="nfh-panel__title title-black top-round"><span id="nfh-sl-warning-title">Before you add to the shitlist</span></div>
+      <div class="nfh-panel__body">
+        <div class="nfh-block nfh-block__body nfh-dialog__text">
+          <p><b>Give a clear, detailed reason.</b> Vague or incomplete reasons are rejected.</p>
+          <ul class="nfh-dialog__list">
+            <li>For "buy mugging" reports, include a log showing both the buy and the attack, or the report is rejected.</li>
+            <li>Check what you wrote before you send it.</li>
+          </ul>
+        </div>
+        <div class="nfh-dialog__actions">
+          <button type="button" class="nfh-link-btn" data-sl="cancel">Cancel</button>
+          <button type="button" class="torn-btn" data-sl="proceed">I understand, continue</button>
+        </div>
+      </div>
+    </section>`;
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") close();
+    };
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay || event.target.closest('[data-sl="cancel"]')) close();
+      if (event.target.closest('[data-sl="proceed"]')) {
+        close();
+        onConfirm();
       }
     });
-    buttonContainer.appendChild(cancelBtn);
-    buttonContainer.appendChild(proceedBtn);
-    dialogue.appendChild(title);
-    dialogue.appendChild(content);
-    dialogue.appendChild(buttonContainer);
-    overlay.appendChild(dialogue);
+    document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
+    overlay.querySelector('[data-sl="proceed"]').focus();
   }
-  function setShitListCategoryDescription(categoryId) {
+  function setShitListCategoryDescription(container, categoryId) {
     const category = categoriesStore.data[categoryId];
-    LogInfo(category);
-    const description = document.getElementById("shitlist-category-description");
-    description.innerText = category ? category.description : "";
+    const description = container.querySelector("#shitlist-category-description");
+    if (description) description.textContent = category ? category.description || "" : "";
   }
   function buildHiddenShitListAddContainer() {
-    const shitListAddContainer = document.createElement("div");
-    shitListAddContainer.id = "shitlist-add-container";
-    shitListAddContainer.classList.add(
-      "nfh-shitlist-add-container",
-      "cont",
-      "bottom-round"
-    );
-    const shitListAddForm = document.createElement("form");
-    shitListAddForm.classList.add("nfh-shitlist-add-form");
-    const reason = document.createElement("textarea");
-    reason.id = "shitlist-category-reason";
-    reason.setAttribute("placeholder", "Reason/Explanation");
-    reason.classList.add("nfh-shitlist-add-reason");
-    reason.style.marginBottom = "10px";
-    reason.style.width = "100%";
-    reason.style.height = "65px";
-    reason.style.padding = "8px";
-    reason.style.resize = "vertical";
-    reason.style.borderRadius = "3px";
-    reason.style.border = "1px solid #444";
-    reason.style.backgroundColor = "#2a2a2a";
-    reason.style.color = "#e0e0e0";
-    reason.style.boxSizing = "border-box";
-    const select = document.createElement("select");
-    select.id = "shitlist-category-select";
-    select.classList.add("nfh-shitlist-add-select");
-    select.style.marginBottom = "10px";
-    const option = document.createElement("option");
-    option.value = "";
-    option.text = "Select a category";
-    select.appendChild(option);
-    const description = document.createElement("textarea");
-    description.setAttribute("readonly", true);
-    description.id = "shitlist-category-description";
-    description.classList.add("nfh-shitlist-add-description");
-    description.style.marginBottom = "10px";
-    description.style.width = "100%";
-    description.style.height = "50px";
-    const error = document.createElement("p");
-    error.id = "shitlist-add-error";
-    error.classList.add("nfh-shitlist-add-error");
-    error.style.color = "red";
-    const submit = document.createElement("button");
-    submit.setAttribute("type", "button");
-    submit.id = "shitlist-add-submit";
-    submit.classList.add("nfh-btn", "nfh-shitlist-add-submit");
-    submit.innerText = "Submit to Shitlist";
-    shitListAddForm.appendChild(reason);
-    shitListAddForm.appendChild(select);
-    shitListAddForm.appendChild(description);
-    shitListAddForm.appendChild(error);
-    shitListAddForm.appendChild(submit);
-    shitListAddContainer.appendChild(shitListAddForm);
-    shitListAddContainer.style.display = "none";
-    return shitListAddContainer;
+    const container = document.createElement("div");
+    container.id = "shitlist-add-container";
+    container.className = "nfh-shitlist-add-container nfh-block__body";
+    container.hidden = true;
+    container.innerHTML = `
+    <form class="nfh-shitlist-add-form">
+      <label class="nfh-field">
+        <span class="nfh-field__label">Category</span>
+        <select id="shitlist-category-select" class="nfh-input nfh-shitlist-add-select"></select>
+      </label>
+      <p id="shitlist-category-description" class="nfh-muted nfh-shitlist-add-description"></p>
+      <label class="nfh-field">
+        <span class="nfh-field__label">Reason</span>
+        <textarea id="shitlist-category-reason" class="nfh-input nfh-shitlist-add-reason" rows="3" placeholder="What happened, with logs where you have them"></textarea>
+      </label>
+      <div id="shitlist-add-error" class="nfh-msg nfh-msg--danger nfh-shitlist-add-error" hidden><span class="nfh-msg__text"></span></div>
+      <div class="nfh-shitlist-add-actions">
+        <button type="button" id="shitlist-add-submit" class="torn-btn nfh-shitlist-add-submit">Submit to shitlist</button>
+        <button type="button" class="nfh-link-btn" data-sl="cancel-form">Cancel</button>
+      </div>
+    </form>`;
+    return container;
   }
-  function activateShitListAddForm() {
-    const select = document.getElementById("shitlist-category-select");
+  function activateShitListAddForm(container, onDone = () => {
+  }) {
+    const select = container.querySelector("#shitlist-category-select");
     select.innerHTML = "";
     const categories = categoriesStore.data;
     for (const key in categories) {
       const category = categories[key];
-      if (category.isFactionBan) {
-        continue;
-      }
+      if (category.isFactionBan || category.isFriendly) continue;
       const option = document.createElement("option");
       option.value = category.entryId;
       option.text = category.name;
       select.appendChild(option);
     }
-    setShitListCategoryDescription(select.value);
-    select.addEventListener("change", function() {
-      setShitListCategoryDescription(this.value);
-    });
-    const submit = document.getElementById("shitlist-add-submit");
-    submit.addEventListener("click", () => submitShitlistEntry(submit));
-    document.getElementById("shitlist-add-container").style.display = "block";
+    setShitListCategoryDescription(container, select.value);
+    select.onchange = () => setShitListCategoryDescription(container, select.value);
+    const submit = container.querySelector("#shitlist-add-submit");
+    submit.onclick = () => submitShitlistEntry(container, submit, onDone);
+    container.querySelector('[data-sl="cancel-form"]').onclick = () => {
+      container.hidden = true;
+      onDone(false);
+    };
+    container.hidden = false;
+    container.querySelector("#shitlist-category-reason").focus();
   }
-  async function submitShitlistEntry(submit) {
-    if (submit.disabled) {
-      return;
-    }
+  function showError2(container, text) {
+    const error = container.querySelector("#shitlist-add-error");
+    error.hidden = !text;
+    error.querySelector(".nfh-msg__text").textContent = text || "";
+  }
+  async function submitShitlistEntry(container, submit, onDone) {
+    if (submit.disabled) return;
     submit.disabled = true;
-    submit.innerText = "Submitting...";
+    submit.textContent = "Submitting\u2026";
     const resetButton = () => {
       submit.disabled = false;
-      submit.innerText = "Submit to Shitlist";
+      submit.textContent = "Submit to shitlist";
     };
-    const selectedCategoryId = document.getElementById(
-      "shitlist-category-select"
-    ).value;
-    const reason = document.getElementById("shitlist-category-reason").value;
-    const errorElm = document.getElementById("shitlist-add-error");
+    const selectedCategoryId = container.querySelector("#shitlist-category-select").value;
+    const reason = container.querySelector("#shitlist-category-reason").value;
     if (!selectedCategoryId || !reason || reason.trim() === "") {
-      errorElm.innerText = "Please ensure you select a category and provide a reason/explanation for the shitlisting";
+      showError2(container, "Choose a category and say what happened.");
       resetButton();
       return;
     }
-    errorElm.innerText = "";
+    showError2(container, "");
     try {
       await api("/shit-lists", {
         method: "POST",
@@ -13286,368 +13310,616 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         }
       });
       LogInfo("Shitlist entry successfully submitted.");
-      document.getElementById("shitlist-add-container").style.display = "none";
-      document.getElementById("shitlist-add-success").style.display = "block";
-      const addButton = document.querySelector(".nfh-add-to-shitlist");
-      if (addButton) {
-        addButton.style.display = "none";
-      }
+      container.hidden = true;
+      resetButton();
+      onDone(true);
       shitlistStore.refresh();
     } catch (error) {
       const serverMessage = error && error.body && error.body.message || "";
       LogInfo("Failed to submit shitlist entry: " + serverMessage);
-      errorElm.innerText = "There was an error submitting your shitlisting. Please contact Fogest for help if this persists." + serverMessage;
+      showError2(
+        container,
+        `Your entry wasn't saved. Try again, or ask Fogest if it keeps happening.${serverMessage ? ` (${serverMessage})` : ""}`
+      );
       resetButton();
     }
   }
 
-  // src/features/shitlist/render.js
-  function buildShitListEntry(entry) {
-    const li = document.createElement("li");
-    const extraShitListConditions = entry.isFactionBan ? " [Faction Ban]" : "";
-    const approvalStatus = !entry.isApproved && !entry.isFactionBan ? " [Pending Approval]" : "";
-    let lastUpdatedHTML = "";
-    if (entry.updatedAt) {
-      const updatedAtDate = new Date(entry.updatedAt);
-      const tooltipDate = `${formatDateTime(updatedAtDate)} TCT`;
-      const relativeDate = timeSince(updatedAtDate);
-      lastUpdatedHTML = `
-      <div>
-        <span class="nfh-list-key">Updated:</span>
-        <span class="nfh-list-value relative-date" title="${escapeHtml(tooltipDate)}">${escapeHtml(relativeDate)}</span>
-      </div>`;
-    }
-    li.innerHTML = `
-        <div><span class="nfh-list-key">Reason:</span><span class="nfh-list-value">${escapeHtml(entry.reason)}</span></div>
-        <div><span class="nfh-list-key">Category:</span><span class="nfh-list-value">${escapeHtml(entry.shitListCategory.name)}${extraShitListConditions}${approvalStatus}</span></div>
-        ${lastUpdatedHTML}
-    `;
-    return li;
-  }
-  function renderShitList() {
-    const shitListProfileList = document.getElementById(
-      "nfh-shitlist-profile-list"
-    );
-    const profileContainer = document.getElementById(
-      "nfh-shitlist-entry-profile-container"
-    );
-    const btnAddToShitList = document.getElementById("nfh-add-to-shitlist");
-    if (!shitListProfileList || !profileContainer) {
-      return;
-    }
-    const entryContainer = profileContainer.closest(
-      ".nfh-shitlist-entry-container"
-    );
-    const playerId = getPlayerId();
-    const factionId = getFactionId();
-    LogInfo(`Rendering shitlist for player ${playerId}, faction ${factionId}`);
-    shitListProfileList.innerHTML = "";
-    profileContainer.querySelectorAll(".nfh-hidden-count").forEach((el) => el.remove());
-    profileContainer.classList.remove(
-      "nfh-shitlist-entry-profile-container-faction-ban",
-      "nfh-shitlist-entry-profile-container-profile-ban",
-      "nfh-shitlist-entry-profile-container-friendly"
-    );
-    entryContainer?.classList.remove(
-      "nfh-shitlist-entry-container-friendly",
-      "nfh-shitlist-entry-container-entry-present"
-    );
-    let totalEntries = 0;
-    let visibleEntries = 0;
-    const renderGroup = (prefix, onVisible) => {
-      const entries = shitlistStore.data;
-      for (const key in entries) {
-        if (!key.startsWith(prefix)) continue;
-        const entry = entries[key];
-        totalEntries++;
-        if (!SettingsManager.isCategoryVisible(
-          entry.shitListCategoryId,
-          entry.isFactionBan
-        )) {
-          continue;
-        }
-        shitListProfileList.appendChild(buildShitListEntry(entry));
-        visibleEntries++;
-        onVisible(entry);
-      }
-    };
-    if (factionId) {
-      renderGroup("f" + factionId + "#", (entry) => {
-        profileContainer.classList.add(
-          "nfh-shitlist-entry-profile-container-faction-ban"
-        );
-        if (entry.shitListCategory && entry.shitListCategory.is_friendly) {
-          profileContainer.classList.add(
-            "nfh-shitlist-entry-profile-container-friendly"
-          );
-          entryContainer?.classList.add("nfh-shitlist-entry-container-friendly");
-        } else {
-          entryContainer?.classList.add(
-            "nfh-shitlist-entry-container-entry-present"
-          );
-        }
-      });
-    }
-    if (playerId) {
-      renderGroup("p" + playerId + "#", () => {
-        profileContainer.classList.add(
-          "nfh-shitlist-entry-profile-container-profile-ban"
-        );
-        entryContainer?.classList.add(
-          "nfh-shitlist-entry-container-entry-present"
-        );
-      });
-    }
-    if (totalEntries > visibleEntries) {
-      const hiddenCount = totalEntries - visibleEntries;
-      const hiddenMsg = document.createElement("div");
-      hiddenMsg.classList.add("nfh-hidden-count");
-      hiddenMsg.textContent = `${hiddenCount} ${hiddenCount === 1 ? "entry" : "entries"} hidden by category settings`;
-      profileContainer.appendChild(hiddenMsg);
-    }
-    if (btnAddToShitList) {
-      if (visibleEntries > 0) {
-        btnAddToShitList.style.marginTop = "7px";
-        btnAddToShitList.innerText = "Add another Shitlist Reason";
-      } else {
-        btnAddToShitList.innerText = "Add to Shitlist";
-      }
-    }
-  }
-
-  // src/features/shitlist/settings-panel.js
-  function createSettingsPanel() {
-    const panel = document.createElement("div");
-    panel.classList.add("nfh-settings-panel");
-    panel.style.display = "none";
-    const title = document.createElement("div");
-    title.classList.add("nfh-settings-title");
-    title.textContent = "Shitlist Settings";
-    const categoryList = document.createElement("div");
-    categoryList.classList.add("nfh-category-list");
-    const categories = categoriesStore.data;
-    for (const categoryId in categories) {
-      const category = categories[categoryId];
-      const categoryItem = document.createElement("div");
-      categoryItem.classList.add("nfh-category-item");
-      if (category.isFactionBan) {
-        categoryItem.classList.add("faction-locked");
-      }
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = SettingsManager.isCategoryVisible(
-        categoryId,
-        category.isFactionBan
-      );
-      checkbox.disabled = category.isFactionBan;
-      checkbox.dataset.categoryId = categoryId;
-      checkbox.addEventListener("change", function() {
-        SettingsManager.toggleCategory(categoryId, this.checked);
-        renderShitList();
-      });
-      const label = document.createElement("span");
-      label.textContent = category.name;
-      categoryItem.appendChild(checkbox);
-      categoryItem.appendChild(label);
-      categoryList.appendChild(categoryItem);
-    }
-    const reputationSection = buildReputationSection(panel);
-    const contractSection = buildContractSection(panel);
-    const closeButton = document.createElement("button");
-    closeButton.classList.add("nfh-close-settings");
-    closeButton.textContent = "Close";
-    closeButton.addEventListener("click", function() {
-      panel.style.display = "none";
-    });
-    panel.appendChild(title);
-    panel.appendChild(categoryList);
-    panel.appendChild(reputationSection);
-    panel.appendChild(contractSection);
-    panel.appendChild(closeButton);
-    return panel;
-  }
-  var REPUTATION_LOCKED_REASON = "You can check recruiting scores, so this always shows: the Check Recruiting Score button is in this box.";
-  function buildReputationSection(panel) {
-    return buildLockableSection(panel, {
-      title: "Reputation Settings",
-      label: "Show Reputation box on profiles",
-      itemClass: "nfh-reputation-setting",
-      lockedReason: REPUTATION_LOCKED_REASON,
-      isLocked: SettingsManager.isReputationLocked,
-      isVisible: SettingsManager.isReputationVisible,
-      setVisible: SettingsManager.setReputationVisible,
-      apply: applyReputationSetting
-    });
-  }
-  var CONTRACT_LOCKED_REASON = "Your faction revives, so this always shows: it tells you whether a revive on a player is paid.";
-  function buildContractSection(panel) {
-    return buildLockableSection(panel, {
-      title: "Contract Settings",
-      label: "Show active contracts on profiles and in hospital",
-      itemClass: "nfh-contract-setting",
-      lockedReason: CONTRACT_LOCKED_REASON,
-      isLocked: SettingsManager.isActiveContractLocked,
-      isVisible: SettingsManager.isActiveContractVisible,
-      setVisible: SettingsManager.setActiveContractVisible,
-      apply: applyActiveContractSetting
-    });
-  }
-  function buildLockableSection(panel, options) {
-    const section2 = document.createElement("div");
-    section2.classList.add("nfh-category-list");
-    section2.style.marginTop = "10px";
-    section2.style.borderTop = "1px solid var(--nfh-border)";
-    section2.style.paddingTop = "8px";
-    const sectionTitle = document.createElement("div");
-    sectionTitle.classList.add("nfh-settings-title");
-    sectionTitle.style.marginBottom = "6px";
-    sectionTitle.textContent = options.title;
-    const item = document.createElement("label");
-    item.classList.add("nfh-category-item", options.itemClass);
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    const label = document.createElement("span");
-    label.textContent = options.label;
-    const note = document.createElement("div");
-    note.classList.add("nfh-setting-note");
-    note.textContent = options.lockedReason;
-    const sync = () => {
-      const locked = options.isLocked();
-      checkbox.checked = options.isVisible();
-      checkbox.disabled = locked;
-      item.classList.toggle("nfh-setting-locked", locked);
-      item.title = locked ? options.lockedReason : "";
-      note.style.display = locked ? "" : "none";
-    };
-    sync();
-    panel.addEventListener("nfh-settings-open", sync);
-    checkbox.addEventListener("change", function() {
-      options.setVisible(this.checked);
-      options.apply();
-    });
-    item.appendChild(checkbox);
-    item.appendChild(label);
-    section2.appendChild(sectionTitle);
-    section2.appendChild(item);
-    section2.appendChild(note);
-    return section2;
-  }
-
   // src/features/shitlist/profile.js
-  shitlistStore.subscribe(() => renderShitList());
-  var cogSVG = `
-      <svg xmlns="http://www.w3.org/2000/svg"
-          width="14" height="14"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          style="vertical-align: middle; margin-right: 4px;">
-        <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
-        <path d="M21 12a1 1 0 0 1-.74.97l-1.54.47a7.986 7.986 0 0 1-.85 2.05l.64 1.47a1 1 0 0 1-.18 1.11l-1.41 1.41a1 1 0 0 1-1.11.18l-1.47-.64a7.986 7.986 0 0 1-2.05.85l-.47 1.54A1 1 0 0 1 12 21h-2a1 1 0 0 1-.97-.74l-.47-1.54a7.986 7.986 0 0 1-2.05-.85l-1.47.64a1 1 0 0 1-1.11-.18L2.52 16.92a1 1 0 0 1-.18-1.11l.64-1.47a7.986 7.986 0 0 1-.85-2.05L.59 11.82A1 1 0 0 1 0 11V9a1 1 0 0 1 .74-.97l1.54-.47a7.986 7.986 0 0 1 .85-2.05l-.64-1.47a1 1 0 0 1 .18-1.11L4.08 1.52a1 1 0 0 1 1.11-.18l1.47.64a7.986 7.986 0 0 1 2.05-.85L9.18.59A1 1 0 0 1 10 0h2a1 1 0 0 1 .97.74l.47 1.54c.71.2 1.39.51 2.05.85l1.47-.64a1 1 0 0 1 1.11.18l1.41 1.41a1 1 0 0 1 .18 1.11l-.64 1.47c.34.66.65 1.34.85 2.05l1.54.47A1 1 0 0 1 21 9v3zm-2.32-1.5l-1.42-.44a1 1 0 0 1-.68-.82 5.977 5.977 0 0 0-1.19-2.88 1 1 0 0 1-.07-1.06l.59-1.35-1-1-.35.59a1 1 0 0 1-1.06.07 5.977 5.977 0 0 0-2.88-1.19 1 1 0 0 1-.82-.68L10.5 1.32h-1l-.44 1.42a1 1 0 0 1-.82.68 5.977 5.977 0 0 0-2.88 1.19 1 1 0 0 1-1.06-.07L3.25 4.19l-1 1 .59 1.35a1 1 0 0 1-.07 1.06 5.977 5.977 0 0 0-1.19 2.88 1 1 0 0 1-.68.82L1.32 11.5v1l1.42.44a1 1 0 0 1 .68.82 5.977 5.977 0 0 0 1.19 2.88 1 1 0 0 1 .07 1.06l-.59 1.35 1 1 1.35-.59a1 1 0 0 1 1.06.07 5.977 5.977 0 0 0 2.88 1.19 1 1 0 0 1 .82.68l.44 1.42h1l.44-1.42a1 1 0 0 1 .82-.68 5.977 5.977 0 0 0 2.88-1.19 1 1 0 0 1 1.06.07l1.35.59 1-1-.59-1.35a1 1 0 0 1 .07-1.06 5.977 5.977 0 0 0 1.19-2.88 1 1 0 0 1 .68-.82l1.42-.44v-1z"/>
-      </svg>
-      `;
-  function init7() {
-    if (document.querySelector(".nfh-shitlist-profile")) return;
-    LogInfo("Profile page detected");
-    waitForElm(".profile-status.m-top10").then((injectPoint) => {
-      if (document.querySelector(".nfh-shitlist-profile")) return;
-      const shitListProfileDiv = document.createElement("div");
-      shitListProfileDiv.classList.add(
-        "nfh-shitlist-profile",
-        "nfh-section",
-        "m-top10"
-      );
-      shitListProfileDiv.appendChild(document.createElement("div"));
-      const headerDiv = document.createElement("div");
-      headerDiv.classList.add("nfh-shitlist-header");
-      const shitListProfileTitle = document.createElement("p");
-      shitListProfileTitle.innerText = "Nuke Family Shitlist";
-      shitListProfileTitle.classList.add(
-        "nfh-shitlist-profile-title",
-        "nfh-section-title",
-        "title-black",
-        "top-round"
-      );
-      const settingsCog = document.createElement("span");
-      settingsCog.innerHTML = cogSVG;
-      settingsCog.classList.add("nfh-settings-cog");
-      settingsCog.title = "Shitlist Settings";
-      const settingsPanel = createSettingsPanel();
-      settingsCog.addEventListener("click", function() {
-        if (settingsPanel.style.display === "none") {
-          settingsPanel.style.display = "block";
-          settingsPanel.dispatchEvent(new Event("nfh-settings-open"));
-        } else {
-          settingsPanel.style.display = "none";
-        }
-      });
-      headerDiv.appendChild(shitListProfileTitle);
-      headerDiv.appendChild(settingsCog);
-      headerDiv.appendChild(settingsPanel);
-      const shitListEntryContainer = buildShitListEntryContainer();
-      shitListProfileDiv.appendChild(headerDiv);
-      shitListProfileDiv.appendChild(shitListEntryContainer);
-      const reputation = injectPoint.parentNode.querySelector(
-        ":scope > .nfh-reputation"
-      );
-      if (reputation)
-        reputation.insertAdjacentElement("beforebegin", shitListProfileDiv);
-      else injectPoint.parentNode.append(shitListProfileDiv);
-      renderShitList();
-      waitForElm(
-        ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']"
-      ).then(() => renderShitList());
-    });
-  }
-  function buildShitListEntryContainer() {
-    const shitListEntryContainer = document.createElement("div");
-    shitListEntryContainer.classList.add(
-      "nfh-shitlist-entry-container",
-      "nfh-section-container",
-      "cont",
-      "bottom-round"
-    );
-    const shitListEntryProfileContainer = document.createElement("div");
-    shitListEntryProfileContainer.id = "nfh-shitlist-entry-profile-container";
-    shitListEntryProfileContainer.classList.add(
-      "nfh-shitlist-entry-profile-container",
-      "profile-container"
-    );
-    const shitListProfileList = document.createElement("ul");
-    shitListProfileList.id = "nfh-shitlist-profile-list";
-    shitListProfileList.classList.add(
-      "nfh-shitlist-profile-list",
-      "cont",
-      "bottom-round"
-    );
-    const btnAddToShitList = document.createElement("button");
-    btnAddToShitList.setAttribute("type", "submit");
-    btnAddToShitList.id = "nfh-add-to-shitlist";
-    btnAddToShitList.classList.add("torn-btn", "nfh-add-to-shitlist");
-    btnAddToShitList.innerText = "Add to Shitlist";
-    const shitListAddShitListContainer = buildHiddenShitListAddContainer();
-    btnAddToShitList.addEventListener("click", function() {
+  var FACTION_LINK = ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']";
+  var view2 = null;
+  shitlistStore.subscribe(() => updateShitlist());
+  categoriesStore.subscribe(() => updateShitlist());
+  onSettingsChanged(() => updateShitlist());
+  function viewFor(playerId) {
+    if (view2 && view2.playerId === playerId) return view2;
+    const body = document.createElement("div");
+    body.className = "nfh-sl";
+    body.innerHTML = `<div class="nfh-sl-list"></div><div class="nfh-sl-done nfh-block__body" hidden><div class="nfh-msg nfh-msg--success"><span class="nfh-msg__text">Sent. It shows here once it is approved.</span></div></div><div class="nfh-block__actions nfh-sl-actions"></div>`;
+    body.insertBefore(buildHiddenShitListAddContainer(), body.querySelector(".nfh-sl-done"));
+    const addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.className = "torn-btn nfh-add-to-shitlist";
+    addButton.textContent = "Add to shitlist";
+    addButton.addEventListener("click", () => {
       showShitlistWarningDialogue(() => {
-        activateShitListAddForm();
-        btnAddToShitList.style.display = "none";
+        view2.formOpen = true;
+        view2.sent = false;
+        updateShitlist();
+        activateShitListAddForm(view2.body.querySelector("#shitlist-add-container"), (submitted) => {
+          view2.formOpen = false;
+          view2.sent = submitted;
+          updateShitlist();
+        });
       });
     });
-    const successMessage = document.createElement("p");
-    successMessage.id = "shitlist-add-success";
-    successMessage.classList.add("nfh-shitlist-add-success");
-    successMessage.style.color = "green";
-    successMessage.style.display = "none";
-    successMessage.innerText = "Shitlist entry successfully added!";
-    shitListEntryProfileContainer.appendChild(shitListProfileList);
-    shitListEntryProfileContainer.appendChild(btnAddToShitList);
-    shitListEntryProfileContainer.appendChild(successMessage);
-    shitListEntryProfileContainer.appendChild(shitListAddShitListContainer);
-    shitListEntryContainer.appendChild(shitListEntryProfileContainer);
-    return shitListEntryContainer;
+    view2 = { playerId, body, addButton, formOpen: false, sent: false };
+    return view2;
+  }
+  function updateShitlist() {
+    if (!IsPage(PageType.Profile)) return;
+    const playerId = getPlayerId();
+    if (!playerId) return;
+    const current = viewFor(playerId);
+    const { shown: shown3, hidden } = entriesFor(playerId, getFactionId());
+    current.body.querySelector(".nfh-sl-list").innerHTML = shown3.map(entryHtml).join("");
+    current.body.querySelector(".nfh-sl-done").hidden = !current.sent;
+    const actions = current.body.querySelector(".nfh-sl-actions");
+    const hiddenNote = hidden ? `${hidden} hidden by your category settings` : "";
+    const spec = { order: 10 };
+    if (shown3.length) {
+      const names = escapeHtml(categoryNames(shown3));
+      spec.flagged = true;
+      spec.message = { tone: "danger", html: `<b>On the Nuke shitlist</b><span>${names}</span>` };
+      spec.compact = [{ tone: "danger", html: `<b>Shitlisted</b> \xB7 ${names}` }];
+    }
+    if (shown3.length || current.formOpen || current.sent) {
+      current.addButton.textContent = shown3.length ? "Add another reason" : "Add to shitlist";
+      if (current.formOpen || current.sent) actions.replaceChildren();
+      else actions.replaceChildren(current.addButton);
+      actions.hidden = actions.childElementCount === 0;
+      const count = shown3.length === 1 ? "1 entry" : `${shown3.length} entries`;
+      spec.block = {
+        title: shown3.length ? "Shitlist" : "Add to the shitlist",
+        meta: [shown3.length ? count : "", hiddenNote].filter(Boolean).join(" \xB7 "),
+        body: current.body
+      };
+    } else {
+      current.addButton.textContent = "Add to shitlist";
+      spec.fact = {
+        label: "Shitlist",
+        html: hiddenNote ? `Not listed <span class="nfh-muted">(${escapeHtml(hiddenNote)})</span>` : "Not listed",
+        action: current.addButton
+      };
+    }
+    setSection("shitlist", spec);
+  }
+  function init7() {
+    LogInfo("Profile page detected");
+    updateShitlist();
+    waitForElm(FACTION_LINK).then(() => updateShitlist());
   }
   var profile_default = {
     name: "shitlist-profile",
     pages: [PageType.Profile],
     init: init7
+  };
+
+  // src/features/profile-panel/family.js
+  var INFO_ROWS = ".basic-information .info-table li";
+  var FACTION_LINK2 = ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']";
+  function waitBriefly2(selector, ms) {
+    return Promise.race([waitForElm(selector), new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+  }
+  async function profileFaction2() {
+    if (!await waitBriefly2(INFO_ROWS, 15e3)) return null;
+    if (!await waitBriefly2(FACTION_LINK2, 2e3)) return null;
+    return getProfileFaction();
+  }
+  function familyDetail(faction) {
+    return [faction.name, faction.position, faction.days ? `${faction.days.toLocaleString("en-US")} days in faction` : null].filter(Boolean).map(escapeHtml).join(" \xB7 ");
+  }
+  async function updateFamily() {
+    if (!IsPage(PageType.Profile)) return;
+    const playerId = getPlayerId();
+    const faction = await profileFaction2();
+    if (playerId !== getPlayerId()) return;
+    if (!faction || !SettingsManager.isFamilyMarked() || isFamilyFaction(faction.id) !== true) {
+      setSection("family", null);
+      return;
+    }
+    const detail = familyDetail(faction);
+    setSection("family", {
+      order: 0,
+      flagged: true,
+      message: {
+        tone: "success",
+        html: `<b>Nuke Family member</b>${detail ? `<span>${detail}</span>` : ""}`,
+        keepInCompact: true
+      }
+    });
+  }
+  onUserRoleRefreshed(() => updateFamily());
+  onSettingsChanged(() => updateFamily());
+
+  // src/features/profile-panel/settings.js
+  var REPUTATION_LOCKED = "Always on: you can check recruiting scores, and the score is in this panel.";
+  var CONTRACT_LOCKED = "Always on: your faction revives, and this says whether a revive is paid.";
+  var PLACEMENTS = [
+    ["under", "Under the user information"],
+    ["above", "Above the user information"]
+  ];
+  var VIEWS = [
+    ["full", "Full"],
+    ["compact", "Compact"],
+    ["auto", "Compact unless flagged"]
+  ];
+  registerSettings(toggleSettings);
+  function redrawIfOpen() {
+    const host = settingsHost();
+    if (host && !host.hidden) host.innerHTML = settingsHtml2();
+  }
+  onUserRoleRefreshed(redrawIfOpen);
+  onPermissionsRefreshed(redrawIfOpen);
+  function toggleSettings() {
+    const host = settingsHost();
+    if (!host) return;
+    if (!host.hidden) {
+      host.hidden = true;
+      host.replaceChildren();
+      return;
+    }
+    host.innerHTML = settingsHtml2();
+    host.hidden = false;
+    host.querySelector("select, input")?.focus();
+  }
+  function options(list, chosen) {
+    return list.map(([value, label]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${escapeHtml(label)}</option>`).join("");
+  }
+  function check2({ key, label, hint, checked, locked, className = "" }) {
+    return `<label class="nfh-pp-check ${className}"${locked ? ` title="${escapeHtml(hint)}"` : ""}>
+    <input type="checkbox" data-pps="${key}"${checked ? " checked" : ""}${locked ? " disabled" : ""}>
+    <span><span class="nfh-pp-check__label">${escapeHtml(label)}</span>${hint ? `<span class="nfh-pp-hint${locked ? " nfh-setting-note" : ""}">${escapeHtml(hint)}</span>` : ""}</span>
+  </label>`;
+  }
+  function settingsHtml2() {
+    const permissions = cachedPermissions() || [];
+    const reputationLocked = SettingsManager.isReputationLocked();
+    const contractLocked = SettingsManager.isActiveContractLocked();
+    const sections2 = [
+      check2({ key: "section:shitlist", label: "Shitlist", hint: "Faction bans always show", checked: SettingsManager.isSectionOn("shitlist") }),
+      check2({
+        key: "reputation",
+        label: "Reputation",
+        hint: reputationLocked ? REPUTATION_LOCKED : "",
+        checked: SettingsManager.isReputationVisible(),
+        locked: reputationLocked,
+        className: "nfh-reputation-setting"
+      }),
+      check2({
+        key: "contract",
+        label: "Revive contracts, here and in the hospital list",
+        hint: contractLocked ? CONTRACT_LOCKED : "",
+        checked: SettingsManager.isActiveContractVisible(),
+        locked: contractLocked,
+        className: "nfh-contract-setting"
+      })
+    ];
+    if (permissions.includes(RECRUITING_PERMISSION)) {
+      sections2.push(
+        check2({ key: "section:recruiting", label: "Recruiting score, attempts and staff notes", hint: "Staff only", checked: SettingsManager.isSectionOn("recruiting") })
+      );
+    }
+    if (permissions.includes(FINE_PERMISSION)) {
+      sections2.push(
+        check2({ key: "section:ocFines", label: "OC fines", hint: "On your own faction's members", checked: SettingsManager.isSectionOn("ocFines") })
+      );
+    }
+    const categories = Object.values(categoriesStore.data || {}).filter((category) => !category.isFriendly).map(
+      (category) => check2({
+        key: `category:${category.entryId}`,
+        label: category.name,
+        checked: SettingsManager.isCategoryVisible(category.entryId, category.isFactionBan),
+        locked: category.isFactionBan,
+        hint: category.isFactionBan ? "Always shown" : ""
+      })
+    ).join("");
+    return `<div class="nfh-block nfh-pp-settings-block" role="group" aria-label="Panel settings">
+    <div class="nfh-block__head">Panel settings</div>
+    <div class="nfh-pp-group">Panel</div>
+    <label class="nfh-pp-setting"><span>Where it goes</span><select class="nfh-input" data-pps="placement">${options(PLACEMENTS, SettingsManager.getPanelPlacement())}</select></label>
+    <label class="nfh-pp-setting"><span><span class="nfh-pp-check__label">Open the panel as</span><span class="nfh-pp-hint">Compact is read-only; revive contracts still show</span></span><select class="nfh-input" data-pps="view">${options(VIEWS, SettingsManager.getPanelView())}</select></label>
+    ${check2({ key: "remember", label: "Remember which sections I collapse", checked: SettingsManager.isRememberCollapsed() })}
+    <div class="nfh-pp-group">Sections</div>
+    ${sections2.join("")}
+    <div class="nfh-pp-group">Family</div>
+    ${check2({ key: "familyMark", label: "Mark family members on their profile", checked: SettingsManager.isFamilyMarked() })}
+    ${check2({ key: "familyHospital", label: "Tint family members in the hospital list", checked: SettingsManager.isFamilyHospitalTint() })}
+    <div class="nfh-pp-group">Shitlist categories</div>
+    <div class="nfh-pp-categories">${categories || '<span class="nfh-pp-hint">Loading categories\u2026</span>'}</div>
+    <div class="nfh-pp-hint nfh-pp-note">There is no Friendly category any more: family members are marked by their faction.</div>
+    <div class="nfh-block__actions"><button type="button" class="torn-btn" data-pps="done">Done</button></div>
+  </div>`;
+  }
+  function onChange4(event) {
+    const control = event.target.closest("[data-pps]");
+    if (!control) return;
+    const key = control.dataset.pps;
+    const on = control.checked;
+    if (key === "placement") SettingsManager.setPanelPlacement(control.value);
+    else if (key === "view") SettingsManager.setPanelView(control.value);
+    else if (key === "remember") SettingsManager.setRememberCollapsed(on);
+    else if (key === "familyMark") SettingsManager.setFamilyMarked(on);
+    else if (key === "familyHospital") SettingsManager.setFamilyHospitalTint(on);
+    else if (key === "reputation") {
+      SettingsManager.setReputationVisible(on);
+      applyReputationSetting();
+    } else if (key === "contract") {
+      SettingsManager.setActiveContractVisible(on);
+      applyActiveContractSetting();
+    } else if (key.startsWith("section:")) SettingsManager.setSectionOn(key.slice(8), on);
+    else if (key.startsWith("category:")) SettingsManager.toggleCategory(key.slice(9), on);
+    else return;
+    SettingsManager.changed();
+    refreshPanel();
+  }
+  document.addEventListener("change", (event) => {
+    if (event.target.closest(".nfh-pp-settings")) onChange4(event);
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest('.nfh-pp-settings [data-pps="done"]')) return;
+    const host = settingsHost();
+    if (host) {
+      host.hidden = true;
+      host.replaceChildren();
+    }
+  });
+
+  // src/features/profile-panel/index.js
+  var profile_panel_default = {
+    name: "profile-panel",
+    pages: [PageType.Profile],
+    init: updateFamily
+  };
+
+  // src/features/recruiting-notes-logic.js
+  var DAY_MS = 24 * 60 * 60 * 1e3;
+  function shortDate(iso2) {
+    const date = new Date(iso2);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+  }
+  function daysSince2(iso2, now) {
+    const at = new Date(iso2).getTime();
+    if (Number.isNaN(at)) return null;
+    return Math.max(0, Math.floor((now - at) / DAY_MS));
+  }
+  function whenText(iso2, now) {
+    const days = daysSince2(iso2, now);
+    return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
+  }
+  function attemptParts(attempt, now) {
+    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
+    return {
+      when: whenText(attempt.at, now),
+      who,
+      faction: attempt.faction?.name || null,
+      score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite)))
+    };
+  }
+  function noteMeta(note, attempts = []) {
+    const author = note.author?.name || "Someone";
+    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
+    if (note.at) parts.push(shortDate(note.at));
+    const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
+    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
+    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
+    return parts.join(" \xB7 ");
+  }
+
+  // src/features/recruiting-notes.js
+  var SECTIONS = ["score", "attempts", "notes"];
+  var box = null;
+  onSettingsChanged(() => updateRecruiting());
+  onPermissionsRefreshed(() => updateRecruiting());
+  function errorText2(error) {
+    if (error instanceof ApiError) {
+      if (error.status === 403) return "You don't have permission to do that.";
+      if (error.body?.message) return error.body.message;
+    }
+    return "Couldn't reach nuke.family. Try again in a moment.";
+  }
+  function errorHtml(text) {
+    return text ? `<div class="nfh-msg nfh-msg--danger nfh-rn-error"><span class="nfh-msg__text">${escapeHtml(text)}</span></div>` : "";
+  }
+  function newBox(playerId) {
+    const element = (name) => {
+      const body = document.createElement("div");
+      body.className = `nfh-rn nfh-rn--${name}`;
+      body.addEventListener("click", (event) => onClick6(event));
+      return body;
+    };
+    return {
+      playerId,
+      data: null,
+      loading: false,
+      mode: null,
+      editing: null,
+      confirming: null,
+      busy: false,
+      error: null,
+      errorAt: null,
+      score: null,
+      scoreBusy: false,
+      scoreError: null,
+      bodies: { score: element("score"), attempts: element("attempts"), notes: element("notes") }
+    };
+  }
+  async function updateRecruiting() {
+    if (!IsPage(PageType.Profile)) return;
+    const playerId = getPlayerId();
+    if (!playerId) return;
+    const permissions = await getOwnPermissions();
+    if (!permissions.includes(RECRUITING_PERMISSION) || !SettingsManager.isSectionOn("recruiting")) {
+      for (const key of SECTIONS) setSection(key, null);
+      return;
+    }
+    if (playerId !== getPlayerId()) return;
+    if (!box || box.playerId !== playerId) box = newBox(playerId);
+    render8();
+    if (!box.data && !box.loading) load7(box);
+  }
+  async function load7(current) {
+    current.loading = true;
+    try {
+      const answer = await api(`/recruiting/players/${current.playerId}`);
+      current.data = answer.data;
+    } catch (error) {
+      LogInfo("[recruiting-notes] load", error);
+      current.error = errorText2(error);
+      current.errorAt = "load";
+    } finally {
+      current.loading = false;
+    }
+    if (current === box) render8();
+  }
+  function render8() {
+    if (!box) return;
+    renderScore();
+    renderAttempts();
+    renderNotes2();
+  }
+  function renderScore() {
+    const body = box.bodies.score;
+    let meta = "staff only";
+    const compact = [];
+    if (box.score) {
+      renderRecruitingScore(body, box.score);
+      body.classList.add("nfh-block__body");
+      meta = box.score.feature_set === "public" ? "public model" : "full model";
+      const tone = scoreTone(box.score.composite);
+      compact.push({ html: `Score <b${tone ? ` class="nfh-${tone}"` : ""}>${escapeHtml(box.score.composite)}</b>` });
+    } else {
+      body.classList.remove("nfh-block__body");
+      body.innerHTML = `${errorHtml(box.scoreError)}<div class="nfh-block__actions">
+      <button type="button" class="torn-btn" data-rn="score"${box.scoreBusy ? " disabled" : ""}>${box.scoreBusy ? "Checking\u2026" : "Check score"}</button>
+      <span class="nfh-muted">Each check is logged</span>
+    </div>`;
+    }
+    setSection("score", { order: 40, block: { title: "Recruiting score", meta, body }, compact });
+  }
+  function attemptRow(attempt, now) {
+    const parts = attemptParts(attempt, now);
+    const days = daysSince2(attempt.at, now);
+    const remove = box.confirming && box.confirming.kind === "attempt" && box.confirming.id === attempt.id ? `<span class="nfh-rn-confirm">Take it back? <button type="button" class="nfh-link-btn" data-rn="remove-attempt" data-id="${attempt.id}">Yes</button> <button type="button" class="nfh-link-btn" data-rn="cancel">No</button></span>` : attempt.can_remove ? `<button type="button" class="nfh-link-btn" data-rn="confirm-attempt" data-id="${attempt.id}">Take back</button>` : "";
+    return `<div class="nfh-rn-attempt">
+    <span title="${escapeHtml(days === null ? "" : agoText(days))}">${escapeHtml(shortDate(attempt.at))}</span>
+    <span>${escapeHtml(parts.who)}</span>
+    <span class="nfh-muted">${escapeHtml(parts.faction || "")}</span>
+    <span class="nfh-num">${escapeHtml(parts.score || "\u2013")}</span>
+    <span class="nfh-num">${remove}</span>
+  </div>`;
+  }
+  function textForm(kind2, placeholder, saveLabel) {
+    return `<div class="nfh-block__body nfh-rn-form">
+    <label class="nfh-field"><span class="nfh-field__label">${escapeHtml(placeholder)}</span>
+      <textarea class="nfh-input" rows="3" data-rn-field="${kind2}" maxlength="${box.data?.note_max || 2e3}"></textarea></label>
+    <div class="nfh-rn-actions">
+      <button type="button" class="torn-btn" data-rn="save-${kind2}"${box.busy ? " disabled" : ""}>${box.busy ? "Saving\u2026" : saveLabel}</button>
+      <button type="button" class="nfh-link-btn" data-rn="cancel">Cancel</button>
+    </div>
+  </div>`;
+  }
+  function renderAttempts() {
+    const body = box.bodies.attempts;
+    const data = box.data;
+    if (!data) {
+      body.innerHTML = box.errorAt === "load" ? `<div class="nfh-block__body">${errorHtml(box.error)}</div>` : `<div class="nfh-block__body nfh-muted">Loading\u2026</div>`;
+      setSection("attempts", { order: 50, block: { title: "Recruiting attempts", meta: "", body } });
+      return;
+    }
+    if (data.family_member && !data.attempts.length) {
+      setSection("attempts", null);
+      return;
+    }
+    const now = Date.now();
+    let html = "";
+    if (data.attempts.length) {
+      html += `<div class="nfh-rn-attempts">
+      <div class="nfh-rn-attempt nfh-rn-attempt--head"><span>Date</span><span>Recruiter</span><span>Faction</span><span class="nfh-num">Score</span><span></span></div>
+      ${data.attempts.map((attempt) => attemptRow(attempt, now)).join("")}
+    </div>`;
+    }
+    if (data.can_mark) {
+      html += box.mode === "attempt" ? textForm("attempt", "Note for other recruiters (optional)", "Save attempt") : `<div class="nfh-block__actions"><button type="button" class="torn-btn" data-rn="mark">Mark attempt</button><span class="nfh-muted">Saved with your faction and today's score</span></div>`;
+    }
+    if (box.errorAt === "attempts") html += `<div class="nfh-block__body">${errorHtml(box.error)}</div>`;
+    body.innerHTML = html;
+    focusField(body);
+    const latest = data.attempts[0];
+    const compact = [];
+    if (latest) {
+      const days = daysSince2(latest.at, now);
+      compact.push({ html: `Tried <b>${escapeHtml(days === null ? "" : agoText(days))}</b> by ${escapeHtml(attemptParts(latest, now).who)}` });
+    }
+    const count = data.attempts.length;
+    setSection("attempts", {
+      order: 50,
+      block: { title: "Recruiting attempts", meta: count ? `${count} attempt${count === 1 ? "" : "s"}` : "none yet", body },
+      compact
+    });
+  }
+  function noteHtml(note) {
+    if (box.editing === note.id) {
+      return `<div class="nfh-rn-note nfh-rn-note--editing">
+      <label class="nfh-field"><span class="nfh-sr-only">Edit note</span><textarea class="nfh-input" rows="3" data-rn-field="edit" maxlength="${box.data.note_max || 2e3}">${escapeHtml(note.body)}</textarea></label>
+      <div class="nfh-rn-actions">
+        <button type="button" class="torn-btn" data-rn="save-edit" data-id="${note.id}"${box.busy ? " disabled" : ""}>${box.busy ? "Saving\u2026" : "Save"}</button>
+        <button type="button" class="nfh-link-btn" data-rn="cancel">Cancel</button>
+      </div>
+    </div>`;
+    }
+    const confirming = box.confirming && box.confirming.kind === "note" && box.confirming.id === note.id;
+    const remove = confirming ? ` \xB7 <span class="nfh-rn-confirm">Delete for everyone? <button type="button" class="nfh-link-btn" data-rn="delete-note" data-id="${note.id}">Delete</button> <button type="button" class="nfh-link-btn" data-rn="cancel">Keep</button></span>` : note.can_delete ? ` \xB7 <button type="button" class="nfh-link-btn" data-rn="confirm-note" data-id="${note.id}">Delete</button>` : "";
+    return `<div class="nfh-rn-note">
+    <div class="nfh-rn-note-body">${escapeHtml(note.body)}</div>
+    <div class="nfh-rn-meta">${escapeHtml(noteMeta(note, box.data.attempts))} \xB7 <button type="button" class="nfh-link-btn" data-rn="edit" data-id="${note.id}">Edit</button>${remove}</div>
+  </div>`;
+  }
+  function renderNotes2() {
+    const body = box.bodies.notes;
+    const data = box.data;
+    if (!data) {
+      body.innerHTML = `<div class="nfh-block__body nfh-muted">${box.errorAt === "load" ? "" : "Loading\u2026"}</div>`;
+      setSection("notes", box.errorAt === "load" ? null : { order: 60, block: { title: "Staff notes", meta: "", body } });
+      return;
+    }
+    let html = data.notes.map(noteHtml).join("");
+    html += box.mode === "note" ? textForm("note", "A note for other staff", "Save note") : `<div class="nfh-block__actions"><button type="button" class="torn-btn" data-rn="add-note">Add note</button>${data.family_member ? '<span class="nfh-muted">Family: notes only</span>' : ""}</div>`;
+    if (box.errorAt === "notes") html += `<div class="nfh-block__body">${errorHtml(box.error)}</div>`;
+    body.innerHTML = html;
+    focusField(body);
+    const count = data.notes.length;
+    const latest = data.notes[0];
+    setSection("notes", {
+      order: 60,
+      block: { title: "Staff notes", meta: count ? `${count} note${count === 1 ? "" : "s"}` : "none yet", body },
+      compact: count ? [{ html: `<b>${count}</b> staff note${count === 1 ? "" : "s"}` }] : [],
+      compactLine: latest ? `<span class="nfh-muted">Latest note:</span> ${escapeHtml(latest.body)} <span class="nfh-muted">\xB7 ${escapeHtml(latest.author?.name || "Someone")}</span>` : null
+    });
+  }
+  function focusField(body) {
+    if (!box.focus) return;
+    const field = body.querySelector("[data-rn-field]");
+    if (field) {
+      field.focus();
+      box.focus = false;
+    }
+  }
+  async function send(path, data, where) {
+    box.busy = true;
+    box.error = null;
+    box.errorAt = null;
+    render8();
+    try {
+      const answer = await api(path, { method: "POST", data });
+      box.data = answer.data;
+      box.mode = null;
+      box.editing = null;
+      box.confirming = null;
+    } catch (error) {
+      LogInfo("[recruiting-notes]", error);
+      box.error = errorText2(error);
+      box.errorAt = where;
+    } finally {
+      box.busy = false;
+      render8();
+    }
+  }
+  async function checkScore() {
+    box.scoreBusy = true;
+    box.scoreError = null;
+    render8();
+    const current = box;
+    try {
+      current.score = await getRecruitingScoreForPlayer(current.playerId);
+      LogInfo(`Recruiting score for player ${current.playerId}: ${current.score.composite}`);
+    } catch (error) {
+      current.scoreError = error.message;
+    } finally {
+      current.scoreBusy = false;
+      if (current === box) render8();
+    }
+  }
+  function onClick6(event) {
+    const control = event.target.closest("[data-rn]");
+    if (!control || !box || box.busy) return;
+    event.preventDefault();
+    const id = Number(control.dataset.id);
+    const text = (field) => control.closest(".nfh-rn")?.querySelector(`[data-rn-field="${field}"]`)?.value ?? "";
+    const reset = () => {
+      box.error = null;
+      box.errorAt = null;
+    };
+    switch (control.dataset.rn) {
+      case "score":
+        if (!box.scoreBusy) checkScore();
+        break;
+      case "mark":
+      case "add-note":
+        box.mode = control.dataset.rn === "mark" ? "attempt" : "note";
+        box.editing = null;
+        box.confirming = null;
+        box.focus = true;
+        reset();
+        render8();
+        break;
+      case "edit":
+        box.editing = id;
+        box.mode = null;
+        box.confirming = null;
+        box.focus = true;
+        reset();
+        render8();
+        break;
+      case "confirm-attempt":
+      case "confirm-note":
+        box.confirming = { kind: control.dataset.rn === "confirm-note" ? "note" : "attempt", id };
+        render8();
+        break;
+      case "cancel":
+        box.mode = null;
+        box.editing = null;
+        box.confirming = null;
+        reset();
+        render8();
+        break;
+      case "save-attempt":
+        send(`/recruiting/players/${box.playerId}/attempts`, { name: getPlayerName() || void 0, note: text("attempt") || void 0 }, "attempts");
+        break;
+      case "save-note":
+        send(`/recruiting/players/${box.playerId}/notes`, { body: text("note") }, "notes");
+        break;
+      case "save-edit":
+        send(`/recruiting/notes/${id}`, { body: text("edit") }, "notes");
+        break;
+      case "delete-note":
+        send(`/recruiting/notes/${id}/delete`, void 0, "notes");
+        break;
+      case "remove-attempt":
+        send(`/recruiting/attempts/${id}/delete`, void 0, "attempts");
+        break;
+    }
+  }
+  var recruiting_notes_default = {
+    name: "recruiting-profile",
+    pages: [PageType.Profile],
+    init: updateRecruiting
   };
 
   // src/features/token-capture.js
@@ -13679,9 +13951,11 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
 
   // src/main.js
   var features = [
+    profile_panel_default,
     profile_default,
     contracts_default,
     reputation_default,
+    recruiting_notes_default,
     oc_fines_default,
     hospital_default,
     faction_buttons_default,

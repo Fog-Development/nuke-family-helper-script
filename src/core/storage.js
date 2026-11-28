@@ -42,6 +42,13 @@ const LOCAL_KEYS = [
   "nfhOcItemShow",
   "nfhOcFinePanel",
   "nfhRsAutoWarned",
+  "nfhPanelPlacement",
+  "nfhPanelView",
+  "nfhPanelRemember",
+  "nfhPanelCollapsed",
+  "nfhPanelSectionsOff",
+  "nfhFamilyMark",
+  "nfhFamilyHospital",
 ];
 
 const UNSAVED_KEY = "nfhNativeStorageUnsaved";

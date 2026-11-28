@@ -53,7 +53,7 @@ Tones mean the same thing everywhere:
 Torn has three fixed content widths: 976, 784 and 386px (TornPDA and phones). See the `torn:torn-city` skill's `page-layout.md`.
 
 - A panel takes the full width of the area it sits in.
-- Two-column content uses `nfh-flow`, which balances blocks by height and drops to one column below 600px. Never pin sections to a fixed left or right column: most profiles have nothing for some sections, and fixed columns leave one side empty.
+- Two-column content uses `nfh-flow`, laid out by `balanceFlow(flow, blocks)` (`src/core/flow.js`): each block, in order, goes to whichever column is shorter, and below 600px everything is one column in order. Never pin sections to a fixed left or right column: most profiles have nothing for some sections, and fixed columns leave one side empty. (CSS columns were tried and leave the right side empty with only two blocks.)
 - At 386px, controls are at least 34px tall and collapsible headers 34px or more, so they can be tapped.
 
 ## Components
@@ -76,8 +76,9 @@ The frame for a feature's area. Title bar, then a body of blocks.
 </section>
 ```
 
-- Tool buttons in the title bar are `nfh-icon-btn` (an inline SVG and an `aria-label`).
+- Tool buttons in the title bar are `nfh-icon-btn` (an inline SVG and an `aria-label`, or a short word such as "Compact").
 - A panel that would show nothing at all is not drawn.
+- The profile's panel is built this way by `src/features/profile-panel/panel.js`: features never draw their own boxes on a profile, they call `setSection(key, spec)` with a message, a fact, a block, compact tags and whether the profile is flagged, and the panel lays them out. Follow the same pattern for any page that gathers several features in one place.
 
 ### Block and section header
 
@@ -173,7 +174,9 @@ A panel may offer a compact, read-only view (a member's setting; full is the def
 
 ### Dialogs and floating panels
 
-Use the panel component inside a fixed container (`nfh-floating`), clear of Torn's chat in the bottom right. Close with a labelled button and Escape. Never `alert()`, `confirm()` or `prompt()`.
+- A modal is a panel (`nfh-panel nfh-dialog`) inside an `nfh-overlay`, with its actions in `nfh-dialog__actions` (the safe choice first as a link button, the action as `torn-btn`). It closes on Escape, on its cancel button and on a click outside it.
+- A floating panel that stays open beside the page goes in a fixed container (`nfh-floating`), clear of Torn's chat in the bottom right.
+- Never `alert()`, `confirm()` or `prompt()`. A small "are you sure" (deleting a note) is asked in place: the link becomes "Delete for everyone? Delete · Keep".
 
 ### Toasts
 
