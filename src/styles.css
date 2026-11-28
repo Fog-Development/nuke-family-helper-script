@@ -50,6 +50,9 @@
     --nfh-btn-fg: #eee;
     --nfh-btn-border: #111;
     --nfh-btn-shadow: 0 0 5px #000;
+    --nfh-tried-bg: #2e2338;
+    --nfh-tried-mark: #8a5cc2;
+    --nfh-tried-fg: #dcc8f4;
 }
 
 /* Light theme overrides */
@@ -104,6 +107,9 @@ body:not(.dark-mode) {
     --nfh-btn-fg: #555;
     --nfh-btn-border: #aaa;
     --nfh-btn-shadow: 0 1px 0 #fff;
+    --nfh-tried-bg: #f0e6fa;
+    --nfh-tried-mark: #7b4bb5;
+    --nfh-tried-fg: #4a2a73;
 }
 
 /* ---- Shared UI components (STYLEGUIDE.md) ---- */
@@ -483,6 +489,14 @@ textarea.nfh-input {
     text-decoration: underline;
 }
 
+/* Inside a message box, links and link buttons take the box's own colour */
+.nfh-msg .nfh-link-btn,
+.nfh-msg a:not(.nfh-cw-btn) {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
 .nfh-link {
     color: var(--nfh-link);
 }
@@ -802,16 +816,26 @@ textarea.nfh-input {
 }
 
 /* Hospital row highlight styles */
+/* Hospital rows: the message tones, a mark on the left, and a word tag
+   beside the name (hospital.js) */
 .nfh-hospital-contract {
-  background-color: #20b2aa7d !important;
+    background-color: var(--nfh-info-bg) !important;
+    box-shadow: inset 4px 0 0 var(--nfh-info-mark);
 }
 
 .nfh-hospital-friendly {
-  background-color: #009d0075 !important;
+    background-color: var(--nfh-success-bg) !important;
+    box-shadow: inset 4px 0 0 var(--nfh-success-mark);
 }
 
 .nfh-hospital-shitlist {
-  background-color: #f933337d !important;
+    background-color: var(--nfh-danger-bg) !important;
+    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
+}
+
+.nfh-hospital-tag {
+    margin-left: 6px;
+    vertical-align: middle;
 }
 
 /* Chain watch (own faction page), and the bar look retals, the war board,
@@ -2893,9 +2917,6 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 
 /* Recruiting scores: Applications page and "Score this page" */
 .nfh-rs-slot {
-    --nfh-rs-good: #256b29;
-    --nfh-rs-mid: #8a5300;
-    --nfh-rs-low: #b3261e;
     display: inline-flex;
     align-items: center;
     margin-left: 6px;
@@ -2904,95 +2925,101 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     white-space: nowrap;
 }
 
-body.dark-mode .nfh-rs-slot,
-body.dark-mode .nfh-rs-detail {
-    --nfh-rs-good: #7bd17f;
-    --nfh-rs-mid: #f0b44c;
-    --nfh-rs-low: #ff8a80;
-}
-
+/* A score badge is a tag (STYLEGUIDE.md): the composite in its tone, then
+   kick safety and the other sub-scores */
 .nfh-rs-badge,
 .nfh-rs-action {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     padding: 0 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 9px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
     font: inherit;
     cursor: pointer;
 }
 
 .nfh-rs-badge:hover,
 .nfh-rs-action:hover {
-    background-color: var(--nfh-btn-hover);
+    filter: brightness(1.1);
 }
 
 .nfh-rs-c {
     font-size: 12px;
+    font-weight: bold;
 }
 
 .nfh-rs-sub {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-rs-sub--ks {
     padding: 0 4px;
-    border-radius: 6px;
-    background-color: var(--nfh-container-bg);
-    font-weight: 700;
+    border-radius: 3px;
+    background: var(--nfh-label-bg);
+    font-weight: bold;
 }
 
 .nfh-rs--good {
-    color: var(--nfh-rs-good);
+    color: var(--nfh-good);
 }
 
 .nfh-rs--mid {
-    color: var(--nfh-rs-mid);
+    color: var(--nfh-mid);
 }
 
 .nfh-rs--low {
-    color: var(--nfh-rs-low);
+    color: var(--nfh-low);
 }
 
 .nfh-rs-sub.nfh-rs--good,
 .nfh-rs-sub.nfh-rs--mid,
 .nfh-rs-sub.nfh-rs--low {
-    font-weight: 700;
+    font-weight: bold;
 }
 
 .nfh-rs-note {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
-.nfh-rs-detail {
+/* A badge's reasons, opened under its row: a block */
+.nfh-cw.nfh-rs-detail {
     position: relative;
     margin: 4px 8px 8px;
-    padding: 6px 30px 6px 8px;
+    padding: 8px 34px 8px 10px;
+    border: 1px solid var(--nfh-block-border);
+    background: var(--nfh-row-bg);
+    box-shadow: none;
     white-space: normal;
     text-align: left;
 }
 
 .nfh-rs-detail .nfh-rs-close {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 6px;
+    right: 6px;
     padding: 0 6px;
 }
 
-.nfh-rs-detail-body > div:first-child {
-    margin-top: 2px !important;
+.nfh-rs-detail-note {
+    margin-bottom: 6px;
 }
 
-.nfh-rs-bar .nfh-cw-bar {
-    flex-wrap: wrap;
-    padding: 3px 8px;
+.nfh-rs-bar-body {
+    padding: 8px;
 }
 
 .nfh-rs-bar-status {
     min-width: 0;
+}
+
+.nfh-rs-auto-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
 }
 
 /* Long lists, and the phone layout: the composite and kick safety only. */
@@ -3017,8 +3044,7 @@ body.dark-mode .nfh-rs-detail {
 .nfh-rs-auto {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    margin: 0 8px;
+    gap: 6px;
     white-space: nowrap;
     cursor: pointer;
 }
@@ -3027,43 +3053,42 @@ body.dark-mode .nfh-rs-detail {
     margin: 0;
 }
 
-.nfh-rs-auto-warn {
-    flex: 1 1 260px;
-    margin-right: 8px;
-}
-
-/* Players someone tried to recruit lately (Hall of Fame, player search):
-   the row is tinted, stronger the more recent, with a small tag. */
+/* Players someone tried to recruit lately (Hall of Fame, player search): the
+   row is tinted in the "tried" purple, stronger the more recent, with a tag. */
 .nfh-rs-tried-row {
-    --nfh-rs-tried: 142, 98, 214;
-    background-image: linear-gradient(rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a)), rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a))) !important;
-    box-shadow: inset 3px 0 0 rgba(var(--nfh-rs-tried), calc(var(--nfh-rs-tried-a) * 3));
+    --nfh-rs-tried-mix: 100%;
+    background-image: linear-gradient(
+        color-mix(in srgb, var(--nfh-tried-bg) var(--nfh-rs-tried-mix), transparent),
+        color-mix(in srgb, var(--nfh-tried-bg) var(--nfh-rs-tried-mix), transparent)
+    ) !important;
+    box-shadow: inset 4px 0 0 color-mix(in srgb, var(--nfh-tried-mark) var(--nfh-rs-tried-mix), transparent);
 }
 
 .nfh-rs-tried-row--week {
-    --nfh-rs-tried-a: 0.28;
+    --nfh-rs-tried-mix: 100%;
 }
 
 .nfh-rs-tried-row--month {
-    --nfh-rs-tried-a: 0.2;
+    --nfh-rs-tried-mix: 75%;
 }
 
 .nfh-rs-tried-row--quarter {
-    --nfh-rs-tried-a: 0.13;
+    --nfh-rs-tried-mix: 50%;
 }
 
 .nfh-rs-tried-row--half {
-    --nfh-rs-tried-a: 0.07;
+    --nfh-rs-tried-mix: 30%;
 }
 
 .nfh-rs-tried {
     display: inline-block;
     margin-left: 6px;
-    padding: 0 5px;
-    border-radius: 8px;
-    background-color: rgba(142, 98, 214, 0.85);
-    color: #fff;
-    font: 10px/15px Arial, Helvetica, sans-serif;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-tried-mark);
+    border-radius: 4px;
+    background: var(--nfh-tried-bg);
+    color: var(--nfh-tried-fg);
+    font: 11px/15px Arial, Helvetica, sans-serif;
     white-space: nowrap;
     vertical-align: middle;
     cursor: help;
@@ -3071,7 +3096,7 @@ body.dark-mode .nfh-rs-detail {
 
 .nfh-rs-tried--quarter,
 .nfh-rs-tried--half {
-    background-color: rgba(142, 98, 214, 0.45);
+    border-style: dashed;
 }
 
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */

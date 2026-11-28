@@ -58,12 +58,21 @@ function checkFamilyStatus(factionId) {
   return isFamilyFaction(factionId) === true ? "friendly" : null;
 }
 
+// What each colour means, as a word beside the name too (STYLEGUIDE.md: never
+// colour alone): status -> [tag tone, text].
+const ROW_TAGS = {
+  contract: ["info", "Contract"],
+  friendly: ["success", "Family"],
+  shitlist: ["danger", "Shitlisted"],
+};
+
 function applyHospitalRowColor(li, status) {
   li.classList.remove(
     "nfh-hospital-contract",
     "nfh-hospital-friendly",
     "nfh-hospital-shitlist",
   );
+  li.querySelectorAll(".nfh-hospital-tag").forEach((tag) => tag.remove());
 
   if (status === "contract") {
     li.classList.add("nfh-hospital-contract");
@@ -71,6 +80,15 @@ function applyHospitalRowColor(li, status) {
     li.classList.add("nfh-hospital-friendly");
   } else if (status === "shitlist") {
     li.classList.add("nfh-hospital-shitlist");
+  }
+
+  const tag = ROW_TAGS[status];
+  const name = li.querySelector('a.user.name[href*="profiles.php"]');
+  if (tag && name) {
+    const element = document.createElement("span");
+    element.className = `nfh-tag nfh-tag--${tag[0]} nfh-hospital-tag`;
+    element.textContent = tag[1];
+    name.insertAdjacentElement("afterend", element);
   }
 }
 

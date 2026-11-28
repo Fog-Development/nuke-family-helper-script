@@ -96,6 +96,9 @@ describe("hospital row highlighting", () => {
         await page.waitForSelector(".nfh-hospital-shitlist");
         assert.ok((await page.locator(".nfh-hospital-shitlist").count()) >= 1);
         assert.ok((await page.locator(".nfh-hospital-friendly").count()) >= 1);
+        // Each colour also says what it means.
+        assert.equal(await page.locator(".nfh-hospital-shitlist .nfh-hospital-tag").first().innerText(), "Shitlisted");
+        assert.equal(await page.locator(".nfh-hospital-friendly .nfh-hospital-tag").first().innerText(), "Family");
         assert.deepEqual(errors, []);
         await screenshot(page, `hospital-${theme}`);
       } finally {
