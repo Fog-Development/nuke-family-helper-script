@@ -9055,7 +9055,7 @@ body.dark-mode .nfh-oc-hint--warn {
     document.body.appendChild(modal);
     const sizes = () => ({ panelWidth: modal.offsetWidth, headHeight: head.offsetHeight });
     const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
-    const place2 = (pos) => {
+    const place3 = (pos) => {
       if (pos) {
         modal.classList.add("nfh-ocf-modal--placed");
         modal.style.left = `${pos.left}px`;
@@ -9066,16 +9066,16 @@ body.dark-mode .nfh-oc-hint--warn {
         modal.style.left = modal.style.top = modal.style.maxHeight = "";
       }
     };
-    place2(panelPosition(loadPanelPosition(), viewport(), sizes()));
+    place3(panelPosition(loadPanelPosition(), viewport(), sizes()));
     function onResize() {
       if (!modal.classList.contains("nfh-ocf-modal--placed")) return;
       const pos = { left: parseFloat(modal.style.left), top: parseFloat(modal.style.top) };
-      if (!panelPosition(pos, viewport(), sizes())) place2(null);
+      if (!panelPosition(pos, viewport(), sizes())) place3(null);
     }
     window.addEventListener("resize", onResize);
     head.addEventListener("dblclick", (event) => {
       if (event.target.closest("button")) return;
-      place2(null);
+      place3(null);
       savePanelPosition(null);
     });
     head.addEventListener("pointerdown", (event) => {
@@ -9087,7 +9087,7 @@ body.dark-mode .nfh-oc-hint--warn {
       head.setPointerCapture(event.pointerId);
       const onMove = (e) => {
         moved = clampPanel(e.clientX - offsetX, e.clientY - offsetY, viewport(), sizes());
-        place2(moved);
+        place3(moved);
       };
       const onUp = () => {
         head.removeEventListener("pointermove", onMove);
@@ -11129,14 +11129,16 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     if (!state10) {
       slot.remove();
-      return;
+      return null;
     }
+    slot.classList.toggle("nfh-rs-slot--compact", compact);
     const { html, title } = slotContent(state10);
     if (slot.dataset.rendered !== html) {
       slot.innerHTML = html;
       slot.dataset.rendered = html;
     }
     if (slot.title !== title) slot.title = title;
+    return slot;
   }
   function setDetail(entry, data, onClose) {
     const container = entry.row?.tagName === "TR" ? entry.host.closest("td") || entry.row : entry.row;
@@ -11184,6 +11186,8 @@ body.dark-mode .nfh-oc-hint--warn {
     open: /* @__PURE__ */ new Set(),
     notes: /* @__PURE__ */ new Map(),
     // player id -> error text
+    fit: /* @__PURE__ */ new Map(),
+    // player id -> { key, mode }: where their slot last fitted
     loadError: null
   };
   var observer4 = null;
@@ -11264,20 +11268,52 @@ body.dark-mode .nfh-oc-hint--warn {
       throw new Error("Couldn't score this application.");
     }
   }
+  function lineEntry(entry) {
+    const tableRow = entry.link.closest('[class*="tableRow___"]');
+    return tableRow ? { ...entry, host: tableRow, line: true } : null;
+  }
+  function fitsCell(entry, slot) {
+    const cell = entry.link.closest(PERSON);
+    if (!cell) return true;
+    const right = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight || "0");
+    return slot.getBoundingClientRect().right <= right + 0.5;
+  }
+  function place2(entry, slotFor, narrow) {
+    const line = lineEntry(entry);
+    if (!slotFor) {
+      upsertSlot(entry, null, onAction);
+      if (line) upsertSlot(line, null, onAction);
+      return;
+    }
+    const key = `${narrow}|${JSON.stringify(slotFor)}`;
+    let mode = narrow ? "line" : state5.fit.get(entry.id)?.key === key ? state5.fit.get(entry.id).mode : null;
+    if (!mode) {
+      const img = entry.host.querySelector?.("img");
+      const loading = img && !img.complete;
+      for (const tried of ["full", "compact"]) {
+        const slot = upsertSlot(entry, slotFor, onAction, { compact: tried === "compact" });
+        if (fitsCell(entry, slot)) {
+          mode = tried;
+          break;
+        }
+      }
+      mode || (mode = "line");
+      if (loading) img.addEventListener("load", () => schedule2(0), { once: true });
+      else state5.fit.set(entry.id, { key, mode });
+    }
+    upsertSlot(mode === "line" && line ? line : entry, slotFor, onAction, { compact: mode === "compact" });
+  }
   function redraw2() {
     if (!onPage()) return;
     const element = root2();
     if (!element || state5.allowed !== true) return;
     observe2(element);
     const narrow = window.matchMedia("(max-width: 784px)").matches;
-    const entries = playerEntries(element, { within: PERSON }).map((entry) => {
-      const tableRow = narrow ? entry.link.closest('[class*="tableRow___"]') : null;
-      return tableRow ? { ...entry, host: tableRow, line: true } : entry;
-    });
+    const entries = playerEntries(element, { within: PERSON });
     const missing = entries.map((entry) => entry.id).filter((id) => !state5.scores.has(id) && !state5.asked.has(id));
     if (missing.length && !state5.loadError) fetchScores(missing.slice(0, 100));
     for (const entry of entries) {
-      upsertSlot(entry, slotState(entry.id), onAction);
+      place2(entry, slotState(entry.id), narrow);
       const applicant = state5.scores.get(entry.id);
       setDetail(entry, state5.open.has(entry.id) && applicant?.state === "scored" ? applicant : null, (id) => {
         state5.open.delete(id);
@@ -12016,8 +12052,8 @@ body.dark-mode .nfh-oc-hint--warn {
     "south africa": "SA",
     torn: "TC"
   };
-  function placeCode(place2) {
-    const name = String(place2).trim();
+  function placeCode(place3) {
+    const name = String(place3).trim();
     return PLACE_CODES[name.toLowerCase()] || name;
   }
   function parseRoute(description) {
