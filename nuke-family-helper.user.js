@@ -263,6 +263,10 @@ ${text}`) && onclick?.();
     --nfh-warning-bg: #3a2f14;
     --nfh-warning-mark: #b07d0a;
     --nfh-warning-fg: #f3d58a;
+    --nfh-btn-bg-grad: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    --nfh-btn-fg: #eee;
+    --nfh-btn-border: #111;
+    --nfh-btn-shadow: 0 0 5px #000;
 }
 
 /* Light theme overrides */
@@ -313,6 +317,10 @@ body:not(.dark-mode) {
     --nfh-warning-bg: #fdf3d7;
     --nfh-warning-mark: #b07d0a;
     --nfh-warning-fg: #5c4300;
+    --nfh-btn-bg-grad: linear-gradient(180deg, #dedede 0%, #f7f7f7 25%, #cfcfcf 60%, #e7e7e7 78%, #d9d9d9 100%);
+    --nfh-btn-fg: #555;
+    --nfh-btn-border: #aaa;
+    --nfh-btn-shadow: 0 1px 0 #fff;
 }
 
 /* ---- Shared UI components (STYLEGUIDE.md) ---- */
@@ -1023,36 +1031,24 @@ textarea.nfh-input {
   background-color: #f933337d !important;
 }
 
-/* Chain watch bar (own faction page) */
+/* Chain watch (own faction page), and the bar look retals, the war board,
+   the OC Assistant and other bars share: a panel with Torn's title bar
+   (STYLEGUIDE.md). */
 .nfh-cw {
-    --nfh-cw-accent: #4caf50;
-    --nfh-cw-warn: #f5a623;
-    --nfh-cw-muted: #9a9a9a;
-    --nfh-cw-empty: #c0392b;
+    --nfh-cw-accent: var(--nfh-good);
+    --nfh-cw-warn: var(--nfh-mid);
+    --nfh-cw-muted: var(--nfh-muted);
+    --nfh-cw-empty: var(--nfh-low);
+    container-type: inline-size;
     clear: both;
     margin-top: 10px;
     border-radius: 5px;
-    border-left: 3px solid var(--nfh-border);
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 12px;
-    line-height: 1.4;
     overflow: hidden;
-}
-
-body:not(.dark-mode) .nfh-cw {
-    --nfh-cw-accent: #256b29;
-    --nfh-cw-warn: #b26a00;
-    --nfh-cw-muted: #5c5c5c;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-}
-
-.nfh-cw--in {
-    border-left-color: var(--nfh-cw-accent);
-}
-
-.nfh-cw--attn {
-    border-left-color: var(--nfh-cw-warn);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
 }
 
 .nfh-cw [hidden] {
@@ -1060,7 +1056,7 @@ body:not(.dark-mode) .nfh-cw {
 }
 
 .nfh-cw a {
-    color: inherit;
+    color: var(--nfh-link);
     text-decoration: none;
 }
 
@@ -1068,24 +1064,32 @@ body:not(.dark-mode) .nfh-cw {
     text-decoration: underline;
 }
 
+/* The title bar: Torn's dark gradient in both themes */
 .nfh-cw-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
     min-height: 30px;
-    padding: 0 8px;
+    padding: 0 6px 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #e6e6e6;
+}
+
+.nfh-cw-bar a {
+    color: #e6e6e6;
 }
 
 .nfh-cw-toggle {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     padding: 0;
-    border: none;
+    border: 0;
     background: none;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
+    color: #fff;
+    font: bold 12px Arial, Helvetica, sans-serif;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
     white-space: nowrap;
     cursor: pointer;
 }
@@ -1096,28 +1100,29 @@ body:not(.dark-mode) .nfh-cw {
 
 .nfh-cw-caret {
     display: inline-block;
-    width: 9px;
-    color: var(--nfh-cw-muted);
+    width: 10px;
+    color: #ccc;
 }
 
 .nfh-cw-title,
 .nfh-cw-muted {
-    color: var(--nfh-cw-muted);
+    color: var(--nfh-muted);
+}
+
+.nfh-cw-bar .nfh-cw-title,
+.nfh-cw-bar .nfh-cw-muted {
+    color: #c8c8c8;
 }
 
 .nfh-cw-title {
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-weight: normal;
     white-space: nowrap;
 }
 
 .nfh-cw-status {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: #e6e6e6;
 }
 
 .nfh-cw-status[data-action] {
@@ -1125,96 +1130,178 @@ body:not(.dark-mode) .nfh-cw {
 }
 
 .nfh-cw--attn .nfh-cw-status {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    color: #f3d58a;
+    font-weight: bold;
+}
+
+.nfh-cw--in .nfh-cw-status {
+    color: #c5e88f;
 }
 
 .nfh-cw-need,
 .nfh-cw-error {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-low);
 }
 
 .nfh-cw-ok {
-    color: var(--nfh-cw-accent);
+    color: var(--nfh-good);
+}
+
+.nfh-cw-bar .nfh-cw-need,
+.nfh-cw-bar .nfh-cw-error {
+    color: #ffb4a6;
+}
+
+.nfh-cw-bar .nfh-cw-ok {
+    color: #c5e88f;
 }
 
 .nfh-cw-actions,
 .nfh-cw-detail-actions {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 6px 10px;
 }
 
 .nfh-cw .is-busy {
-    opacity: 0.5;
+    opacity: 0.6;
     pointer-events: none;
 }
 
+/* Buttons: Torn's small buttons (the .nfh-btn look) */
 .nfh-cw-btn,
-.nfh-cw-chip {
-    padding: 3px 9px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    line-height: 1.3;
+.nfh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--nfh-btn-border);
+    border-radius: 5px;
+    background: var(--nfh-btn-bg-grad);
+    color: var(--nfh-btn-fg);
+    text-shadow: var(--nfh-btn-shadow);
+    font: 13px "Fjalla One", Arial, sans-serif;
+    letter-spacing: 0.02em;
     white-space: nowrap;
+    text-decoration: none;
     cursor: pointer;
 }
 
 .nfh-cw-btn:hover,
-.nfh-cw-chip:hover {
-    background-color: var(--nfh-btn-hover);
+.nfh-cw-btn:focus-visible,
+.nfh-btn:hover,
+.nfh-btn:focus-visible {
+    filter: brightness(1.12);
+    text-decoration: none;
 }
 
-.nfh-cw-btn--primary {
-    border-color: var(--nfh-cw-accent);
-    background-color: var(--nfh-cw-accent);
-    color: #fff;
-    font-weight: 700;
+.nfh-cw-btn:disabled,
+.nfh-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    filter: none;
 }
 
-.nfh-cw a.nfh-cw-btn--primary {
-    color: #fff;
+.nfh-cw-bar .nfh-cw-btn,
+.nfh-panel__title .nfh-btn {
+    border-color: #111;
+    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    color: #eee;
+    text-shadow: 0 0 5px #000;
 }
 
-.nfh-cw-btn--primary:hover {
-    background-color: var(--nfh-cw-accent);
-    filter: brightness(1.1);
+/* The one button a row or bar leads with */
+.nfh-cw-btn--primary,
+.nfh-btn--primary {
+    box-shadow: inset 0 0 0 1px var(--nfh-success-mark);
 }
 
+.nfh-cw a.nfh-cw-btn {
+    color: var(--nfh-btn-fg);
+}
+
+.nfh-cw-bar a.nfh-cw-btn {
+    color: #eee;
+}
+
+/* Small clickable tag (the alert, Settings) */
 .nfh-cw-chip {
-    border-radius: 10px;
-    background: none;
-    color: var(--nfh-cw-muted);
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font: 11px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
-.nfh-cw-chip.is-armed {
-    border-color: var(--nfh-cw-accent);
-    color: var(--nfh-cw-accent);
+.nfh-cw-bar .nfh-cw-chip {
+    border-color: #666;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6e6e6;
+}
+
+.nfh-cw-chip.is-armed,
+.nfh-cw-bar .nfh-cw-chip.is-armed {
+    border-color: #5c8c14;
+    background: #263519;
+    color: #d3eaa9;
+}
+
+.nfh-cw-chip:hover {
+    filter: brightness(1.15);
 }
 
 .nfh-cw-picker,
 .nfh-cw-settings select,
+.nfh-cw-bar select,
 .nfh-cw-input {
-    padding: 2px 4px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-container-bg);
-    color: var(--nfh-text);
-    font: inherit;
+    box-sizing: border-box;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
+    font: 12px Arial, Helvetica, sans-serif;
 }
 
-.nfh-cw-picker {
+.nfh-cw-bar select,
+.nfh-cw-bar .nfh-cw-picker {
     max-width: 180px;
+    border-color: #111;
+    background: #2a2a2a;
+    color: #eee;
 }
 
+/* The body: blocks on the gutter */
 .nfh-cw-settings,
 .nfh-cw-panel {
-    padding: 8px 10px;
-    border-top: 1px solid var(--nfh-border);
-    background-color: var(--nfh-container-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--nfh-gutter);
+}
+
+.nfh-cw-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+}
+
+@container (max-width: 600px) {
+    .nfh-cw-cols {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .nfh-cw-settings-row,
@@ -1222,14 +1309,18 @@ body:not(.dark-mode) .nfh-cw {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 14px;
+    gap: 8px 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-cw-settings label,
 .nfh-cw-footer label {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     white-space: nowrap;
 }
 
@@ -1238,151 +1329,189 @@ body:not(.dark-mode) .nfh-cw {
 }
 
 .nfh-cw-settings input[type="color"] {
-    width: 26px;
-    height: 20px;
+    width: 30px;
+    height: 22px;
     padding: 0;
-    border: 1px solid var(--nfh-border);
+    border: 1px solid var(--nfh-input-border);
     background: none;
 }
 
 .nfh-cw-time {
-    width: 36px;
+    width: 52px;
     text-align: center;
 }
 
 .nfh-cw-input.is-invalid {
-    border-color: var(--nfh-cw-empty);
+    border-color: var(--nfh-low);
 }
 
 .nfh-cw-settings .nfh-cw-need,
 .nfh-cw-help {
-    margin-top: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
-.nfh-cw-section + .nfh-cw-section {
-    margin-top: 10px;
+.nfh-cw-help {
+    color: var(--nfh-muted);
+}
+
+.nfh-cw-section {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-cw-heading {
-    margin-bottom: 4px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
 }
 
 .nfh-cw-heading .nfh-cw-muted {
-    margin-left: 6px;
-    font-weight: 400;
+    font: 12px Arial, Helvetica, sans-serif;
+    color: var(--nfh-muted);
+}
+
+.nfh-cw-section-body {
+    padding: 8px 10px;
 }
 
 .nfh-cw-roster-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 64px 74px minmax(0, 1fr);
     align-items: baseline;
     gap: 8px;
-    padding: 2px 0;
+    margin: 0 -10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-cw-roster-row:first-child {
+    margin-top: -8px;
+}
+
+.nfh-cw-roster-row:last-child {
+    margin-bottom: -8px;
+    border-bottom: 0;
 }
 
 .nfh-cw-roster-when {
-    width: 52px;
-    color: var(--nfh-cw-muted);
+    color: var(--nfh-muted);
+    font-weight: bold;
 }
 
 .nfh-cw-roster-row.is-now .nfh-cw-roster-when {
-    color: var(--nfh-cw-accent);
-    font-weight: 700;
+    color: var(--nfh-good);
 }
 
 .nfh-cw-roster-time {
-    width: 62px;
+    font-weight: bold;
     font-variant-numeric: tabular-nums;
 }
 
 .nfh-cw-people {
     display: flex;
-    flex: 1;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
+    gap: 6px 14px;
 }
 
 .nfh-cw-person {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
 }
 
 .nfh-cw-person::before {
     content: "";
-    width: 6px;
-    height: 6px;
-    border: 1px solid var(--nfh-cw-muted);
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid var(--nfh-muted);
     border-radius: 50%;
 }
 
 .nfh-cw-person--plain::before {
-    content: none;
+    display: none;
 }
 
 .nfh-cw-person.is-present::before {
-    border-color: var(--nfh-cw-accent);
-    background-color: var(--nfh-cw-accent);
+    border-color: var(--nfh-good);
+    background: var(--nfh-good);
 }
 
 .nfh-cw-person.is-me > a,
 .nfh-cw-person.is-me > span:first-child {
-    font-weight: 700;
+    font-weight: bold;
 }
 
 .nfh-cw-person .nfh-cw-btn {
+    height: 20px;
     padding: 0 6px;
     font-size: 11px;
 }
 
 .nfh-cw-tag {
-    padding: 0 5px;
-    border-radius: 3px;
-    background-color: var(--nfh-btn-bg);
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
     font-size: 11px;
-}
-
-.nfh-cw-tag--scheduled {
-    color: var(--nfh-cw-accent);
-}
-
-.nfh-cw-tag--past_slot {
-    color: var(--nfh-cw-warn);
-}
-
-.nfh-cw-staff {
-    margin-top: 6px;
-}
-
-.nfh-cw-search {
-    width: 280px;
-    max-width: 100%;
-    margin-bottom: 4px;
-}
-
-.nfh-cw-mine {
-    margin-bottom: 6px;
-}
-
-.nfh-cw-day {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 4px;
-}
-
-.nfh-cw-day-label {
-    width: 70px;
-    padding-top: 6px;
-    color: var(--nfh-cw-muted);
+    line-height: 14px;
     white-space: nowrap;
 }
 
-.nfh-cw-grid {
+.nfh-cw-tag--scheduled {
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
+}
+
+.nfh-cw-tag--past_slot {
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
+}
+
+.nfh-cw-staff {
     display: flex;
-    flex: 1;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.nfh-cw-search {
+    width: 100%;
+    height: 30px;
+}
+
+.nfh-cw-mine,
+.nfh-cw-day {
+    margin-bottom: 6px;
+}
+
+.nfh-cw-day-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-cw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
     gap: 4px;
 }
 
@@ -1390,80 +1519,69 @@ body:not(.dark-mode) .nfh-cw {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 34px;
-    padding: 2px 0;
-    border: 1px solid var(--nfh-border);
+    padding: 3px 0;
+    border: 1px solid var(--nfh-block-border);
     border-radius: 4px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    line-height: 1.2;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-fg);
+    font: bold 12px Arial, Helvetica, sans-serif;
+    line-height: 14px;
     cursor: pointer;
 }
 
-.nfh-cw-slot-hour {
-    font-weight: 700;
-}
-
 .nfh-cw-slot-fill {
-    font-size: 10px;
-    color: var(--nfh-cw-muted);
+    font-size: 11px;
+    font-weight: normal;
+    color: var(--nfh-muted);
 }
 
 /* Fill level is carried by the count: open paid spots stand out, a full
-   hour fades back. */
+   hour is quieter. */
 .nfh-cw-slot--empty .nfh-cw-slot-fill,
 .nfh-cw-slot--short .nfh-cw-slot-fill {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-mid);
+    font-weight: bold;
 }
 
 .nfh-cw-slot--full {
-    opacity: 0.6;
+    opacity: 0.8;
 }
 
 .nfh-cw-slot.is-now {
-    border-color: var(--nfh-cw-muted);
+    box-shadow: inset 0 0 0 2px var(--nfh-info-mark);
 }
 
 .nfh-cw-slot.is-mine {
-    border-color: var(--nfh-cw-accent);
-    background-color: var(--nfh-cw-accent);
-    color: #fff;
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
     opacity: 1;
 }
 
 .nfh-cw-slot.is-mine .nfh-cw-slot-fill {
-    color: #fff;
+    color: var(--nfh-success-fg);
 }
 
 .nfh-cw-slot.is-selected {
-    box-shadow: 0 0 0 2px var(--nfh-text);
+    box-shadow: inset 0 0 0 2px var(--nfh-fg);
 }
 
 .nfh-cw-slot:hover {
-    border-color: var(--nfh-text);
+    filter: brightness(1.1);
 }
 
 .nfh-cw-detail {
-    margin-top: 6px;
-    padding: 6px 8px;
-    border-radius: 4px;
-    background-color: var(--nfh-section-bg);
-}
-
-.nfh-cw-detail > div + div {
-    margin-top: 4px;
-}
-
-.nfh-cw-footer {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid var(--nfh-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px -10px -8px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--nfh-sep);
+    background: var(--nfh-row-alt-bg);
 }
 
 .nfh-cw-link {
-    margin-left: auto;
-    color: var(--nfh-cw-muted) !important;
+    color: var(--nfh-link);
 }
 
 /* Chain timer alert: click-through flash over the whole page */
@@ -1998,7 +2116,6 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 /* Retal list under Torn's recent attacks (shares the chain watch bar's look) */
 .nfh-rt {
     margin-top: 6px;
-    border-left-color: var(--nfh-cw-warn);
     /* Torn's chain box uses a narrow display font, which has no real bold
        (Firefox fakes one); use the page font the chain watch bar uses. */
     font-family: Arial, Helvetica, sans-serif;
@@ -2008,21 +2125,43 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     display: none;
 }
 
+/* The head is the panel's title bar */
 .nfh-rt-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 10px;
+    min-height: 30px;
+    padding: 0 6px 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #fff;
+}
+
+.nfh-rt-head .nfh-rt-muted {
+    color: #c8c8c8;
+}
+
+.nfh-rt-head .nfh-cw-chip {
+    border-color: #666;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6e6e6;
+}
+
+.nfh-rt-head .nfh-cw-chip.is-armed {
+    border-color: #5c8c14;
+    background: #263519;
+    color: #d3eaa9;
+}
+
+.nfh-rt [data-region="list"]:not(:empty) {
+    padding: 8px;
 }
 
 .nfh-rt [data-region][hidden] {
     display: none;
 }
 
-.nfh-rt-settings {
-    border-top: 1px solid var(--nfh-border);
-}
+
 
 .nfh-rt-settings input[type="range"] {
     width: 90px;
@@ -2053,12 +2192,21 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     left: 16px;
     bottom: 16px;
     z-index: 999999;
+    width: min(360px, calc(100vw - 32px));
+    margin: 0;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.nfh-rt-toast-body {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: min(420px, calc(100vw - 32px));
-    padding: 8px 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-rt-toast-body .nfh-rt-actions {
+    justify-content: flex-end;
 }
 
 /* Where the member put the notice (retal settings). Bottom left is the default. */
@@ -2090,12 +2238,7 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-rt-toast-text {
-    flex: 1 1 auto;
     min-width: 0;
-}
-
-.nfh-rt-toast .nfh-rt-muted {
-    margin-left: 4px;
 }
 
 .nfh-rt-title {
@@ -2116,15 +2259,24 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     margin: 0;
     padding: 0;
     list-style: none;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-rt-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 10px;
-    padding: 4px 10px;
-    border-top: 1px solid var(--nfh-border);
+    gap: 4px 12px;
+    min-height: 26px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-rt-row:last-child {
+    border-bottom: 0;
 }
 
 .nfh-rt-main {
@@ -2157,29 +2309,31 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 
 .nfh-rt .nfh-rt-attack,
 .nfh-rt .nfh-rt-attack:hover {
-    color: #fff;
+    color: var(--nfh-btn-fg);
     text-decoration: none;
 }
 
 .nfh-rt-row.is-done {
-    opacity: 0.7;
+    background: var(--nfh-row-alt-bg);
+    color: var(--nfh-muted);
 }
 
 .nfh-rt-row.is-taken .nfh-rt-attack {
-    border-color: var(--nfh-border);
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    font-weight: 400;
+    box-shadow: none;
 }
 
 .nfh-rt-warn,
 .nfh-rt-error {
     flex-basis: 100%;
-    color: var(--nfh-cw-warn);
+    padding: 6px 10px;
+    border: 1px solid var(--nfh-warning-mark);
+    border-radius: 5px;
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
 }
 
 .nfh-rt-error {
-    padding: 3px 10px 5px;
+    margin-top: 8px;
 }
 
 .nfh-rt-warn .nfh-cw-btn {
@@ -2768,35 +2922,37 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 }
 
 .nfh-ocf-modal__head button,
-.nfh-ocf-banner button {
-    cursor: pointer;
+/* Unpaid OC fine banner: a warning message box (STYLEGUIDE.md) */
+.nfh-ocf-banner {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-ocf-banner__how {
+    white-space: pre-line;
+}
+
+.nfh-ocf-banner__end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+}
+
+.nfh-ocf-banner__end a {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.nfh-ocf-banner__end button {
+    padding: 4px;
     border: 0;
     background: transparent;
     color: inherit;
     font-size: 14px;
-}
-
-.nfh-ocf-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 8px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    border: 1px solid #e5484d;
-    background: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 12px;
-}
-
-.nfh-ocf-banner__how {
-    color: var(--nfh-list-key);
-    white-space: pre-line;
-}
-
-.nfh-ocf-banner button {
-    margin-left: auto;
+    cursor: pointer;
 }
 
 .nfh-mt-fines {
@@ -4769,13 +4925,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return `<div class="nfh-cw-muted nfh-cw-mine">${mine}</div>` + grid + (selected ? slotDetail(selected, busy2) : "");
   }
   function section(title, body) {
-    return `<div class="nfh-cw-section"><div class="nfh-cw-heading">${title}</div>${body}</div>`;
+    return `<div class="nfh-cw-section"><div class="nfh-cw-heading">${title}</div><div class="nfh-cw-section-body">${body}</div></div>`;
   }
   function renderPanel({ board, prefs: prefs4, ui, busy: busy2, now }) {
     const summary = summarize(board, now);
     const pays = board.pays !== false;
     const pay = (board.default_rate > 0 ? `${escapeHtml(board.default_rate)} xanax/hr \xB7 ${escapeHtml(board.default_slot_cap)} paid per slot` : `${escapeHtml(board.default_slot_cap)} watchers per slot`) + (pays ? " \xB7 \u2605 pays more" : "");
-    return section("On watch", rosterSection(summary, board, now)) + section(`Checked in (${summary.checkins.length})`, checkinSection(summary, board, ui, now)) + section(
+    return '<div class="nfh-cw-cols">' + section("On watch", rosterSection(summary, board, now)) + section(`Checked in <span class="nfh-cw-muted">${summary.checkins.length}</span>`, checkinSection(summary, board, ui, now)) + "</div>" + section(
       `Slots <span class="nfh-cw-muted">TCT \xB7 ${pay}</span>`,
       slotsSection(summary, ui, busy2)
     ) + `<div class="nfh-cw-footer"><label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs4.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` + button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) + button("refresh", "Refresh") + (/^https?:\/\//.test(board.signup_url || "") ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on nuke.family</a>` : "") + "</div>";
@@ -8547,11 +8703,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!text || document.getElementById(BANNER_ID2)) return;
     const banner = document.createElement("div");
     banner.id = BANNER_ID2;
-    banner.className = "nfh-ocf-banner";
-    banner.innerHTML = `<span>\u2696\uFE0F ${escapeHtml(text)}</span>
-    ${mine.deposit_instructions ? `<span class="nfh-ocf-banner__how">${escapeHtml(mine.deposit_instructions)}</span>` : ""}
-    <a href="${escapeHtml(mine.links && mine.links.mine || "https://nuke.family/my-oc-fines")}" target="_blank" rel="noopener">My OC fines</a>
-    <button type="button" aria-label="Hide until next session">\u2715</button>`;
+    banner.className = "nfh-msg nfh-msg--warning nfh-ocf-banner";
+    banner.setAttribute("role", "status");
+    banner.innerHTML = `<span class="nfh-msg__mark" aria-hidden="true">!</span>
+    <span class="nfh-msg__text"><b>${escapeHtml(text)}</b>${mine.deposit_instructions ? `<span class="nfh-ocf-banner__how">${escapeHtml(mine.deposit_instructions)}</span>` : ""}</span>
+    <span class="nfh-ocf-banner__end"><a href="${escapeHtml(mine.links && mine.links.mine || "https://nuke.family/my-oc-fines")}" target="_blank" rel="noopener">My OC fines \u2197</a>
+    <button type="button" aria-label="Hide until next session">\u2715</button></span>`;
     banner.querySelector("button").addEventListener("click", () => {
       sessionStorage.setItem(BANNER_HIDDEN_KEY, "1");
       banner.remove();
@@ -12606,6 +12763,9 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   var KEEP_SECONDS = 15 * 60;
   var toastTimer = null;
   var audioContext2 = null;
+  function toastBar(title) {
+    return `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">${escapeHtml(title)}</span><span class="nfh-cw-status"></span><button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">\u2715</button></div>`;
+  }
   function loadAnnounced() {
     try {
       return JSON.parse(localStorage.getItem(ANNOUNCED_KEY) || "{}") || {};
@@ -12675,13 +12835,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (retals.length === 1) {
       const retal = retals[0];
       const tag = retal.enemy_faction_tag ? ` <span class="nfh-rt-tag">${escapeHtml(retal.enemy_faction_tag)}</span>` : "";
-      toast.innerHTML = `<div class="nfh-rt-toast-text"><strong>Retal:</strong> ${escapeHtml(retal.enemy_name || `#${retal.enemy_id}`)}${tag}<span class="nfh-rt-muted">${escapeHtml(describe(retal, nowSeconds))}</span></div>
-      <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-toast="attack">Attack</button>
-      <button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">\u2715</button></span>`;
+      toast.innerHTML = `${toastBar("Retal")}<div class="nfh-rt-toast-body">
+      <div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text nfh-rt-toast-text"><b>${escapeHtml(retal.enemy_name || `#${retal.enemy_id}`)}</b>${tag}<span>${escapeHtml(describe(retal, nowSeconds))}</span></span></div>
+      <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-toast="attack">Attack</button></span></div>`;
     } else {
       const names = retals.map((retal) => escapeHtml(retal.enemy_name || `#${retal.enemy_id}`)).join(", ");
-      toast.innerHTML = `<div class="nfh-rt-toast-text"><strong>${retals.length} new retals:</strong> ${names}</div>
-      <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">\u2715</button></span>`;
+      toast.innerHTML = `${toastBar(`${retals.length} new retals`)}<div class="nfh-rt-toast-body">
+      <div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text nfh-rt-toast-text">${names}</span></div></div>`;
     }
     toast.addEventListener("click", (event) => {
       const button3 = event.target.closest("[data-toast]");
@@ -12724,8 +12884,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     toast.id = TOAST_ID;
     toast.className = `nfh-cw nfh-rt-toast nfh-rt-toast--${getPrefs3().position}`;
     toast.setAttribute("role", "status");
-    toast.innerHTML = `<div class="nfh-rt-toast-text"><strong>Retal notices</strong><span class="nfh-rt-muted">will show here</span></div>
-    <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">\u2715</button></span>`;
+    toast.innerHTML = `${toastBar("Retal notices")}<div class="nfh-rt-toast-body"><div class="nfh-msg nfh-msg--info"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text nfh-rt-toast-text">Notices show here</span></div></div>`;
     toast.addEventListener("click", (event) => {
       if (event.target.closest("[data-toast]")) hideToast();
     });

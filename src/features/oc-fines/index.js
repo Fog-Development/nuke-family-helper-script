@@ -127,11 +127,12 @@ async function showBanner() {
 
   const banner = document.createElement("div");
   banner.id = BANNER_ID;
-  banner.className = "nfh-ocf-banner";
-  banner.innerHTML = `<span>⚖️ ${escapeHtml(text)}</span>
-    ${mine.deposit_instructions ? `<span class="nfh-ocf-banner__how">${escapeHtml(mine.deposit_instructions)}</span>` : ""}
-    <a href="${escapeHtml((mine.links && mine.links.mine) || "https://nuke.family/my-oc-fines")}" target="_blank" rel="noopener">My OC fines</a>
-    <button type="button" aria-label="Hide until next session">✕</button>`;
+  banner.className = "nfh-msg nfh-msg--warning nfh-ocf-banner";
+  banner.setAttribute("role", "status");
+  banner.innerHTML = `<span class="nfh-msg__mark" aria-hidden="true">!</span>
+    <span class="nfh-msg__text"><b>${escapeHtml(text)}</b>${mine.deposit_instructions ? `<span class="nfh-ocf-banner__how">${escapeHtml(mine.deposit_instructions)}</span>` : ""}</span>
+    <span class="nfh-ocf-banner__end"><a href="${escapeHtml((mine.links && mine.links.mine) || "https://nuke.family/my-oc-fines")}" target="_blank" rel="noopener">My OC fines ↗</a>
+    <button type="button" aria-label="Hide until next session">✕</button></span>`;
   banner.querySelector("button").addEventListener("click", () => {
     sessionStorage.setItem(BANNER_HIDDEN_KEY, "1");
     banner.remove();
