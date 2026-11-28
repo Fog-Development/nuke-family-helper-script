@@ -11,6 +11,8 @@ const DEFAULTS = {
   show: { [Flag.Unqualified]: true, [Flag.Unproductive]: true, [Flag.UnderLevel]: true },
   thresholdHours: null,
   levelGap: null,
+  // The spawn plan beside Torn's spawn buttons (its panel and button badges).
+  spawnPlan: true,
 };
 
 export function getStaffPrefs() {

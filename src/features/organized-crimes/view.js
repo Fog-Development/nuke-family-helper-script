@@ -189,9 +189,10 @@ function itemSettingsHtml(items) {
 // The Settings button, and its panel when open: the role weights choice
 // (`weights` is weightsChoice()'s answer) and, for staff, the flag settings
 // and where OC items show (`items`, or null). `hint` is whether the sidebar's
-// "No OC" chip is on (null leaves the choice out).
+// "No OC" chip is on (null leaves the choice out), and `spawnPlan` whether the
+// spawn plan is on (null leaves it out).
 // Returns { button, panel }.
-export function settingsHtml({ open, weights, staff, items = null, hint = null }) {
+export function settingsHtml({ open, weights, staff, items = null, hint = null, spawnPlan = null }) {
   const button =
     `<button type="button" class="nfh-oc-bar-button" data-nfh-oc-settings-toggle ` +
     `aria-expanded="${open ? "true" : "false"}">Settings</button>`;
@@ -212,9 +213,16 @@ export function settingsHtml({ open, weights, staff, items = null, hint = null }
         `<label class="nfh-oc-staff-option"><input type="checkbox" data-nfh-oc-hint${hint ? " checked" : ""}> Show "No OC" in the sidebar</label>` +
         `<span class="nfh-oc-bar-muted">A small reminder beside My Faction while you're not in a crime. In this browser only.</span></div>`;
 
+  const planGroup =
+    spawnPlan === null
+      ? ""
+      : '<div class="nfh-oc-settings-group"><span class="nfh-oc-settings-heading">Spawn plan</span>' +
+        `<label class="nfh-oc-staff-option"><input type="checkbox" data-nfh-oc-spawn-plan${spawnPlan ? " checked" : ""}> Show the spawn plan</label>` +
+        `<span class="nfh-oc-bar-muted">What to spawn under Torn's spawn buttons, and the badges on them. Your choice alone, in this browser.</span></div>`;
+
   return {
     button,
-    panel: `<div class="nfh-oc-staff-panel">${weightsGroup}${hintGroup}${staff ? staffSettingsHtml(staff) : ""}${items ? itemSettingsHtml(items) : ""}</div>`,
+    panel: `<div class="nfh-oc-staff-panel">${weightsGroup}${hintGroup}${planGroup}${staff ? staffSettingsHtml(staff) : ""}${items ? itemSettingsHtml(items) : ""}</div>`,
   };
 }
 

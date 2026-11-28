@@ -252,8 +252,10 @@ function render() {
   renderIdleMembers(root, idleList ? members : null);
 
   // Staff on the Recruiting sub-tab get the spawn plan beside Torn's spawn
-  // buttons (only shown to whoever Torn gives the buttons to).
-  const planning = recruiting && members !== null && root.querySelector(SPAWNER_SELECTOR) !== null;
+  // buttons (only shown to whoever Torn gives the buttons to), unless they
+  // turned it off in Settings: then it is neither fetched nor drawn.
+  const spawner = recruiting && members !== null && root.querySelector(SPAWNER_SELECTOR) !== null;
+  const planning = spawner && prefs.spawnPlan;
   if (planning) {
     refreshSpawnPlan().then((fresh) => {
       if (fresh) scheduleRender();
@@ -261,9 +263,11 @@ function render() {
   }
   const spawnPlan = planning ? cachedSpawnPlan() : null;
   renderSpawnPlan(root, spawnPlan && !spawnPlan.refused ? spawnPlan.plan : null);
+  // The choice is offered beside the spawner, unless the site refused this member the plan.
+  const planChoice = spawner && !cachedSpawnPlan()?.refused ? prefs.spawnPlan : null;
 
   const staff = members && active ? { counts, prefs, factionLimits: limitsFor(config) } : null;
-  const settings = settingsHtml({ open: settingsOpen, weights, staff, items: itemSettings(), hint: hintShown() });
+  const settings = settingsHtml({ open: settingsOpen, weights, staff, items: itemSettings(), hint: hintShown(), spawnPlan: planChoice });
   const staffPart = staff ? staffHtml(staff) : "";
 
   const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
@@ -318,6 +322,8 @@ function render() {
         if (!items) return;
         setItemChoice(items.factionId, item, event.target.checked);
         itemSettingsChanged();
+      } else if (event.target.hasAttribute("data-nfh-oc-spawn-plan")) {
+        setStaffPrefs({ spawnPlan: event.target.checked });
       } else if (event.target.hasAttribute("data-nfh-oc-hint")) {
         setHintShown(event.target.checked);
       } else if (event.target.hasAttribute("data-nfh-oc-weights")) {

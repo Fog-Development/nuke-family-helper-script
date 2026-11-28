@@ -3466,7 +3466,9 @@ body.dark-mode .nfh-oc-hint--warn {
     font-size: 11px;
 }
 
+/* The verdict is a flex tag, which drops the space before this. */
 .nfh-oc-plan__for {
+    margin-left: 0.3em;
     font-weight: normal;
     font-size: 11px;
 }
