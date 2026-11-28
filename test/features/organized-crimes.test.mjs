@@ -675,6 +675,7 @@ describe("OC Assistant staff flags", () => {
         show: { unqualified: false, unproductive: true, underlevel: true },
         thresholdHours: 30,
         levelGap: null,
+        spawnPlan: true,
       });
     } finally {
       await close();
