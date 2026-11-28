@@ -40,6 +40,8 @@ Torn puts `dark-mode` on `<body>` in dark mode. Every colour comes from a `--nfh
 | `--nfh-fill-good`, `--nfh-fill-mid`, `--nfh-fill-low` | Meter fills (Torn's striped bar look) |
 | `--nfh-track`, `--nfh-track-border` | The empty part of a meter |
 | `--nfh-{danger,info,success,warning}-bg` / `-mark` / `-fg` | Message boxes and tags: background, the coloured mark, text |
+| `--nfh-tried-bg` / `-mark` / `-fg` | Recruiting attempts: the tint on list rows and the "Tried 3d ago" tag |
+| `--nfh-btn-bg-grad`, `--nfh-btn-fg`, `--nfh-btn-border`, `--nfh-btn-shadow` | Torn's button look, for the small buttons (`nfh-btn`) |
 
 Tones mean the same thing everywhere:
 
@@ -47,6 +49,7 @@ Tones mean the same thing everywhere:
 - **info** (teal): a revive contract, something paid or covered.
 - **success** (green): family member, done, in an OC.
 - **warning** (amber): needs attention soon, partly met.
+- **tried** (purple): someone tried to recruit the player. Only for that, so it never clashes with the four above.
 
 ## Page widths
 
@@ -63,6 +66,8 @@ All class names start with `nfh-`. Build markup from these; add a modifier (`nfh
 ### Panel
 
 The frame for a feature's area. Title bar, then a body of blocks.
+
+The feature bars built before the panel component (chain watch, retals, the war board, OC items, mail templates, stocks, the recruiting scores bar) follow the same shape with their own classes: an `nfh-cw` container whose `nfh-cw-bar` is the title bar (`nfh-cw-toggle` for its name, `nfh-cw-status` for a line of status, small buttons and `nfh-cw-chip` tags on the right), then `nfh-cw-section` blocks with an `nfh-cw-heading`. Text never sits straight on the gutter: put it in a block, a fact row or a message box (light-theme grey text on the gutter fails contrast).
 
 ```html
 <section class="nfh-panel" aria-label="Nuke Family">
@@ -136,8 +141,9 @@ The family badge on a profile is `nfh-msg--success` ("Nuke Family member · Nucl
 
 ### Buttons
 
-- Actions use Torn's `torn-btn`. One primary action per block.
-- Small secondary actions ("Edit", "Delete") are links styled `nfh-link-btn` (a `<button>`, not an `<a>`).
+- A block's main action uses Torn's `torn-btn` (full size, Torn capitalises it).
+- In title bars, rows and other tight spots, use the small button: `nfh-btn` (the feature bars' `nfh-cw-btn` is the same look). It has Torn's gradient and font, 24px tall, in sentence case: all-capital labels are harder to read. Add `--primary` for the one button a row or bar leads with. A small button in a title bar always takes the dark look.
+- Small secondary actions ("Edit", "Delete", "Not now") are links styled `nfh-link-btn` (a `<button>`, not an `<a>`). Inside a message box, links and link buttons take the box's colour, underlined.
 - Say what happens: "Mark attempt", "Give OC fine", not "Submit" or "OK".
 - A button that changes something on nuke.family shows a busy state ("Saving…") and is disabled until the answer comes back.
 

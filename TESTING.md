@@ -247,9 +247,9 @@ two would keep undoing each other.
 
 ## Faction controls (`factions.php` → controls tab)
 
-- [ ] "Change Nuke Family Key", "Check NFH Updates" and "NFH Debug Info"
+- [ ] "Check for updates", "Debug report" and "Change key" (one "Nuke Family helper" panel)
       buttons appear.
-- [ ] "NFH Debug Info" opens a box with a report (script version, whether the
+- [ ] "Debug report" opens a box with a report (script version, whether the
       key is accepted, role, permissions, what the site answers for the OC
       config and board, what is cached). "Copy report" puts it on the
       clipboard. The key itself is nowhere in it.
@@ -260,9 +260,9 @@ two would keep undoing each other.
 - [ ] **Tab navigation:** browse to a different faction section (e.g. armoury)
       and back to controls — the buttons reappear **without a full page
       reload**, and are not duplicated. Repeat a few times.
-- [ ] "Change Nuke Family Key" prompts and stores a new key; a too-short key is
+- [ ] "Change key" prompts and stores a new key; a too-short key is
       rejected. Cancelling makes no changes and shows no alert.
-- [ ] "Check NFH Updates" refetches every cache (watch the network tab for
+- [ ] "Check for updates" refetches every cache (watch the network tab for
       `/shit-lists`, `/shit-list-categories`, `/contracts/get_contracts`,
       `/user/get-own-roles`, `/user/get-own-permissions`), then reports either
       "no updates" or the update prompt. The button is disabled and reads
@@ -320,7 +320,7 @@ Needs a TornPDA version with `PDA_storage` (script storage). Cannot be checked
 outside the app.
 
 - [ ] Existing install, already connected: after updating, everything still
-      works with no prompt. "NFH Debug Info" shows `storage.backend:
+      works with no prompt. "Debug report" shows `storage.backend:
       "pda_storage"`, `apiToken` under `storage.migrated` the first time only,
       and `script.torn_pda: true`. The script shows a storage badge in
       TornPDA's script list.
