@@ -200,6 +200,38 @@ describe("recruiting scores on the Applications page", () => {
     }
   });
 
+  // Torn's honor bars: a 200px image in place of the name.
+  it("puts the badge under the row when an honor bar fills the Person cell", async () => {
+    const ids = applicantIds("controls-applications");
+    const { page, errors, close } = await openTornPage(browser, {
+      page: "controls-applications",
+      api: applicantsApi(ids[0], ids[1]),
+      before: (page) =>
+        page.evaluate(() => {
+          const links = [...document.querySelectorAll('#faction-applications-root [class*="person___"] a[href*="XID="]')].filter((link) => link.textContent.trim());
+          for (const link of links) link.innerHTML = '<img src="/images/honors/bar.png" width="200" height="24" alt="">';
+        }),
+    });
+    try {
+      await page.waitForSelector(`${slot(ids[0])} .nfh-rs-badge`);
+      await page.waitForSelector(`${slot(ids[1])} [data-rs-action="score-application"]`);
+      for (const id of ids) {
+        const placed = await page.evaluate((selector) => {
+          const element = document.querySelector(selector);
+          const row = element.closest('[class*="rowWrapper___"]').getBoundingClientRect();
+          const tableRow = element.previousElementSibling;
+          const box = element.getBoundingClientRect();
+          return tableRow?.matches('[class*="tableRow___"]') && box.top >= tableRow.getBoundingClientRect().bottom - 1 && box.right <= row.right + 1;
+        }, slot(id));
+        assert.ok(placed, `slot on its own line under the row (${id})`);
+      }
+      assert.deepEqual(errors, []);
+      await screenshot(page.locator("#faction-applications-root"), "recruiting-applications-honor-bars");
+    } finally {
+      await close();
+    }
+  });
+
   it("shows only the composite and kick safety in the phone layout", async () => {
     const ids = applicantIds("controls-applications-mobile");
     const { page, errors, close } = await openTornPage(browser, { page: "controls-applications-mobile", theme: "dark", api: applicantsApi(ids[0], ids[1]) });
