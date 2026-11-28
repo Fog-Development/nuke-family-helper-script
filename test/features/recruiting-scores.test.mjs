@@ -150,6 +150,56 @@ describe("recruiting scores on the Applications page", () => {
     }
   });
 
+  // Torn names run to 16 characters: the full badge then crossed into the Lvl
+  // column. It drops sub-scores first, then goes on its own line under the row.
+  it("keeps the badge out of the next column with long names", async () => {
+    const ids = applicantIds("controls-applications");
+    const names = ["Abcdefghijklmnop", "Smoker_Frosty", "WWWWWWWWWWWWWWWW"];
+    const api = {
+      ...PERMITTED,
+      "POST /candidate-score/applicants": (details) => ({
+        applicants: JSON.parse(details.data).player_ids.map((id) => ({ ...score(id, 72), state: "scored", application_id: 900 + id })),
+      }),
+    };
+    const { page, errors, close } = await openTornPage(browser, {
+      page: "controls-applications",
+      api,
+      before: (page) =>
+        page.evaluate((names) => {
+          const links = [...document.querySelectorAll('#faction-applications-root [class*="person___"] a[href*="XID="]')].filter((link) => link.textContent.trim());
+          links.forEach((link, i) => (link.textContent = names[i % names.length]));
+        }, names),
+    });
+    try {
+      for (const id of ids) await page.waitForSelector(`${slot(id)} .nfh-rs-badge`);
+      const placed = await page.evaluate((ids) =>
+        ids.map((id) => {
+          const element = document.querySelector(`.nfh-rs-slot[data-player="${id}"]`);
+          const inline = element.closest('[class*="person___"]');
+          const row = element.closest('[class*="rowWrapper___"]');
+          const cell = (inline || row.querySelector('[class*="person___"]')).getBoundingClientRect();
+          const box = element.getBoundingClientRect();
+          return {
+            mode: inline ? (element.classList.contains("nfh-rs-slot--compact") ? "compact" : "full") : "line",
+            fits: inline ? box.right <= cell.right + 1 : box.top >= element.previousElementSibling.getBoundingClientRect().bottom - 1 && box.right <= row.getBoundingClientRect().right + 1,
+          };
+        }),
+      ids);
+      assert.deepEqual(placed.slice(0, 3), [
+        { mode: "compact", fits: true },
+        { mode: "compact", fits: true },
+        { mode: "line", fits: true },
+      ]);
+      assert.ok(placed.every((p) => p.fits), JSON.stringify(placed));
+      assert.match(await page.locator(`${slot(ids[0])} .nfh-rs-badge`).innerText(), /^72\s*KS84$/);
+      assert.match(await page.locator(`${slot(ids[2])} .nfh-rs-badge`).innerText(), /^72\s*KS84\s*A71\s*R45\s*C20$/);
+      assert.deepEqual(errors, []);
+      await screenshot(page.locator("#faction-applications-root"), "recruiting-applications-long-names");
+    } finally {
+      await close();
+    }
+  });
+
   it("shows only the composite and kick safety in the phone layout", async () => {
     const ids = applicantIds("controls-applications-mobile");
     const { page, errors, close } = await openTornPage(browser, { page: "controls-applications-mobile", theme: "dark", api: applicantsApi(ids[0], ids[1]) });
