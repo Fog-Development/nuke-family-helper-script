@@ -1648,75 +1648,49 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     background-color: #1565c0;
 }
 
-/* Debug info dialog (faction controls page) */
-.nfh-debug-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100000;
-    display: flex;
+/* The script's panel on the faction controls page, and its debug report
+   dialog (an nfh-overlay with an nfh-dialog panel) */
+.nfh-script-panel {
+    margin: 10px 0;
+}
+
+.nfh-script-panel__version {
+    margin-left: 6px;
+    color: #c8c8c8;
+    font-weight: normal;
+    text-shadow: none;
+}
+
+.nfh-script-panel__update {
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background-color: rgba(0, 0, 0, 0.7);
+    gap: 6px 10px;
+}
+
+.nfh-script-panel__links {
+    gap: 14px;
 }
 
 .nfh-debug-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 640px;
-    max-width: 100%;
-    max-height: 100%;
-    padding: 14px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 6px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-}
-
-.nfh-debug-title {
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.nfh-debug-note {
-    margin: 0;
-    color: var(--nfh-list-key);
+    width: min(640px, 100%);
 }
 
 .nfh-debug-text {
-    box-sizing: border-box;
-    width: 100%;
-    height: 320px;
-    max-height: 60vh;
-    padding: 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-bg);
-    color: var(--nfh-text);
-    font-family: monospace;
-    font-size: 12px;
-    resize: vertical;
-}
-
-.nfh-debug-sent {
-    font-weight: 700;
+    height: 280px;
+    font: 11px/15px Consolas, Menlo, monospace;
+    white-space: pre;
 }
 
 .nfh-debug-reference {
+    display: inline-block;
     width: 90px;
-    padding: 3px 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-bg) !important;
-    color: var(--nfh-text) !important;
-    -webkit-text-fill-color: var(--nfh-text);
-    opacity: 1;
-    font-family: monospace;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-align: center;
+    min-height: 24px;
+    padding: 2px 6px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--nfh-fg) !important;
+    -webkit-text-fill-color: var(--nfh-fg);
 }
 
 .nfh-debug-actions {
@@ -1724,12 +1698,12 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 10px 14px;
 }
 
 .nfh-debug-status {
-    margin-right: auto;
-    color: var(--nfh-list-key);
+    flex: 1 1 auto;
+    color: var(--nfh-fg);
 }
 
 /* What is wrong with a suggested slot, under its tag's text */
@@ -2456,21 +2430,10 @@ body.dark-mode .nfh-kr-away--gone {
     color: #f0b44c;
 }
 
-.nfh-kr-why {
-    margin-top: 3px;
-}
-
-.nfh-kr-detail,
-.nfh-kr-kick {
+/* The detail under a member's row and the blacklist offer: Torn's title bar,
+   then a block of rows (STYLEGUIDE.md) */
+.nfh-kr-detail {
     margin: 4px 8px 8px;
-    padding: 6px 8px;
-}
-
-.nfh-kr-detail-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
 }
 
 .nfh-kr-detail-links {
@@ -2480,36 +2443,75 @@ body.dark-mode .nfh-kr-away--gone {
     margin-left: auto;
 }
 
+.nfh-kr-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-kr-block {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-kr-block > * {
+    margin: 0;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-kr-block > :last-child {
+    border-bottom: 0;
+}
+
 .nfh-kr-stats,
 .nfh-kr-missed {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
-    margin-top: 4px;
 }
 
 .nfh-kr-stat--below strong {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-mid);
 }
 
 .nfh-kr-change--down {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    color: var(--nfh-mid);
+    font-weight: bold;
 }
 
 .nfh-kr-change--up {
-    color: var(--nfh-cw-accent);
-    font-weight: 700;
+    color: var(--nfh-good);
+    font-weight: bold;
 }
 
+/* Under Torn's kick confirmation: a message box */
 .nfh-kr-kick {
+    margin: 4px 8px 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-kr-kick-end {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 12px;
+    padding: 6px 10px;
 }
 
-.nfh-kr-reason {
+.nfh-kr-kick-end a:not(.nfh-cw-btn) {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+/* The reason reads as one sentence, not the message box's separate parts */
+.nfh-kr-kick .nfh-kr-reason {
+    display: block;
     flex: 1 1 260px;
     min-width: 0;
 }
@@ -2521,42 +2523,56 @@ body.dark-mode .nfh-kr-away--gone {
 .nfh-kr-offer-body {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 8px;
+    gap: 8px;
+    padding: 8px 10px;
+}
+
+.nfh-kr-offer-body > * {
+    padding: 0;
+    border: 0;
+}
+
+.nfh-kr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nfh-kr-field > span {
+    color: var(--nfh-muted);
 }
 
 .nfh-kr-offer-body textarea {
     width: 100%;
+    height: auto;
     box-sizing: border-box;
+    padding: 5px 7px;
     resize: vertical;
 }
 
+/* "Remove them from their crime first", floating on the crimes page */
 .nfh-kr-return {
     position: fixed;
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 999998;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
     max-width: calc(100vw - 32px);
     margin: 0;
-    padding: 6px 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+    line-height: 16px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .nfh-kr-slot {
-    outline: 3px solid #f5a623;
+    outline: 3px solid var(--nfh-warning-mark);
     outline-offset: 2px;
-    box-shadow: 0 0 12px rgba(245, 166, 35, 0.8);
+    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);
 }
 
 .nfh-kr-find-note {
     flex-basis: 100%;
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    font-weight: bold;
 }
 
 /* Stock signals on Torn's stock market */

@@ -1865,75 +1865,49 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     background-color: #1565c0;
 }
 
-/* Debug info dialog (faction controls page) */
-.nfh-debug-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100000;
-    display: flex;
+/* The script's panel on the faction controls page, and its debug report
+   dialog (an nfh-overlay with an nfh-dialog panel) */
+.nfh-script-panel {
+    margin: 10px 0;
+}
+
+.nfh-script-panel__version {
+    margin-left: 6px;
+    color: #c8c8c8;
+    font-weight: normal;
+    text-shadow: none;
+}
+
+.nfh-script-panel__update {
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background-color: rgba(0, 0, 0, 0.7);
+    gap: 6px 10px;
+}
+
+.nfh-script-panel__links {
+    gap: 14px;
 }
 
 .nfh-debug-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 640px;
-    max-width: 100%;
-    max-height: 100%;
-    padding: 14px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 6px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-}
-
-.nfh-debug-title {
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.nfh-debug-note {
-    margin: 0;
-    color: var(--nfh-list-key);
+    width: min(640px, 100%);
 }
 
 .nfh-debug-text {
-    box-sizing: border-box;
-    width: 100%;
-    height: 320px;
-    max-height: 60vh;
-    padding: 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-bg);
-    color: var(--nfh-text);
-    font-family: monospace;
-    font-size: 12px;
-    resize: vertical;
-}
-
-.nfh-debug-sent {
-    font-weight: 700;
+    height: 280px;
+    font: 11px/15px Consolas, Menlo, monospace;
+    white-space: pre;
 }
 
 .nfh-debug-reference {
+    display: inline-block;
     width: 90px;
-    padding: 3px 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-bg) !important;
-    color: var(--nfh-text) !important;
-    -webkit-text-fill-color: var(--nfh-text);
-    opacity: 1;
-    font-family: monospace;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-align: center;
+    min-height: 24px;
+    padding: 2px 6px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--nfh-fg) !important;
+    -webkit-text-fill-color: var(--nfh-fg);
 }
 
 .nfh-debug-actions {
@@ -1941,12 +1915,12 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 10px 14px;
 }
 
 .nfh-debug-status {
-    margin-right: auto;
-    color: var(--nfh-list-key);
+    flex: 1 1 auto;
+    color: var(--nfh-fg);
 }
 
 /* What is wrong with a suggested slot, under its tag's text */
@@ -2673,21 +2647,10 @@ body.dark-mode .nfh-kr-away--gone {
     color: #f0b44c;
 }
 
-.nfh-kr-why {
-    margin-top: 3px;
-}
-
-.nfh-kr-detail,
-.nfh-kr-kick {
+/* The detail under a member's row and the blacklist offer: Torn's title bar,
+   then a block of rows (STYLEGUIDE.md) */
+.nfh-kr-detail {
     margin: 4px 8px 8px;
-    padding: 6px 8px;
-}
-
-.nfh-kr-detail-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
 }
 
 .nfh-kr-detail-links {
@@ -2697,36 +2660,75 @@ body.dark-mode .nfh-kr-away--gone {
     margin-left: auto;
 }
 
+.nfh-kr-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-kr-block {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-kr-block > * {
+    margin: 0;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-kr-block > :last-child {
+    border-bottom: 0;
+}
+
 .nfh-kr-stats,
 .nfh-kr-missed {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
-    margin-top: 4px;
 }
 
 .nfh-kr-stat--below strong {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-mid);
 }
 
 .nfh-kr-change--down {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    color: var(--nfh-mid);
+    font-weight: bold;
 }
 
 .nfh-kr-change--up {
-    color: var(--nfh-cw-accent);
-    font-weight: 700;
+    color: var(--nfh-good);
+    font-weight: bold;
 }
 
+/* Under Torn's kick confirmation: a message box */
 .nfh-kr-kick {
+    margin: 4px 8px 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-kr-kick-end {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 12px;
+    padding: 6px 10px;
 }
 
-.nfh-kr-reason {
+.nfh-kr-kick-end a:not(.nfh-cw-btn) {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+/* The reason reads as one sentence, not the message box's separate parts */
+.nfh-kr-kick .nfh-kr-reason {
+    display: block;
     flex: 1 1 260px;
     min-width: 0;
 }
@@ -2738,42 +2740,56 @@ body.dark-mode .nfh-kr-away--gone {
 .nfh-kr-offer-body {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 8px;
+    gap: 8px;
+    padding: 8px 10px;
+}
+
+.nfh-kr-offer-body > * {
+    padding: 0;
+    border: 0;
+}
+
+.nfh-kr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nfh-kr-field > span {
+    color: var(--nfh-muted);
 }
 
 .nfh-kr-offer-body textarea {
     width: 100%;
+    height: auto;
     box-sizing: border-box;
+    padding: 5px 7px;
     resize: vertical;
 }
 
+/* "Remove them from their crime first", floating on the crimes page */
 .nfh-kr-return {
     position: fixed;
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 999998;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
     max-width: calc(100vw - 32px);
     margin: 0;
-    padding: 6px 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+    line-height: 16px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .nfh-kr-slot {
-    outline: 3px solid #f5a623;
+    outline: 3px solid var(--nfh-warning-mark);
     outline-offset: 2px;
-    box-shadow: 0 0 12px rgba(245, 166, 35, 0.8);
+    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);
 }
 
 .nfh-kr-find-note {
     flex-basis: 100%;
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    font-weight: bold;
 }
 
 /* Stock signals on Torn's stock market */
@@ -7035,8 +7051,8 @@ body.dark-mode .nfh-oc-hint--warn {
     const text = JSON.stringify(report2, null, 2);
     const overlay = document.createElement("div");
     overlay.id = DIALOG_ID;
-    overlay.className = "nfh-debug-overlay";
-    overlay.innerHTML = '<div class="nfh-debug-dialog" role="dialog" aria-modal="true" aria-label="Nuke Family Helper debug info"><div class="nfh-debug-title">Nuke Family Helper debug info</div><p class="nfh-debug-note">Send this to the developer and pass on the short reference you get back, or copy the whole report. It does not contain your key.</p><textarea class="nfh-debug-text" readonly spellcheck="false"></textarea><div class="nfh-debug-sent" hidden>Sent. Your reference is <input type="text" class="nfh-debug-reference" readonly aria-label="Reference"> <button type="button" class="torn-btn" data-nfh-debug-copy-reference>Copy reference</button></div><div class="nfh-debug-actions"><span class="nfh-debug-status" role="status"></span><button type="button" class="torn-btn" data-nfh-debug-send>Send to developer</button><button type="button" class="torn-btn" data-nfh-debug-copy>Copy report</button><button type="button" class="torn-btn" data-nfh-debug-close>Close</button></div></div>';
+    overlay.className = "nfh-overlay nfh-debug-overlay";
+    overlay.innerHTML = '<section class="nfh-panel nfh-dialog nfh-debug-dialog" role="dialog" aria-modal="true" aria-labelledby="nfh-debug-title"><div class="nfh-panel__title title-black top-round"><span id="nfh-debug-title">Debug report</span><button type="button" class="nfh-icon-btn" data-nfh-debug-close aria-label="Close">\u2715</button></div><div class="nfh-panel__body"><div class="nfh-msg nfh-msg--info nfh-debug-note"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text">Send it to the developer and pass on the short reference you get back, or copy the whole report. It never contains your key.</span></div><textarea class="nfh-input nfh-debug-text" readonly spellcheck="false" aria-label="Debug report"></textarea><div class="nfh-msg nfh-msg--success nfh-debug-sent" hidden><span class="nfh-msg__mark" aria-hidden="true">\u2713</span><span class="nfh-msg__text"><b>Sent.</b> Your reference is <input type="text" class="nfh-input nfh-debug-reference" readonly aria-label="Reference"> <button type="button" class="nfh-link-btn" data-nfh-debug-copy-reference>Copy reference</button></span></div><div class="nfh-debug-actions"><span class="nfh-debug-status" role="status"></span><button type="button" class="nfh-link-btn" data-nfh-debug-copy>Copy report</button><button type="button" class="torn-btn" data-nfh-debug-send>Send to developer</button></div></div></section>';
     const textarea = overlay.querySelector("textarea");
     textarea.value = text;
     const status = overlay.querySelector(".nfh-debug-status");
@@ -7071,6 +7087,13 @@ body.dark-mode .nfh-oc-hint--warn {
         }
       }
     });
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        overlay.remove();
+        document.removeEventListener("keydown", onKey);
+      }
+    };
+    document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
     textarea.focus();
     textarea.select();
@@ -7085,8 +7108,9 @@ body.dark-mode .nfh-oc-hint--warn {
   function buildChangeKeyButton() {
     const btn = document.createElement("button");
     btn.id = CHANGE_KEY_ID;
-    btn.innerHTML = "Change Nuke Family Key";
-    btn.classList.add("torn-btn");
+    btn.type = "button";
+    btn.textContent = "Change key";
+    btn.classList.add("nfh-link-btn");
     btn.addEventListener("click", async function() {
       if (await enterKeyByHand()) {
         refreshUserRole();
@@ -7098,12 +7122,13 @@ body.dark-mode .nfh-oc-hint--warn {
   function buildCheckUpdatesButton() {
     const btn = document.createElement("button");
     btn.id = CHECK_UPDATES_ID;
-    btn.innerHTML = "Check NFH Updates";
-    btn.classList.add("torn-btn");
+    btn.type = "button";
+    btn.textContent = "Check for updates";
+    btn.classList.add("nfh-cw-btn");
     btn.addEventListener("click", async function() {
       btn.disabled = true;
-      const originalLabel = btn.innerHTML;
-      btn.innerHTML = "Refreshing\u2026";
+      const originalLabel = btn.textContent;
+      btn.textContent = "Refreshing\u2026";
       try {
         clearChainWatchCache();
         await labelRequests("check-updates", refreshAllCaches);
@@ -7112,7 +7137,7 @@ body.dark-mode .nfh-oc-hint--warn {
         console.error("Error refreshing caches:", error);
       }
       btn.disabled = false;
-      btn.innerHTML = originalLabel;
+      btn.textContent = originalLabel;
       checkForUpdates(true);
     });
     return btn;
@@ -7120,12 +7145,13 @@ body.dark-mode .nfh-oc-hint--warn {
   function buildDebugInfoButton() {
     const btn = document.createElement("button");
     btn.id = DEBUG_INFO_ID;
-    btn.innerHTML = "NFH Debug Info";
-    btn.classList.add("torn-btn");
+    btn.type = "button";
+    btn.textContent = "Debug report";
+    btn.classList.add("nfh-link-btn");
     btn.addEventListener("click", async function() {
       btn.disabled = true;
-      const originalLabel = btn.innerHTML;
-      btn.innerHTML = "Collecting\u2026";
+      const originalLabel = btn.textContent;
+      btn.textContent = "Collecting\u2026";
       try {
         showDebugInfo(await collectDebugInfo());
       } catch (error) {
@@ -7133,18 +7159,29 @@ body.dark-mode .nfh-oc-hint--warn {
         showDebugInfo({ error: String(error) });
       }
       btn.disabled = false;
-      btn.innerHTML = originalLabel;
+      btn.textContent = originalLabel;
     });
     return btn;
+  }
+  function buildPanel2() {
+    const panel2 = document.createElement("section");
+    panel2.className = "nfh-panel nfh-script-panel";
+    panel2.setAttribute("aria-label", "Nuke Family helper");
+    panel2.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>Nuke Family helper <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
+    <div class="nfh-panel__body"><div class="nfh-facts">
+      <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">Also fetches the shitlist, contracts and your role again</span></div>
+      <div class="nfh-fact nfh-fact--action nfh-script-panel__links"></div>
+    </div></div>`;
+    panel2.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
+    panel2.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), buildChangeKeyButton());
+    return panel2;
   }
   function init2() {
     ensureInjected({
       containerSelector: CONTAINER_SELECTOR,
       isPresent: () => !!document.getElementById(CHANGE_KEY_ID),
       inject: (container) => {
-        container.appendChild(buildChangeKeyButton());
-        container.appendChild(buildCheckUpdatesButton());
-        container.appendChild(buildDebugInfoButton());
+        container.appendChild(buildPanel2());
         LogInfo("Faction control buttons inserted");
       }
     });
@@ -10407,11 +10444,10 @@ body.dark-mode .nfh-oc-hint--warn {
     const missed = member.missed.length ? `<div class="nfh-kr-missed"><span class="nfh-cw-muted">Below target:</span> ${member.missed.map((stat) => statHtml(stat)).join("")}</div>` : "";
     const monitor = state4.data?.monitor_url ? `<a href="${escapeHtml(state4.data.monitor_url)}" target="_blank" rel="noopener">Full monitor \u2197</a>` : "";
     const kick = member.kick_risk === null || member.kick_risk === void 0 ? "No kick risk score" : `Kick risk ${Math.round(member.kick_risk)}%`;
-    return `<div class="nfh-kr-detail-head"><strong>${kick}</strong>
-      ${member.kick_risk_note && member.departure_risk === void 0 ? `<span class="nfh-cw-muted">${escapeHtml(member.kick_risk_note)}</span>` : ""}
+    return `<div class="nfh-cw-bar nfh-kr-detail-head"><span class="nfh-cw-toggle">${kick}</span>
+      <span class="nfh-cw-status">${member.kick_risk_note && member.departure_risk === void 0 ? escapeHtml(member.kick_risk_note) : ""}</span>
       <span class="nfh-kr-detail-links">${monitor} <button type="button" class="nfh-cw-btn" data-kr="close" aria-label="Close">\u2715</button></span></div>
-    ${riskHtml(member)}
-    <div class="nfh-kr-stats">${stats}</div>${missed}`;
+    <div class="nfh-kr-body"><div class="nfh-kr-block">${riskHtml(member)}<div class="nfh-kr-stats">${stats}</div>${missed}</div></div>`;
   }
   function decorateConfirm(row2, member) {
     const confirm2 = row2.element.querySelector('[class*="confirm___"]');
@@ -10420,20 +10456,22 @@ body.dark-mode .nfh-oc-hint--warn {
     const inOc = !!confirm2.querySelector('[class*="kickError___"]') && /organi[sz]ed crime/i.test(confirm2.textContent);
     const reason = member ? kickReason(member) : null;
     let html;
+    let tone = "info";
     if (inOc) {
-      html = `<span>In an organized crime: remove them from it, then come back.</span>
-      <a class="nfh-cw-btn" href="#/tab=crimes" data-kr="to-crimes">Find their crime \u203A</a>`;
+      tone = "warning";
+      html = `<span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text"><b>In an organized crime:</b> remove them from it, then come back.</span>
+      <span class="nfh-kr-kick-end"><a class="nfh-cw-btn" href="#/tab=crimes" data-kr="to-crimes">Find their crime \u203A</a></span>`;
     } else if (reason) {
-      html = `<span class="nfh-kr-reason"><span class="nfh-cw-muted">Suggested reason:</span> ${escapeHtml(reason)}</span>
-      <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="fill">Fill in</button>
-      ${state4.data?.monitor_url ? `<a class="nfh-cw-muted" href="${escapeHtml(state4.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state4.data.has_targets ? "Targets" : "Set targets"} on the monitor \u2197</a>` : ""}`;
+      html = `<span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text nfh-kr-reason"><b>Suggested reason:</b> ${escapeHtml(reason)}</span>
+      <span class="nfh-kr-kick-end"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="fill">Fill in</button>
+      ${state4.data?.monitor_url ? `<a href="${escapeHtml(state4.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state4.data.has_targets ? "Targets" : "Set targets"} \u2197</a>` : ""}</span>`;
     } else {
       area?.remove();
       return;
     }
     if (!area) {
       area = document.createElement("div");
-      area.className = "nfh-cw nfh-kr-kick";
+      area.className = "nfh-msg nfh-kr-kick";
       area.addEventListener("click", (event) => {
         const action = event.target.closest("[data-kr]")?.dataset.kr;
         if (action === "fill") {
@@ -10448,6 +10486,8 @@ body.dark-mode .nfh-oc-hint--warn {
       confirm2.appendChild(area);
     }
     area.dataset.reason = reason || "";
+    area.classList.toggle("nfh-msg--info", tone === "info");
+    area.classList.toggle("nfh-msg--warning", tone === "warning");
     if (area.innerHTML !== html) area.innerHTML = html;
   }
   function watchKick(root4) {
@@ -10487,7 +10527,7 @@ body.dark-mode .nfh-oc-hint--warn {
     if (!panel2) {
       panel2 = document.createElement("div");
       panel2.id = "nfh-kr-blacklist";
-      panel2.className = "nfh-cw nfh-cw--attn nfh-kr-offer";
+      panel2.className = "nfh-cw nfh-kr-offer";
       panel2.addEventListener("click", onOfferClick);
       panel2.addEventListener("input", (event) => {
         if (event.target.dataset.kr === "reason") offer.reason = event.target.value;
@@ -10497,20 +10537,23 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     const name = escapeHtml(offer.name || `#${offer.id}`);
     if (offer.done) {
-      panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-ok">Added ${name} to the faction blacklist.</span>
-      <button type="button" class="nfh-cw-btn" data-kr="dismiss">OK</button></div>`;
+      panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status"></span>
+      <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">\u2715</button></div>
+      <div class="nfh-kr-body"><div class="nfh-msg nfh-msg--success"><span class="nfh-msg__mark" aria-hidden="true">\u2713</span><span class="nfh-msg__text nfh-cw-ok">Added ${name} to the faction blacklist.</span></div></div>`;
       return;
     }
     if (panel2.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
     offer.refresh = false;
-    panel2.innerHTML = `<div class="nfh-kr-offer-body">
+    panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status">${name} was kicked</span>
+      <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">\u2715</button></div>
+    <div class="nfh-kr-body"><div class="nfh-kr-block nfh-kr-offer-body">
       <div><strong>${name} was kicked.</strong> Add them to the faction blacklist?</div>
-      <textarea class="nfh-cw-input" data-kr="reason" rows="2" maxlength="1000" aria-label="Blacklist reason">${escapeHtml(offer.reason)}</textarea>
+      <label class="nfh-kr-field"><span>Reason</span><textarea class="nfh-cw-input" data-kr="reason" rows="2" maxlength="1000">${escapeHtml(offer.reason)}</textarea></label>
       <label><input type="checkbox" data-kr="welcome"${offer.welcome ? " checked" : ""}> Welcome back in Nuke later</label>
       ${offer.error ? `<div class="nfh-cw-error">${escapeHtml(offer.error)}</div>` : ""}
       <div class="nfh-cw-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="blacklist"${offer.busy ? " disabled" : ""}>Add to blacklist</button>
-      <button type="button" class="nfh-cw-btn" data-kr="dismiss">No thanks</button></div>
-    </div>`;
+      <button type="button" class="nfh-link-btn" data-kr="dismiss">No thanks</button></div>
+    </div></div>`;
   }
   async function onOfferClick(event) {
     const action = event.target.closest("[data-kr]")?.dataset.kr;
@@ -10569,7 +10612,7 @@ body.dark-mode .nfh-oc-hint--warn {
     if (!chip) {
       chip = document.createElement("div");
       chip.id = "nfh-kr-return";
-      chip.className = "nfh-cw nfh-kr-return";
+      chip.className = "nfh-msg nfh-msg--warning nfh-kr-return";
       chip.addEventListener("click", (event) => {
         const action = event.target.closest("[data-kr]")?.dataset.kr;
         if (action === "find") {
@@ -10594,11 +10637,12 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     const crime = crimeOf(target.id);
     const where = crime ? ` They're in <strong>${escapeHtml(crime.name)}</strong> (${escapeHtml(crime.status)}) as ${escapeHtml(crime.role)}.` : "";
-    const html = `<span>Kicking <strong>${escapeHtml(target.name || `#${target.id}`)}</strong>: remove them from their crime first.${where}</span>
-    <button type="button" class="nfh-cw-btn" data-kr="find">Find them</button>
+    const html = `<span class="nfh-msg__mark" aria-hidden="true">!</span>
+    <span class="nfh-msg__text"><span>Kicking <strong>${escapeHtml(target.name || `#${target.id}`)}</strong>: remove them from their crime first.${where}</span>
+    ${findMessage ? `<span class="nfh-kr-find-note">${escapeHtml(findMessage)}</span>` : ""}</span>
+    <span class="nfh-kr-kick-end"><button type="button" class="nfh-cw-btn" data-kr="find">Find them</button>
     <a class="nfh-cw-btn nfh-cw-btn--primary" href="#/tab=controls&option=members" data-kr="back">Back to Members</a>
-    <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">\u2715</button>
-    ${findMessage ? `<span class="nfh-kr-find-note">${escapeHtml(findMessage)}</span>` : ""}`;
+    <button type="button" class="nfh-link-btn" data-kr="dismiss" aria-label="Dismiss">\u2715</button></span>`;
     if (chip.innerHTML !== html) chip.innerHTML = html;
     const slot = findSlot(target.id);
     document.querySelectorAll(".nfh-kr-slot").forEach((element) => element !== slot && element.classList.remove("nfh-kr-slot"));

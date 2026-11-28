@@ -25,7 +25,7 @@ describe("faction controls buttons", () => {
         assert.equal(await page.locator("#nfh-debug-info-btn").count(), 1);
         assert.deepEqual(errors, []);
         await screenshot(
-          page.locator("#nfh-change-key-btn").locator(".."),
+          page.locator(".nfh-script-panel"),
           `faction-buttons-${theme}`,
         );
       } finally {

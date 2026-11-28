@@ -216,22 +216,25 @@ export function showDebugInfo(report) {
   const text = JSON.stringify(report, null, 2);
   const overlay = document.createElement("div");
   overlay.id = DIALOG_ID;
-  overlay.className = "nfh-debug-overlay";
+  overlay.className = "nfh-overlay nfh-debug-overlay";
+  // A panel in an overlay (STYLEGUIDE.md: dialogs): Torn's title bar with the
+  // close button, the note, the report, then the actions.
   overlay.innerHTML =
-    '<div class="nfh-debug-dialog" role="dialog" aria-modal="true" aria-label="Nuke Family Helper debug info">' +
-    '<div class="nfh-debug-title">Nuke Family Helper debug info</div>' +
-    '<p class="nfh-debug-note">Send this to the developer and pass on the short reference you get back, ' +
-    "or copy the whole report. It does not contain your key.</p>" +
-    '<textarea class="nfh-debug-text" readonly spellcheck="false"></textarea>' +
-    '<div class="nfh-debug-sent" hidden>Sent. Your reference is ' +
-    '<input type="text" class="nfh-debug-reference" readonly aria-label="Reference"> ' +
-    '<button type="button" class="torn-btn" data-nfh-debug-copy-reference>Copy reference</button></div>' +
+    '<section class="nfh-panel nfh-dialog nfh-debug-dialog" role="dialog" aria-modal="true" aria-labelledby="nfh-debug-title">' +
+    '<div class="nfh-panel__title title-black top-round"><span id="nfh-debug-title">Debug report</span>' +
+    '<button type="button" class="nfh-icon-btn" data-nfh-debug-close aria-label="Close">✕</button></div>' +
+    '<div class="nfh-panel__body">' +
+    '<div class="nfh-msg nfh-msg--info nfh-debug-note"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text">' +
+    "Send it to the developer and pass on the short reference you get back, or copy the whole report. It never contains your key.</span></div>" +
+    '<textarea class="nfh-input nfh-debug-text" readonly spellcheck="false" aria-label="Debug report"></textarea>' +
+    '<div class="nfh-msg nfh-msg--success nfh-debug-sent" hidden><span class="nfh-msg__mark" aria-hidden="true">✓</span><span class="nfh-msg__text"><b>Sent.</b> Your reference is ' +
+    '<input type="text" class="nfh-input nfh-debug-reference" readonly aria-label="Reference"> ' +
+    '<button type="button" class="nfh-link-btn" data-nfh-debug-copy-reference>Copy reference</button></span></div>' +
     '<div class="nfh-debug-actions">' +
     '<span class="nfh-debug-status" role="status"></span>' +
+    '<button type="button" class="nfh-link-btn" data-nfh-debug-copy>Copy report</button>' +
     '<button type="button" class="torn-btn" data-nfh-debug-send>Send to developer</button>' +
-    '<button type="button" class="torn-btn" data-nfh-debug-copy>Copy report</button>' +
-    '<button type="button" class="torn-btn" data-nfh-debug-close>Close</button>' +
-    "</div></div>";
+    "</div></div></section>";
 
   const textarea = overlay.querySelector("textarea");
   textarea.value = text;
@@ -269,6 +272,13 @@ export function showDebugInfo(report) {
     }
   });
 
+  const onKey = (event) => {
+    if (event.key === "Escape") {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    }
+  };
+  document.addEventListener("keydown", onKey);
   document.body.appendChild(overlay);
   textarea.focus();
   textarea.select();
