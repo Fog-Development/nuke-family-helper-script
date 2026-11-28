@@ -100,17 +100,21 @@ export function spawnPanelHtml(plan) {
   if (!plan || !plan.enabled || !Array.isArray(plan.tiers)) return "";
   const tiers = [...plan.tiers].sort((a, b) => TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier));
   const idle = plan.idle_without_slot
-    ? `<span class="nfh-oc-plan__alert">${plural(plan.idle_without_slot, "member", "members")} in no crime with nothing open</span>`
+    ? `<div class="nfh-msg nfh-msg--warning nfh-oc-plan__alert"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text"><b>${plural(plan.idle_without_slot, "member", "members")} in no crime with nothing open</b></span></div>`
     : "";
   const body = tiers.length
     ? tiers.map(tierHtml).join("")
-    : '<div class="nfh-oc-plan__muted">Nobody is due to look for a crime in the next day.</div>';
+    : '<div class="nfh-oc-plan__empty nfh-oc-plan__muted">Nobody is due to look for a crime in the next day.</div>';
 
+  // Torn's title bar, then blocks (STYLEGUIDE.md): the warning, the tiers and
+  // crimes at risk, and how the last suggestions went.
   return (
     '<div class="nfh-oc-plan__head"><strong>Spawn plan</strong>' +
-    `<span class="nfh-oc-plan__muted">next ${plan.horizon_hours || 24}h · click a line for why</span>${idle}</div>` +
-    body +
-    risksHtml(plan.stall_risks || []) +
-    gradingHtml(plan.grading)
+    `<span class="nfh-oc-plan__muted">next ${plan.horizon_hours || 24}h · click a line for why</span></div>` +
+    '<div class="nfh-oc-plan__body">' +
+    idle +
+    `<div class="nfh-oc-plan__list">${body}${risksHtml(plan.stall_risks || [])}</div>` +
+    gradingHtml(plan.grading) +
+    "</div>"
   );
 }

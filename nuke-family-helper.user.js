@@ -1711,55 +1711,96 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 
 /* ---- OC Assistant (faction crimes page) ---- */
 
+/* The OC Assistant bar: a panel whose first row is Torn's title bar (the
+   label, Show me and Settings), with the suggestion, staff flags, the crime
+   request and the settings as blocks under it (STYLEGUIDE.md). The title
+   bar's gradient is the panel's own background for its first 30px. */
 .nfh-oc-bar {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 6px;
     margin-bottom: 10px;
-    padding: 8px 10px;
-    border-left: 3px solid #7b3fb5;
+    padding: 0 0 8px;
     border-radius: 5px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 13px;
-    line-height: 1.4;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background:
+        linear-gradient(180deg, #555 0%, #333 100%) top / 100% 30px no-repeat,
+        var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
 }
 
 .nfh-oc-bar-label {
-    flex: none;
-    padding: 1px 6px;
-    border-radius: 3px;
-    background-color: #6a1b9a;
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    order: 0;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding-left: 10px;
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.nfh-oc-bar > .nfh-oc-bar-button {
+    order: 1;
+    margin-top: 0;
+}
+
+.nfh-oc-bar > .nfh-oc-bar-button:last-of-type {
+    margin-right: 6px;
+}
+
+.nfh-oc-bar > :where(:not(.nfh-oc-bar-label):not(.nfh-oc-bar-button)) {
+    order: 2;
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    margin: 0 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-oc-bar-text {
-    flex: 1 1 260px;
+    font-size: 13px;
+    line-height: 18px;
 }
 
 .nfh-oc-bar-muted {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-bar-button {
     flex: none;
-    padding: 4px 10px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    font-weight: 600;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid #111;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    color: #eee;
+    text-shadow: 0 0 5px #000;
+    font: 13px "Fjalla One", Arial, sans-serif;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
     cursor: pointer;
 }
 
+/* A button inside a block (Ask staff for a crime) uses the theme's look */
+.nfh-oc-bar > :where(:not(.nfh-oc-bar-button)) .nfh-oc-bar-button {
+    border-color: var(--nfh-btn-border);
+    background: var(--nfh-btn-bg-grad);
+    color: var(--nfh-btn-fg);
+    text-shadow: var(--nfh-btn-shadow);
+}
+
 .nfh-oc-bar-button:hover {
-    background-color: var(--nfh-btn-hover);
+    filter: brightness(1.12);
 }
 
 /* "Min CPR 63" under a slot's header */
@@ -1943,34 +1984,24 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 }
 
 .nfh-oc-bar-warning {
-    color: #c62828;
-}
-
-body.dark-mode .nfh-oc-bar-warning {
-    color: #ff8a80;
+    color: var(--nfh-low);
 }
 
 .nfh-oc-staff {
-    flex: 1 1 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--nfh-border);
 }
 
-.nfh-oc-bar-label + .nfh-oc-staff {
-    flex: 1 1 260px;
-    padding-top: 0;
-    border-top: none;
-}
-
-.nfh-oc-staff-panel {
-    flex: 1 1 100%;
+/* The settings: one block per group, each with its own heading */
+.nfh-oc-bar > .nfh-oc-staff-panel {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
 }
 
 .nfh-oc-settings-group {
@@ -1978,26 +2009,40 @@ body.dark-mode .nfh-oc-bar-warning {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-}
-
-.nfh-oc-settings-group + .nfh-oc-settings-group {
-    padding-top: 8px;
-    border-top: 1px solid var(--nfh-border);
+    padding: 0 10px 8px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-oc-settings-heading {
     flex: 1 1 100%;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    margin: 0 -10px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
+}
+
+.nfh-oc-settings-group > :first-child:not(.nfh-oc-settings-heading) {
+    margin-top: 8px;
 }
 
 .nfh-oc-link-button {
     padding: 0;
     border: none;
     background: none;
-    color: inherit;
+    color: var(--nfh-link);
     font: inherit;
-    text-decoration: underline;
     cursor: pointer;
+}
+
+.nfh-oc-link-button:hover {
+    text-decoration: underline;
 }
 
 .nfh-oc-staff-option {
@@ -2011,17 +2056,18 @@ body.dark-mode .nfh-oc-bar-warning {
 }
 
 .nfh-oc-staff-number {
-    width: 52px;
-    padding: 2px 4px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-bg);
-    color: var(--nfh-text);
+    width: 56px;
+    height: 26px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
     font: inherit;
 }
 
 .nfh-oc-spawn {
-    flex: 1 1 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -2476,35 +2522,30 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-oci-body {
-    padding: 4px 8px 8px;
-    border-top: 1px solid var(--nfh-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
 }
 
-.nfh-oci-mine {
-    margin: 4px 0;
-    color: var(--nfh-cw-warn);
-}
-
-.nfh-oci-mine .nfh-cw-muted {
-    color: var(--nfh-cw-muted);
-}
-
-.nfh-oci-mine a {
+.nfh-oci-mine a,
+.nfh-oci-message a {
+    color: inherit;
     text-decoration: underline;
-}
-
-.nfh-oci-heading {
-    margin: 6px 0 2px;
-    font-weight: 700;
 }
 
 .nfh-oci-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
-    padding: 3px 0;
-    border-bottom: 1px dotted var(--nfh-border);
+    gap: 4px 10px;
+    min-height: 24px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-oci-row:last-child {
+    border-bottom: 0;
 }
 
 .nfh-oci-who {
@@ -2521,49 +2562,43 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-oci-foot {
-    margin-top: 6px;
-}
-
-.nfh-oci-message {
-    margin: 4px 0;
-    font-weight: 700;
-}
-
-.nfh-oci-message--ok {
-    color: var(--nfh-cw-accent);
-}
-
-.nfh-oci-message--error {
-    color: var(--nfh-cw-warn);
+    padding: 6px 10px;
+    background: var(--nfh-row-alt-bg);
+    font-size: 11px;
 }
 
 /* Marks on Torn's armoury rows */
 li.nfh-oci-row--need {
-    box-shadow: inset 3px 0 0 #4caf50;
+    box-shadow: inset 4px 0 0 var(--nfh-warning-mark);
 }
 
 li.nfh-oci-row--retrieve {
-    box-shadow: inset 3px 0 0 #f5a623;
+    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
 
+/* Need / Retrieve tags on Torn's armoury rows (the shared tag's tones) */
 .nfh-oci-badge {
     display: inline-block;
     margin-right: 5px;
-    padding: 0 5px;
-    border-radius: 3px;
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
+    padding: 0 6px;
+    border: 1px solid;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
     line-height: 16px;
     vertical-align: middle;
 }
 
 .nfh-oci-badge--need {
-    background-color: #2e7d32;
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
 }
 
 .nfh-oci-badge--retrieve {
-    background-color: #a65d00;
+    border-color: var(--nfh-danger-mark);
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
 }
 
 .nfh-oci-fill {
@@ -2837,20 +2872,21 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 .nfh-ocf-form {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-top: 6px;
+    gap: 8px;
+    padding: 8px 10px;
     font-size: 12px;
-    color: var(--nfh-text);
+    line-height: 16px;
+    color: var(--nfh-fg);
 }
 
 .nfh-ocf-field {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
 }
 
 .nfh-ocf-field > span {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-ocf-field select,
@@ -2859,20 +2895,34 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     box-sizing: border-box;
 }
 
+.nfh-ocf-field textarea {
+    height: auto;
+    min-height: 50px;
+    padding: 5px 7px;
+}
+
+/* What the fine comes to: an info message box */
 .nfh-ocf-quote {
-    padding: 4px 6px;
-    border-left: 3px solid #3b82f6;
-    background: var(--nfh-section-bg);
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
 }
 
 .nfh-ocf-error {
-    color: #e5484d;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-danger-mark);
+    border-radius: 5px;
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
 }
 
 .nfh-ocf-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
 }
 
 .nfh-ocf-record ul {
@@ -2881,28 +2931,38 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     list-style: disc;
 }
 
+/* "Fine" under a staff flag: a link-style button */
 .nfh-ocf-flag-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nfh-link);
+    font: inherit;
+    font-size: 11px;
     cursor: pointer;
-    border: 1px solid var(--nfh-border, #444);
-    background: var(--nfh-btn-bg, #333);
-    color: var(--nfh-text);
 }
 
+.nfh-ocf-flag-btn:hover {
+    text-decoration: underline;
+}
+
+/* The floating Give OC fine panel: Torn's title bar (dragged by it), then
+   the form in a block */
 .nfh-ocf-modal {
     position: fixed;
     right: 16px;
     top: 50%;
     transform: translateY(-50%);
     z-index: 100000;
-    width: min(360px, calc(100vw - 32px));
+    width: min(380px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     overflow-y: auto;
-    padding: 8px 10px 10px;
-    border: 1px solid var(--nfh-border, #444);
-    border-radius: 6px;
-    background: var(--nfh-container-bg, #222);
-    color: var(--nfh-text);
+    border-radius: 5px;
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    font-size: 12px;
+    line-height: 16px;
 }
 
 .nfh-ocf-modal--placed {
@@ -2911,17 +2971,41 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 }
 
 .nfh-ocf-modal__head {
+    position: sticky;
+    top: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: -8px -10px 0;
-    padding: 8px 10px 4px;
+    min-height: 30px;
+    padding: 0 0 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #fff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
     cursor: move;
     touch-action: none;
     user-select: none;
 }
 
-.nfh-ocf-modal__head button,
+.nfh-ocf-modal__head button {
+    width: 34px;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    color: #e0e0e0;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.nfh-ocf-modal__body {
+    padding: 8px;
+}
+
+.nfh-ocf-modal__body > .nfh-ocf-form {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+}
+
 /* Unpaid OC fine banner: a warning message box (STYLEGUIDE.md) */
 .nfh-ocf-banner {
     margin: 0 0 8px;
@@ -3287,50 +3371,69 @@ body.dark-mode .nfh-oc-hint--warn {
     background-color: #3c8d40;
 }
 
+/* The spawn plan panel: Torn's title bar, then blocks (STYLEGUIDE.md) */
 .nfh-oc-plan {
     margin: 8px 0 6px;
-    padding: 6px 10px 8px;
-    border: 1px solid var(--nfh-border);
-    border-left: 3px solid #d9822b;
     border-radius: 5px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font: 12px/1.4 Arial, Helvetica, sans-serif;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font: 12px/16px Arial, Helvetica, sans-serif;
 }
 
 .nfh-oc-plan__head {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 2px 10px;
-    align-items: baseline;
-    padding-bottom: 4px;
+    min-height: 30px;
+    padding: 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #fff;
+}
+
+.nfh-oc-plan__head strong {
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.nfh-oc-plan__head .nfh-oc-plan__muted {
+    color: #c8c8c8;
+}
+
+.nfh-oc-plan__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-oc-plan__list {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-oc-plan__muted {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
     font-weight: normal;
 }
 
-.nfh-oc-plan__alert {
-    margin-left: auto;
-    color: #c62828;
-    font-weight: 700;
+.nfh-oc-plan__empty {
+    padding: 7px 10px;
 }
 
-body.dark-mode .nfh-oc-plan__alert {
-    color: #ff8a80;
-}
-
-.nfh-oc-plan__row {
-    border-top: 1px solid var(--nfh-border);
+.nfh-oc-plan__row + .nfh-oc-plan__row {
+    border-top: 1px solid var(--nfh-sep);
 }
 
 .nfh-oc-plan__row > summary {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 10px;
     align-items: baseline;
-    padding: 4px 0;
+    gap: 2px 10px;
+    padding: 7px 10px;
     cursor: pointer;
     list-style: none;
 }
@@ -3342,7 +3445,7 @@ body.dark-mode .nfh-oc-plan__alert {
 .nfh-oc-plan__row > summary::after {
     content: "\u25B8";
     margin-left: auto;
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__row[open] > summary::after {
@@ -3352,63 +3455,73 @@ body.dark-mode .nfh-oc-plan__alert {
 .nfh-oc-plan__symbol {
     width: 14px;
     text-align: center;
-    font-weight: 700;
-    color: var(--nfh-list-key);
+    font-weight: bold;
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__name {
     min-width: 78px;
-    font-weight: 700;
+    font-weight: bold;
 }
 
+/* The verdict is a tag in the shared tones */
 .nfh-oc-plan__verdict {
-    min-width: 58px;
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 14px;
 }
 
 .nfh-oc-plan__verdict--spawn {
-    color: #b8651a;
-}
-
-body.dark-mode .nfh-oc-plan__verdict--spawn {
-    color: #f0a050;
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
 }
 
 .nfh-oc-plan__verdict--ok {
-    color: #2e7d32;
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
 }
 
-body.dark-mode .nfh-oc-plan__verdict--ok {
-    color: #7bd17f;
-}
-
-.nfh-oc-plan__verdict--wait {
-    color: var(--nfh-list-key);
-}
-
+.nfh-oc-plan__verdict--wait,
 .nfh-oc-plan__row--quiet .nfh-oc-plan__verdict {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__summary {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__why {
-    margin: 0 0 6px 24px;
-    padding: 0;
-    color: var(--nfh-list-key);
+    margin: 0;
+    padding: 6px 10px 8px 34px;
+    border-top: 1px solid var(--nfh-sep);
+    background: var(--nfh-row-alt-bg);
+    color: var(--nfh-muted);
     list-style: disc;
 }
 
+.nfh-oc-plan__why li {
+    display: list-item;
+    margin: 2px 0;
+}
+
 .nfh-oc-plan__risks > summary {
-    color: var(--nfh-text);
+    color: var(--nfh-fg);
 }
 
 .nfh-oc-plan__grading {
-    padding-top: 4px;
-    border-top: 1px solid var(--nfh-border);
-    color: var(--nfh-list-key);
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-muted);
     font-size: 11px;
 }
 
@@ -6027,28 +6140,28 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         if (!wanted.has(child)) child.remove();
       }
     }
-    for (const block of blocks2) {
-      if (!block.parentElement || block.parentElement !== left && block.parentElement !== right) left.appendChild(block);
+    for (const block2 of blocks2) {
+      if (!block2.parentElement || block2.parentElement !== left && block2.parentElement !== right) left.appendChild(block2);
     }
     const narrow = flow.clientWidth > 0 && flow.clientWidth < NARROW_PX;
-    const focused = blocks2.find((block) => block.contains(document.activeElement));
+    const focused = blocks2.find((block2) => block2.contains(document.activeElement));
     const target = [[], []];
     const height = [0, 0];
-    for (const block of blocks2) {
+    for (const block2 of blocks2) {
       let side;
       if (narrow) side = 0;
-      else if (block === focused) side = block.parentElement === right ? 1 : 0;
+      else if (block2 === focused) side = block2.parentElement === right ? 1 : 0;
       else side = height[1] < height[0] ? 1 : 0;
-      target[side].push(block);
-      height[side] += block.offsetHeight + 8;
+      target[side].push(block2);
+      height[side] += block2.offsetHeight + 8;
     }
     for (const [index, col] of [left, right].entries()) {
       const current = [...col.children];
       const want = target[index];
       if (current.length === want.length && current.every((child, i) => child === want[i])) continue;
-      for (const block of want) {
-        if (block === focused && block.parentElement === col) continue;
-        col.appendChild(block);
+      for (const block2 of want) {
+        if (block2 === focused && block2.parentElement === col) continue;
+        col.appendChild(block2);
       }
     }
     flow.classList.toggle("nfh-flow--single", target[1].length === 0);
@@ -6237,19 +6350,19 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function renderBlocks(list) {
     const wanted = list.filter(([, spec]) => spec.block);
     const keys = new Set(wanted.map(([key]) => key));
-    for (const [key, block] of blocks) {
+    for (const [key, block2] of blocks) {
       if (!keys.has(key)) {
-        block.element.remove();
+        block2.element.remove();
         blocks.delete(key);
       }
     }
     for (const [key, spec] of wanted) {
-      const block = blocks.get(key) || createBlock(key);
-      block.title.textContent = spec.block.title;
-      block.meta.textContent = spec.block.meta || "";
-      if (block.content !== spec.block.body) {
-        block.body.replaceChildren(spec.block.body);
-        block.content = spec.block.body;
+      const block2 = blocks.get(key) || createBlock(key);
+      block2.title.textContent = spec.block.title;
+      block2.meta.textContent = spec.block.meta || "";
+      if (block2.content !== spec.block.body) {
+        block2.body.replaceChildren(spec.block.body);
+        block2.content = spec.block.body;
       }
     }
     layoutBlocks();
@@ -6278,15 +6391,15 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       if (SettingsManager.isRememberCollapsed()) SettingsManager.setSectionCollapsed(key, !open);
       layoutBlocks();
     });
-    const block = {
+    const block2 = {
       element,
       title: element.querySelector(".nfh-pp-block-title"),
       meta: element.querySelector(".nfh-block__meta"),
       body,
       content: null
     };
-    blocks.set(key, block);
-    return block;
+    blocks.set(key, block2);
+    return block2;
   }
   function isCompact(list) {
     if (viewOverride !== null) return viewOverride;
@@ -7447,9 +7560,9 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function spawnPanelHtml(plan) {
     if (!plan || !plan.enabled || !Array.isArray(plan.tiers)) return "";
     const tiers = [...plan.tiers].sort((a, b) => TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier));
-    const idle = plan.idle_without_slot ? `<span class="nfh-oc-plan__alert">${plural(plan.idle_without_slot, "member", "members")} in no crime with nothing open</span>` : "";
-    const body = tiers.length ? tiers.map(tierHtml).join("") : '<div class="nfh-oc-plan__muted">Nobody is due to look for a crime in the next day.</div>';
-    return `<div class="nfh-oc-plan__head"><strong>Spawn plan</strong><span class="nfh-oc-plan__muted">next ${plan.horizon_hours || 24}h \xB7 click a line for why</span>${idle}</div>` + body + risksHtml(plan.stall_risks || []) + gradingHtml(plan.grading);
+    const idle = plan.idle_without_slot ? `<div class="nfh-msg nfh-msg--warning nfh-oc-plan__alert"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text"><b>${plural(plan.idle_without_slot, "member", "members")} in no crime with nothing open</b></span></div>` : "";
+    const body = tiers.length ? tiers.map(tierHtml).join("") : '<div class="nfh-oc-plan__empty nfh-oc-plan__muted">Nobody is due to look for a crime in the next day.</div>';
+    return `<div class="nfh-oc-plan__head"><strong>Spawn plan</strong><span class="nfh-oc-plan__muted">next ${plan.horizon_hours || 24}h \xB7 click a line for why</span></div><div class="nfh-oc-plan__body">` + idle + `<div class="nfh-oc-plan__list">${body}${risksHtml(plan.stall_risks || [])}</div>` + gradingHtml(plan.grading) + "</div>";
   }
 
   // src/features/organized-crimes/spawn-plan.js
@@ -8083,14 +8196,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const anchor = tornTabAnchor(tab);
     if (!anchor) return "";
     anchor.classList.add("nfh-oci-tab-hint");
-    return `<div class="nfh-oci-message nfh-oci-message--ok">The ${escapeHtml(tabLabel(tab))} tab is highlighted below. ${tabLink(tab, `Open ${tabLabel(tab)}`)}</div>`;
+    return `<div class="nfh-msg nfh-msg--info nfh-oci-message nfh-oci-message--ok"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text">The ${escapeHtml(tabLabel(tab))} tab is highlighted below. ${tabLink(tab, `Open ${tabLabel(tab)}`)}</span></div>`;
   }
   function renderMine(mine, where) {
     return mine.map((entry) => {
       const how = entry.reusable ? "It isn't used up, so it can be loaned." : "The crime uses it up.";
       const go = where === "armoury" && entry.tab ? "" : ` ${tabLink(entry.tab, `${tabLabel(entry.tab)} armoury \u203A`, "")}`;
-      return `<div class="nfh-oci-mine"><strong>Your slot needs ${escapeHtml(entry.item_name || `item ${entry.item_id}`)}</strong>, which you don't have
-        <span class="nfh-cw-muted">(${escapeHtml(entry.position)} in ${escapeHtml(entry.crime)}). ${how}</span>${go}</div>`;
+      return `<div class="nfh-msg nfh-msg--warning nfh-oci-mine"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text"><strong>Your slot needs ${escapeHtml(entry.item_name || `item ${entry.item_id}`)}, which you don't have</strong>
+        <span>${escapeHtml(entry.position)} in ${escapeHtml(entry.crime)}. ${how}</span>${go}</span></div>`;
     }).join("");
   }
   function missingAction(entry, v) {
@@ -8106,9 +8219,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-act="loan" data-key="${escapeHtml(key)}"${state2.busy.has(key) ? " disabled" : ""}
     title="Sends Torn one loan request now, as if you used the Loan box">${state2.busy.has(key) ? "Loaning\u2026" : `Loan to ${escapeHtml(name)}`}</button>`;
   }
+  function block(title, count, rows2) {
+    return `<div class="nfh-cw-section nfh-oci-section"><div class="nfh-cw-heading nfh-oci-heading">${title}${count ? ` <span class="nfh-cw-muted">${count}</span>` : ""}</div>${rows2.join("")}</div>`;
+  }
   function renderMissing(v) {
-    const parts = [`<div class="nfh-oci-heading">Missing items${v.missing.length ? ` (${v.missing.length})` : ""}</div>`];
-    if (!v.missing.length) parts.push(`<div class="nfh-cw-muted">Everyone in a crime has their item.</div>`);
+    const parts = [];
+    if (!v.missing.length) parts.push(`<div class="nfh-oci-row nfh-cw-muted">Everyone in a crime has their item.</div>`);
     for (const entry of v.missing) {
       parts.push(`<div class="nfh-oci-row">
       <span class="nfh-oci-who"><a href="/profiles.php?XID=${entry.player_id}">${escapeHtml(entry.player_name || `#${entry.player_id}`)}</a></span>
@@ -8116,26 +8232,27 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         <span class="nfh-cw-muted">${escapeHtml(entry.position)} \xB7 ${escapeHtml(entry.crime)}</span></span>
       <span class="nfh-cw-actions">${missingAction(entry, v)}</span></div>`);
     }
-    return parts;
+    return [block("Missing items", v.missing.length, parts)];
   }
   function renderStaff(v) {
     const parts = [];
     if (v.show.missingPanel) parts.push(...renderMissing(v));
     if (v.where === "armoury" && v.show.retrievePanel) {
-      parts.push(`<div class="nfh-oci-heading">Loaned, not needed${v.unused.length ? ` (${v.unused.length})` : ""}</div>`);
-      if (!v.unused.length) parts.push(`<div class="nfh-cw-muted">No OC items are out with members who don't need them.</div>`);
+      const rows2 = [];
+      if (!v.unused.length) rows2.push(`<div class="nfh-oci-row nfh-cw-muted">No OC items are out with members who don't need them.</div>`);
       for (const loan2 of v.unused) {
         const action = v.tab === loan2.tab ? `<span class="nfh-cw-muted">${v.show.retrieveTags ? "Retrieve it on the marked row" : "Retrieve it on this tab"}</span>` : `${tabLink(loan2.tab)}`;
-        parts.push(`<div class="nfh-oci-row">
+        rows2.push(`<div class="nfh-oci-row">
         <span class="nfh-oci-who"><a href="/profiles.php?XID=${loan2.player_id}">${escapeHtml(loan2.player_name || `#${loan2.player_id}`)}</a></span>
         <span class="nfh-oci-what"><strong>${escapeHtml(loan2.item_name)}</strong> <span class="nfh-cw-muted">${escapeHtml(loan2.reason)}</span></span>
         <span class="nfh-cw-actions">${action}</span></div>`);
       }
       const staff = v.staff;
       const when = staff.loans_at ? new Date(staff.loans_at * 1e3).toISOString().slice(11, 16) : null;
-      parts.push(
+      rows2.push(
         `<div class="nfh-cw-muted nfh-oci-foot">${staff.loans_error ? escapeHtml(staff.loans_error) + " Open each armoury tab to check it here." : `Loans from Torn's armoury list${when ? ` at ${when} TCT` : ""} (Torn updates it up to hourly). Tabs you open here are read live.`}</div>`
       );
+      parts.push(block("Loaned, not needed", v.unused.length, rows2));
     }
     return parts.join("");
   }
@@ -8158,7 +8275,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const attention = v.mine.length || missingShown && v.missing.length || retrieveShown && v.unused.length;
     panel2.classList.toggle("nfh-cw--attn", !!attention);
     const isCollapsed = collapsed();
-    const message = state2.message ? `<div class="nfh-oci-message nfh-oci-message--${state2.message.tone}" role="status">${escapeHtml(state2.message.text)}</div>` : "";
+    const tone = state2.message && state2.message.tone === "ok" ? "success" : "danger";
+    const message = state2.message ? `<div class="nfh-msg nfh-msg--${tone} nfh-oci-message nfh-oci-message--${state2.message.tone}" role="status"><span class="nfh-msg__mark" aria-hidden="true">${tone === "success" ? "\u2713" : "!"}</span><span class="nfh-msg__text">${escapeHtml(state2.message.text)}</span></div>` : "";
     const hint = wantedTabHint(v);
     const html = `<div class="nfh-cw-bar">
       <button type="button" class="nfh-cw-toggle" data-act="toggle" aria-expanded="${!isCollapsed}"><span class="nfh-cw-caret">${isCollapsed ? "\u25B8" : "\u25BE"}</span> OC items</button>
@@ -9332,7 +9450,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     renderSpawnPlan(root4, spawnPlan && !spawnPlan.refused ? spawnPlan.plan : null);
     const staff = members && active ? { counts, prefs: prefs4, factionLimits: limitsFor(config) } : null;
     const settings = settingsHtml({ open: settingsOpen, weights, staff, items: itemSettings(), hint: hintShown() });
-    const staffPart = staff ? staffHtml(staff, settings.button) : "";
+    const staffPart = staff ? staffHtml(staff) : "";
     const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
     let memberPart = "";
     if (features2.enabled && recruiting && crimes.length > 0) {
@@ -9361,7 +9479,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       removeBar();
       return;
     }
-    const bar2 = renderBar2(root4, memberPart + (staffPart || settings.button) + settings.panel);
+    const bar2 = renderBar2(root4, memberPart + settings.button + staffPart + settings.panel);
     if (!bar2.dataset.nfhBound) {
       bar2.dataset.nfhBound = "1";
       bar2.addEventListener("change", (event) => {

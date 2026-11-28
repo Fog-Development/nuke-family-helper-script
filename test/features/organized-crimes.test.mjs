@@ -853,12 +853,12 @@ describe("OC Assistant warning about your own slot", () => {
       assert.match(bar, /A better slot: Clinical Precision \(level 8\), Imitator\./);
       assert.equal((await picksOf(page)).length, 3);
       // The warning wraps over several lines, so its box holds other text too:
-      // compare its colour with the bar's own background instead of sampling.
+      // compare its colour with its block's background instead of sampling.
       const [fg, bg] = await page.evaluate(() => {
         const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
         return [
           rgb(getComputedStyle(document.querySelector("#nfh-oc-bar .nfh-oc-bar-warning")).color),
-          rgb(getComputedStyle(document.querySelector("#nfh-oc-bar")).backgroundColor),
+          rgb(getComputedStyle(document.querySelector("#nfh-oc-bar .nfh-oc-bar-text")).backgroundColor),
         ];
       });
       assert.ok(contrastRatio(fg, bg) >= 4.5, `warning contrast ${contrastRatio(fg, bg).toFixed(2)}`);

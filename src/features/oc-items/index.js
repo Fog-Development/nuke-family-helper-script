@@ -208,7 +208,7 @@ function wantedTabHint(v) {
   const anchor = tornTabAnchor(tab);
   if (!anchor) return "";
   anchor.classList.add("nfh-oci-tab-hint");
-  return `<div class="nfh-oci-message nfh-oci-message--ok">The ${escapeHtml(tabLabel(tab))} tab is highlighted below. ${tabLink(tab, `Open ${tabLabel(tab)}`)}</div>`;
+  return `<div class="nfh-msg nfh-msg--info nfh-oci-message nfh-oci-message--ok"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text">The ${escapeHtml(tabLabel(tab))} tab is highlighted below. ${tabLink(tab, `Open ${tabLabel(tab)}`)}</span></div>`;
 }
 
 function renderMine(mine, where) {
@@ -219,8 +219,8 @@ function renderMine(mine, where) {
         where === "armoury" && entry.tab
           ? ""
           : ` ${tabLink(entry.tab, `${tabLabel(entry.tab)} armoury ›`, "")}`;
-      return `<div class="nfh-oci-mine"><strong>Your slot needs ${escapeHtml(entry.item_name || `item ${entry.item_id}`)}</strong>, which you don't have
-        <span class="nfh-cw-muted">(${escapeHtml(entry.position)} in ${escapeHtml(entry.crime)}). ${how}</span>${go}</div>`;
+      return `<div class="nfh-msg nfh-msg--warning nfh-oci-mine"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text"><strong>Your slot needs ${escapeHtml(entry.item_name || `item ${entry.item_id}`)}, which you don't have</strong>
+        <span>${escapeHtml(entry.position)} in ${escapeHtml(entry.crime)}. ${how}</span>${go}</span></div>`;
     })
     .join("");
 }
@@ -239,9 +239,14 @@ function missingAction(entry, v) {
     title="Sends Torn one loan request now, as if you used the Loan box">${state.busy.has(key) ? "Loaning…" : `Loan to ${escapeHtml(name)}`}</button>`;
 }
 
+// A list in its own block, with its heading and count.
+function block(title, count, rows) {
+  return `<div class="nfh-cw-section nfh-oci-section"><div class="nfh-cw-heading nfh-oci-heading">${title}${count ? ` <span class="nfh-cw-muted">${count}</span>` : ""}</div>${rows.join("")}</div>`;
+}
+
 function renderMissing(v) {
-  const parts = [`<div class="nfh-oci-heading">Missing items${v.missing.length ? ` (${v.missing.length})` : ""}</div>`];
-  if (!v.missing.length) parts.push(`<div class="nfh-cw-muted">Everyone in a crime has their item.</div>`);
+  const parts = [];
+  if (!v.missing.length) parts.push(`<div class="nfh-oci-row nfh-cw-muted">Everyone in a crime has their item.</div>`);
   for (const entry of v.missing) {
     parts.push(`<div class="nfh-oci-row">
       <span class="nfh-oci-who"><a href="/profiles.php?XID=${entry.player_id}">${escapeHtml(entry.player_name || `#${entry.player_id}`)}</a></span>
@@ -249,7 +254,7 @@ function renderMissing(v) {
         <span class="nfh-cw-muted">${escapeHtml(entry.position)} · ${escapeHtml(entry.crime)}</span></span>
       <span class="nfh-cw-actions">${missingAction(entry, v)}</span></div>`);
   }
-  return parts;
+  return [block("Missing items", v.missing.length, parts)];
 }
 
 function renderStaff(v) {
@@ -257,27 +262,28 @@ function renderStaff(v) {
   if (v.show.missingPanel) parts.push(...renderMissing(v));
 
   if (v.where === "armoury" && v.show.retrievePanel) {
-    parts.push(`<div class="nfh-oci-heading">Loaned, not needed${v.unused.length ? ` (${v.unused.length})` : ""}</div>`);
-    if (!v.unused.length) parts.push(`<div class="nfh-cw-muted">No OC items are out with members who don't need them.</div>`);
+    const rows = [];
+    if (!v.unused.length) rows.push(`<div class="nfh-oci-row nfh-cw-muted">No OC items are out with members who don't need them.</div>`);
     for (const loan of v.unused) {
       const action =
         v.tab === loan.tab
           ? `<span class="nfh-cw-muted">${v.show.retrieveTags ? "Retrieve it on the marked row" : "Retrieve it on this tab"}</span>`
           : `${tabLink(loan.tab)}`;
-      parts.push(`<div class="nfh-oci-row">
+      rows.push(`<div class="nfh-oci-row">
         <span class="nfh-oci-who"><a href="/profiles.php?XID=${loan.player_id}">${escapeHtml(loan.player_name || `#${loan.player_id}`)}</a></span>
         <span class="nfh-oci-what"><strong>${escapeHtml(loan.item_name)}</strong> <span class="nfh-cw-muted">${escapeHtml(loan.reason)}</span></span>
         <span class="nfh-cw-actions">${action}</span></div>`);
     }
     const staff = v.staff;
     const when = staff.loans_at ? new Date(staff.loans_at * 1000).toISOString().slice(11, 16) : null;
-    parts.push(
+    rows.push(
       `<div class="nfh-cw-muted nfh-oci-foot">${
         staff.loans_error
           ? escapeHtml(staff.loans_error) + " Open each armoury tab to check it here."
           : `Loans from Torn's armoury list${when ? ` at ${when} TCT` : ""} (Torn updates it up to hourly). Tabs you open here are read live.`
       }</div>`,
     );
+    parts.push(block("Loaned, not needed", v.unused.length, rows));
   }
   return parts.join("");
 }
@@ -301,7 +307,10 @@ function render(v) {
   const attention = v.mine.length || (missingShown && v.missing.length) || (retrieveShown && v.unused.length);
   panel.classList.toggle("nfh-cw--attn", !!attention);
   const isCollapsed = collapsed();
-  const message = state.message ? `<div class="nfh-oci-message nfh-oci-message--${state.message.tone}" role="status">${escapeHtml(state.message.text)}</div>` : "";
+  const tone = state.message && state.message.tone === "ok" ? "success" : "danger";
+  const message = state.message
+    ? `<div class="nfh-msg nfh-msg--${tone} nfh-oci-message nfh-oci-message--${state.message.tone}" role="status"><span class="nfh-msg__mark" aria-hidden="true">${tone === "success" ? "✓" : "!"}</span><span class="nfh-msg__text">${escapeHtml(state.message.text)}</span></div>`
+    : "";
   const hint = wantedTabHint(v);
   const html = `<div class="nfh-cw-bar">
       <button type="button" class="nfh-cw-toggle" data-act="toggle" aria-expanded="${!isCollapsed}"><span class="nfh-cw-caret">${isCollapsed ? "▸" : "▾"}</span> OC items</button>
