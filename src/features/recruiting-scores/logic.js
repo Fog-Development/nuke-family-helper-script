@@ -108,6 +108,8 @@ export function lookupLeftBehind(pendingIds, pageIds) {
 
 // ---- the script's own copy of scores (12 hours, like the site's) ---------------------
 
+// Where scores are kept in localStorage (lists and the profile panel share it).
+export const SCORE_CACHE_KEY = "nfh_rs_scores";
 export const SCORE_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 export const SCORE_CACHE_MAX = 1500;
 

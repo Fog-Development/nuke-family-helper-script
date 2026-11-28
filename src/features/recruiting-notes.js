@@ -8,13 +8,14 @@ import { getOwnPermissions, onPermissionsRefreshed, RECRUITING_PERMISSION } from
 import { setSection } from "./profile-panel/panel.js";
 import { getRecruitingScoreForPlayer, renderRecruitingScore, scoreTone } from "./recruiting.js";
 import { attemptParts, daysSince, noteMeta, shortDate } from "./recruiting-notes-logic.js";
-import { agoText } from "./recruiting-scores/logic.js";
+import { agoText, cachedResult, cacheResults, SCORE_CACHE_KEY } from "./recruiting-scores/logic.js";
 
 // The recruiting part of the profile's Nuke Family panel, for those who may
 // see recruiting scores (staff), in three blocks:
 //
-// - Recruiting score: "Check score" (each check is logged on nuke.family),
-//   then the score as bars.
+// - Recruiting score: the score as bars, straight away when the script kept
+//   one in the last 12 hours (from a list or an earlier check), else after
+//   "Check score" (each check is logged on nuke.family).
 // - Recruiting attempts: who tried to recruit this player, when, from which
 //   faction and the score then; "Mark attempt" records the viewer's own, with
 //   an optional note. Not offered on family members.
@@ -60,7 +61,8 @@ function newBox(playerId) {
     busy: false,
     error: null,
     errorAt: null,
-    score: null,
+    // A score kept from a list or an earlier check (12 hours) shows straight away.
+    score: keptScore(playerId),
     scoreBusy: false,
     scoreError: null,
     bodies: { score: element("score"), attempts: element("attempts"), notes: element("notes") },
@@ -119,7 +121,6 @@ function renderScore() {
     body.classList.remove("nfh-block__body");
     body.innerHTML = `${errorHtml(box.scoreError)}<div class="nfh-block__actions">
       <button type="button" class="torn-btn" data-rn="score"${box.scoreBusy ? " disabled" : ""}>${box.scoreBusy ? "Checking…" : "Check score"}</button>
-      <span class="nfh-muted">Each check is logged</span>
     </div>`;
   }
   setSection("score", { order: 40, block: { title: "Recruiting score", meta, body }, compact });
@@ -279,6 +280,28 @@ async function send(path, data, where) {
   }
 }
 
+function readScoreCache() {
+  try {
+    return JSON.parse(localStorage.getItem(SCORE_CACHE_KEY) || "{}") || {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function keptScore(playerId) {
+  return cachedResult(readScoreCache(), playerId, Date.now());
+}
+
+// Keep a profile check with the lists' scores, so the lists show it too.
+function keepScore(playerId, score) {
+  try {
+    const result = { ...score, state: "scored", player_id: Number(playerId) };
+    localStorage.setItem(SCORE_CACHE_KEY, JSON.stringify(cacheResults(readScoreCache(), [result], Date.now())));
+  } catch (error) {
+    LogInfo("[recruiting-notes] couldn't keep the score", error);
+  }
+}
+
 async function checkScore() {
   box.scoreBusy = true;
   box.scoreError = null;
@@ -286,6 +309,7 @@ async function checkScore() {
   const current = box;
   try {
     current.score = await getRecruitingScoreForPlayer(current.playerId);
+    keepScore(current.playerId, current.score);
     LogInfo(`Recruiting score for player ${current.playerId}: ${current.score.composite}`);
   } catch (error) {
     current.scoreError = error.message;

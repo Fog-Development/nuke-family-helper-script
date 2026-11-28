@@ -4,7 +4,7 @@ import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
 import { getItem, setItem } from "../../core/storage.js";
 import { getOwnPermissions, RECRUITING_PERMISSION } from "../../core/user.js";
-import { applyProgress, bulkPageKind, cachedResult, cacheResults, isFinished, lookupLeftBehind, PAGE_LISTS, progressText, pruneScoreCache, unscoredIds } from "./logic.js";
+import { applyProgress, bulkPageKind, cachedResult, cacheResults, isFinished, lookupLeftBehind, PAGE_LISTS, progressText, pruneScoreCache, SCORE_CACHE_KEY, unscoredIds } from "./logic.js";
 import { refreshTints } from "./tints.js";
 import { clearAll, contentRoot, playerEntries, setDetail, upsertSlot } from "./view.js";
 
@@ -34,7 +34,7 @@ import { clearAll, contentRoot, playerEntries, setDetail, upsertSlot } from "./v
 
 const POLL_MS = 2000;
 const MAX_PLAYERS = 100;
-const CACHE_KEY = "nfh_rs_scores";
+const CACHE_KEY = SCORE_CACHE_KEY;
 const AUTO_WARNED_KEY = "nfhRsAutoWarned";
 
 const state = {

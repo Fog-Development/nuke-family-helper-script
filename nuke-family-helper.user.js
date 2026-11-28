@@ -10540,6 +10540,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const onPage2 = new Set(pageIds);
     return ![...pendingIds].some((id) => onPage2.has(id));
   }
+  var SCORE_CACHE_KEY = "nfh_rs_scores";
   var SCORE_CACHE_TTL_MS = 12 * 60 * 60 * 1e3;
   var SCORE_CACHE_MAX = 1500;
   function cacheResults(cache, results, now) {
@@ -10914,7 +10915,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   // src/features/recruiting-scores/bulk.js
   var POLL_MS2 = 2e3;
   var MAX_PLAYERS = 100;
-  var CACHE_KEY3 = "nfh_rs_scores";
+  var CACHE_KEY3 = SCORE_CACHE_KEY;
   var AUTO_WARNED_KEY = "nfhRsAutoWarned";
   var state6 = {
     allowed: null,
@@ -13654,7 +13655,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       busy: false,
       error: null,
       errorAt: null,
-      score: null,
+      // A score kept from a list or an earlier check (12 hours) shows straight away.
+      score: keptScore(playerId),
       scoreBusy: false,
       scoreError: null,
       bodies: { score: element("score"), attempts: element("attempts"), notes: element("notes") }
@@ -13708,7 +13710,6 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       body.classList.remove("nfh-block__body");
       body.innerHTML = `${errorHtml(box.scoreError)}<div class="nfh-block__actions">
       <button type="button" class="torn-btn" data-rn="score"${box.scoreBusy ? " disabled" : ""}>${box.scoreBusy ? "Checking\u2026" : "Check score"}</button>
-      <span class="nfh-muted">Each check is logged</span>
     </div>`;
     }
     setSection("score", { order: 40, block: { title: "Recruiting score", meta, body }, compact });
@@ -13841,6 +13842,24 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       render8();
     }
   }
+  function readScoreCache() {
+    try {
+      return JSON.parse(localStorage.getItem(SCORE_CACHE_KEY) || "{}") || {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function keptScore(playerId) {
+    return cachedResult(readScoreCache(), playerId, Date.now());
+  }
+  function keepScore(playerId, score) {
+    try {
+      const result = { ...score, state: "scored", player_id: Number(playerId) };
+      localStorage.setItem(SCORE_CACHE_KEY, JSON.stringify(cacheResults(readScoreCache(), [result], Date.now())));
+    } catch (error) {
+      LogInfo("[recruiting-notes] couldn't keep the score", error);
+    }
+  }
   async function checkScore() {
     box.scoreBusy = true;
     box.scoreError = null;
@@ -13848,6 +13867,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const current = box;
     try {
       current.score = await getRecruitingScoreForPlayer(current.playerId);
+      keepScore(current.playerId, current.score);
       LogInfo(`Recruiting score for player ${current.playerId}: ${current.score.composite}`);
     } catch (error) {
       current.scoreError = error.message;

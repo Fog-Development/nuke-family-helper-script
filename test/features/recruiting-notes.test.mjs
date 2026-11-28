@@ -107,7 +107,26 @@ describe("recruiting blocks in the profile panel", () => {
         assert.match(await page.locator(`${block("score")} .nfh-rs-total`).innerText(), /72/);
         assert.equal(await page.locator(`${block("score")} .nfh-meter__fill--low`).count(), 1);
         await screenshot(page.locator(block("score")), `recruiting-score-${theme}`);
+        const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("nfh_rs_scores"))["1234"]?.r?.composite);
+        assert.equal(kept, 72, "the check is kept with the lists' scores");
         assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+
+    it(`shows a score the script kept without asking again (${theme})`, async () => {
+      const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box() } };
+      const { page, apiCalls, close } = await openTornPage(browser, {
+        page: "profiles",
+        theme,
+        api,
+        localStorage: { nfh_rs_scores: { 1234: { t: Date.now() - 60000, r: { ...SCORE, state: "scored", player_id: 1234 } } } },
+      });
+      try {
+        await page.waitForSelector(`${block("score")} .nfh-meter`);
+        assert.equal(await page.locator(`${block("score")} [data-rn="score"]`).count(), 0);
+        assert.ok(!apiCalls.some((call) => call.path.startsWith("/candidate-score/")));
       } finally {
         await close();
       }
