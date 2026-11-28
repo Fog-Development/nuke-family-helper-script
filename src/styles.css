@@ -1860,38 +1860,67 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     cursor: default;
 }
 
-/* Connection banner and notes (features/connect.js) */
-.nfh-connect-banner {
-    position: relative;
-    z-index: 99999;
+/* Connection banner and notes (features/connect.js): message boxes
+   (STYLEGUIDE.md), the coloured mark drawn by ::before. The banner spans the
+   top of the page: warning, danger once nuke.family refused the key, success
+   while reloading after connecting. */
+.nfh-connect-banner,
+.nfh-connect-note {
+    --nfh-connect-bg: var(--nfh-warning-bg);
+    --nfh-connect-mark: var(--nfh-warning-mark);
+    --nfh-connect-fg: var(--nfh-warning-fg);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 6px 12px;
+    background: var(--nfh-connect-bg);
+    color: var(--nfh-connect-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-connect-banner::before,
+.nfh-connect-note::before {
+    content: "!";
+    align-self: stretch;
+    display: flex;
+    flex: none;
+    align-items: center;
     justify-content: center;
-    gap: 6px 10px;
-    padding: 8px 34px 8px 12px;
-    border-bottom: 2px solid #b26a00;
-    background-color: #3a2a08;
-    color: #ffe2a8;
+    width: 34px;
+    background: var(--nfh-connect-mark);
+    color: #fff;
+    font-weight: bold;
+}
+
+.nfh-connect-banner {
+    position: relative;
+    z-index: 99999;
+    min-height: 40px;
+    padding: 0 40px 0 0;
+    border-bottom: 1px solid var(--nfh-connect-mark);
     font-size: 13px;
-    line-height: 1.4;
-    text-align: center;
 }
 
-body:not(.dark-mode) .nfh-connect-banner {
-    background-color: #fff3d6;
-    color: #5a3b00;
+.nfh-connect-banner--danger {
+    --nfh-connect-bg: var(--nfh-danger-bg);
+    --nfh-connect-mark: var(--nfh-danger-mark);
+    --nfh-connect-fg: var(--nfh-danger-fg);
 }
 
-.nfh-connect-banner--ok,
-body:not(.dark-mode) .nfh-connect-banner--ok {
-    border-bottom-color: #2e7d32;
-    background-color: #173a1a;
-    color: #d5f5d7;
+.nfh-connect-banner--ok {
+    --nfh-connect-bg: var(--nfh-success-bg);
+    --nfh-connect-mark: var(--nfh-success-mark);
+    --nfh-connect-fg: var(--nfh-success-fg);
+}
+
+.nfh-connect-banner--ok::before {
+    content: "✓";
 }
 
 .nfh-connect-text {
     flex: 0 1 auto;
+    padding: 8px 0;
 }
 
 .nfh-connect-error {
@@ -1913,14 +1942,16 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     color: inherit;
     font: inherit;
     text-decoration: underline;
+    white-space: nowrap;
     cursor: pointer;
 }
 
 .nfh-connect-dismiss {
     position: absolute;
-    top: 4px;
+    top: 50%;
     right: 8px;
-    padding: 0 4px;
+    transform: translateY(-50%);
+    padding: 4px;
     border: 0;
     background: none;
     color: inherit;
@@ -1931,13 +1962,14 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 
 .nfh-connect-note {
     margin: 6px 0;
-    padding: 6px 10px;
-    border-left: 3px solid #b26a00;
-    border-radius: 3px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 12px;
-    line-height: 1.4;
+    padding-right: 10px;
+    border: 1px solid var(--nfh-connect-mark);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.nfh-connect-note > span {
+    padding: 7px 0;
 }
 
 /* Retal list under Torn's recent attacks (shares the chain watch bar's look) */
@@ -2173,17 +2205,28 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 /* Mail templates bar (compose page and faction newsletter) */
+/* The mail template bar: Torn's title bar with the pinned templates and the
+   buttons, then each open part as a block (STYLEGUIDE.md) */
 .nfh-mt {
     margin: 0 0 10px;
 }
 
+.nfh-mt > :not(.nfh-cw-bar) {
+    margin: 8px 8px 0;
+}
+
+.nfh-mt > :not(.nfh-cw-bar):last-child {
+    margin-bottom: 8px;
+}
+
 .nfh-mt-bar {
-    flex-wrap: wrap;
-    padding: 4px 8px;
+    padding: 3px 6px 3px 10px;
 }
 
 .nfh-mt-title {
-    font-weight: 700;
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
 }
 
 .nfh-mt-pins {
@@ -2198,27 +2241,27 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--nfh-text);
 }
 
 .nfh-mt-badge {
     display: inline-block;
     margin-right: 4px;
     padding: 0 4px;
+    border: 1px solid var(--nfh-info-mark);
     border-radius: 3px;
-    background-color: var(--nfh-cw-accent);
-    color: #fff;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
     font-size: 10px;
-    font-weight: 700;
+    font-weight: bold;
 }
 
-.nfh-mt-message,
 .nfh-mt-confirm,
 .nfh-mt-form,
-.nfh-mt-help,
-.nfh-mt-all {
-    padding: 6px 8px;
-    border-top: 1px solid var(--nfh-border);
+.nfh-mt-help {
+    padding: 8px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-mt-confirm,
@@ -2226,7 +2269,7 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 }
 
 .nfh-mt-form input[type="text"] {
@@ -2238,14 +2281,31 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     flex-basis: 100%;
 }
 
-.nfh-mt-message--ok {
-    color: var(--nfh-cw-accent);
+/* What just happened: a message box in its tone */
+.nfh-mt-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-success-mark);
+    border-radius: 5px;
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
 }
 
-.nfh-mt-message--warn,
+.nfh-mt-message--warn {
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
+    font-weight: bold;
+}
+
 .nfh-mt-message--error {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    border-color: var(--nfh-danger-mark);
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
+    font-weight: bold;
 }
 
 .nfh-mt-help ul {
@@ -2254,36 +2314,68 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     list-style: disc;
 }
 
+.nfh-mt-help li {
+    display: list-item;
+}
+
 .nfh-mt-help code,
 .nfh-mt-help li code {
     font-family: Consolas, monospace;
-    font-weight: 700;
+    font-weight: bold;
+}
+
+.nfh-mt-all {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .nfh-mt-search {
     width: 100%;
-    margin-bottom: 6px;
+    height: 30px;
     box-sizing: border-box;
 }
 
+.nfh-mt-section {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-mt-section > .nfh-cw-muted {
+    padding: 7px 10px;
+}
+
 .nfh-mt-heading {
-    margin: 6px 0 2px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
 }
 
 .nfh-mt-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 3px 0;
-    border-bottom: 1px dotted var(--nfh-border);
+    gap: 6px 10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-mt-row:last-child {
+    border-bottom: 0;
 }
 
 .nfh-mt-name {
     flex: 1 1 140px;
     min-width: 0;
     overflow: hidden;
+    font-weight: bold;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -2293,7 +2385,6 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-mt-foot {
-    margin-top: 6px;
     text-align: right;
 }
 
@@ -2600,18 +2691,30 @@ body.dark-mode .nfh-kr-away--gone {
 }
 
 /* Stock signals on Torn's stock market */
+/* Stock tracker on Torn's stock market: a panel with Torn's title bar and a
+   block of signal lines; the tags use the shared tones */
 .nfh-st-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
     margin: 0 0 8px;
-    padding: 6px 8px;
+}
+
+.nfh-st-body {
+    padding: 8px;
 }
 
 .nfh-st-lines {
-    flex: 1 1 300px;
-    min-width: 0;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-st-lines > div {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-st-lines > div:last-child {
+    border-bottom: 0;
 }
 
 .nfh-st-tags {
@@ -2625,29 +2728,32 @@ body.dark-mode .nfh-kr-away--gone {
 .nfh-st-tag,
 .nfh-st-lot {
     display: inline-block;
-    padding: 0 5px;
-    border-radius: 3px;
-    font: 700 10px/16px Arial, Helvetica, sans-serif;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font: bold 11px/16px Arial, Helvetica, sans-serif;
     white-space: nowrap;
 }
 
 .nfh-st-tag--buy {
-    background-color: #2e7d32;
-    color: #fff;
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
 }
 
 .nfh-st-tag--sell,
 .nfh-st-lot--sell {
-    background-color: #c0392b;
-    color: #fff;
+    border-color: var(--nfh-danger-mark);
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
 }
 
 .nfh-st-tag--hold,
 .nfh-st-lot--hold,
 .nfh-st-lot--other {
-    border: 1px solid var(--nfh-border);
-    color: var(--nfh-text);
-    font-weight: 400;
+    font-weight: normal;
 }
 
 .nfh-st-lotline {
@@ -2655,26 +2761,26 @@ body.dark-mode .nfh-kr-away--gone {
     line-height: 16px;
 }
 
-.nfh-st-advice {
+/* What to do in an open holding: a block */
+.nfh-cw.nfh-st-advice {
     margin: 6px 8px;
-    padding: 6px 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    background: var(--nfh-row-bg);
+    box-shadow: none;
 }
 
 .nfh-st-buy strong {
-    color: var(--nfh-cw-accent);
+    color: var(--nfh-good);
 }
 
 .nfh-st-sell strong {
-    color: #c0392b;
-}
-
-body.dark-mode .nfh-st-sell strong {
-    color: #ff7b6b;
+    color: var(--nfh-low);
 }
 
 ul.nfh-st-row--sell,
 ul.nfh-st-row--sell + .nfh-st-lotline {
-    box-shadow: inset 3px 0 0 #c0392b;
+    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
 
 /* Torn's armoury sub-tab the OC items panel sent the member to */
@@ -2866,12 +2972,23 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    margin-top: 4px;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-mt-fines .nfh-mt-heading {
+    min-height: 0;
+    padding: 0 4px 0 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
 }
 
 .nfh-mt-chip--fine {
-    border-color: #e5484d;
+    border-color: var(--nfh-danger-mark);
 }
 
 .nfh-mt-chip--match {

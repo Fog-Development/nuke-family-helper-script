@@ -129,6 +129,7 @@ function renderBanner() {
     banner.__nfhHtml = html;
   }
   banner.classList.toggle("nfh-connect-banner--ok", Boolean(phase && phase.kind === "connected"));
+  banner.classList.toggle("nfh-connect-banner--danger", !busy && state === Connection.Rejected);
 }
 
 function renderNotes() {
