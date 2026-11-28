@@ -311,7 +311,7 @@ two would keep undoing each other.
 - [ ] No errors in the browser console on profiles, hospital, and faction
       pages (warnings from Torn's own code excluded).
 - [ ] Light and dark Torn themes both render the sections legibly.
-- [ ] (If available) TornPDA: script loads and the profile shitlist section
+- [ ] (If available) TornPDA: script loads and the profile panel
       renders.
 
 ## TornPDA storage

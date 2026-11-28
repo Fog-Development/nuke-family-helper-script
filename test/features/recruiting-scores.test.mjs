@@ -109,8 +109,9 @@ describe("recruiting scores on the Applications page", () => {
         const detail = page.locator(`.nfh-rs-detail[data-player="${first}"]`);
         await detail.waitFor();
         const text = await detail.innerText();
-        assert.match(text, /Recruiting Score: 72\/100/);
-        assert.match(text, /Kick Safety:\s*84/);
+        assert.match(text, /72\s*\/ 100/);
+        assert.match(text, /Kick safety\s*84/);
+        assert.equal(await detail.locator(".nfh-meter").count(), 4, "sub-scores as bars");
         assert.match(text, /▲ Xanax Taken/);
         assert.match(text, /scored 2026-11-25/);
         await screenshot(detail.locator(".."), `recruiting-applicant-${theme}`);
