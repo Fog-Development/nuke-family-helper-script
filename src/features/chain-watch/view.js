@@ -446,7 +446,7 @@ function slotsSection(summary, ui, busy) {
 }
 
 function section(title, body) {
-  return `<div class="nfh-cw-section"><div class="nfh-cw-heading">${title}</div>${body}</div>`;
+  return `<div class="nfh-cw-section"><div class="nfh-cw-heading">${title}</div><div class="nfh-cw-section-body">${body}</div></div>`;
 }
 
 // The expanded panel.
@@ -460,8 +460,10 @@ export function renderPanel({ board, prefs, ui, busy, now }) {
       : `${escapeHtml(board.default_slot_cap)} watchers per slot`) + (pays ? " · ★ pays more" : "");
 
   return (
+    '<div class="nfh-cw-cols">' +
     section("On watch", rosterSection(summary, board, now)) +
-    section(`Checked in (${summary.checkins.length})`, checkinSection(summary, board, ui, now)) +
+    section(`Checked in <span class="nfh-cw-muted">${summary.checkins.length}</span>`, checkinSection(summary, board, ui, now)) +
+    "</div>" +
     section(
       `Slots <span class="nfh-cw-muted">TCT · ${pay}</span>`,
       slotsSection(summary, ui, busy),

@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { launch, openTornPage, screenshot } from "../harness/torn.js";
 import { THEMES } from "../harness/theme.js";
+import { block, fact, message, openPanelSettings, PANEL } from "../harness/profile.js";
 
-const BOX = ".nfh-active-contract";
+// A revive contract in the profile's Nuke Family panel, and its setting.
+
+const BOX = block("contract");
 const SETTING = ".nfh-contract-setting";
-const NOTE = `${SETTING} + .nfh-setting-note`;
+const NOTE = `${SETTING} .nfh-setting-note`;
 
 let browser;
 before(async () => {
@@ -35,7 +38,7 @@ const coverage = {
   ],
 };
 
-function openProfile({ theme = "dark", reviving, localStorage = {} } = {}) {
+function openProfile({ theme = "dark", reviving, localStorage = {}, api = {} } = {}) {
   return openTornPage(browser, {
     page: "profiles",
     theme,
@@ -43,46 +46,66 @@ function openProfile({ theme = "dark", reviving, localStorage = {} } = {}) {
     api: {
       "GET /contracts/active-coverage": coverage,
       "GET /user/get-own-roles": { role: "member", in_reviving_faction: reviving },
+      ...api,
     },
   });
 }
 
-async function openSettings(page) {
-  await page.waitForSelector(".nfh-settings-cog");
-  await page.click(".nfh-settings-cog");
-  await page.waitForSelector(`${SETTING} input`, { state: "visible" });
-}
-
-describe("active contract box setting", () => {
+describe("revive contract in the profile panel", () => {
   for (const theme of THEMES) {
-    it(`is locked on in a reviving faction (${theme})`, async () => {
+    it(`shows the contract as a message and a block, and is locked on in a reviving faction (${theme})`, async () => {
       const { page, errors, close } = await openProfile({ theme, reviving: true });
       try {
         await page.waitForSelector(BOX);
-        await openSettings(page);
+        assert.match(await page.locator(message("contract")).innerText(), /Revive contract[\s\S]*When online[\s\S]*Premium[\s\S]*Since 2026-10-04/);
+        assert.match(await page.locator(BOX).innerText(), /Note\s+Request only/);
+        await openPanelSettings(page);
         const box = page.locator(`${SETTING} input`);
         assert.equal(await box.isChecked(), true);
         assert.equal(await box.isDisabled(), true);
-        assert.match(await page.locator(SETTING).getAttribute("title"), /Your faction revives/);
+        assert.match(await page.locator(SETTING).getAttribute("title"), /your faction revives/i);
         assert.equal(await page.locator(NOTE).isVisible(), true);
         assert.deepEqual(errors, []);
-        await screenshot(page.locator(".nfh-settings-panel"), `contract-setting-locked-${theme}`);
+        await screenshot(page.locator(PANEL), `contract-panel-${theme}`);
       } finally {
         await close();
       }
     });
   }
 
-  it("is off outside a reviving faction, and turning it on shows the box", async () => {
+  it("keeps the contract's rules in the compact view", async () => {
+    const { page, close } = await openProfile({ reviving: true, localStorage: { nfhPanelView: "compact" } });
+    try {
+      await page.waitForSelector(`${PANEL}.nfh-panel--compact`);
+      await page.waitForSelector(message("contract"), { state: "visible" });
+      assert.equal(await page.locator(BOX).isVisible(), false);
+      await screenshot(page.locator(PANEL), "contract-compact-dark");
+    } finally {
+      await close();
+    }
+  });
+
+  it("says None when no contract covers the player", async () => {
+    const { page, close } = await openProfile({ reviving: true, api: { "GET /contracts/active-coverage": { coverage: [] } } });
+    try {
+      await page.waitForSelector(fact("contract"));
+      assert.match(await page.locator(fact("contract")).innerText(), /Revive contract\s+None/);
+      assert.equal(await page.locator(BOX).count(), 0);
+    } finally {
+      await close();
+    }
+  });
+
+  it("is off outside a reviving faction, and turning it on shows it", async () => {
     const { page, errors, close } = await openProfile({ reviving: false });
     try {
-      await openSettings(page);
+      await openPanelSettings(page);
       // The member's faction arrives in the background on the first load.
       await page.waitForFunction((sel) => !document.querySelector(sel).checked, `${SETTING} input`);
       assert.equal(await page.locator(BOX).count(), 0);
       const box = page.locator(`${SETTING} input`);
       assert.equal(await box.isDisabled(), false);
-      assert.equal(await page.locator(NOTE).isVisible(), false);
+      assert.equal(await page.locator(NOTE).count(), 0);
 
       await box.check();
       await page.waitForSelector(BOX);
@@ -91,27 +114,27 @@ describe("active contract box setting", () => {
       await box.uncheck();
       await page.waitForSelector(BOX, { state: "detached" });
       assert.deepEqual(errors, []);
-      await screenshot(page.locator(".nfh-settings-panel"), "contract-setting-off-dark");
     } finally {
       await close();
     }
   });
 
-  it("hides the box straight away when the faction is already known", async () => {
+  it("leaves the contract out straight away when the faction is already known", async () => {
     const { page, close } = await openProfile({
       reviving: false,
       localStorage: { nfhUserRole: { role: "member", reviving: false, timestamp: Date.now() } },
     });
     try {
-      await page.waitForSelector(".nfh-shitlist-profile");
+      await page.waitForSelector(PANEL);
       await page.waitForTimeout(300);
       assert.equal(await page.locator(BOX).count(), 0);
+      assert.equal(await page.locator(fact("contract")).count(), 0);
     } finally {
       await close();
     }
   });
 
-  it("shows the box while the faction is not known yet", async () => {
+  it("shows the contract while the faction is not known yet", async () => {
     const { page, close } = await openProfile({ reviving: undefined });
     try {
       await page.waitForSelector(BOX);

@@ -472,7 +472,7 @@ describe("retal notices", () => {
       try {
         // Announced even with the chain box closed.
         await page.waitForSelector(TOAST, { timeout: 3000 });
-        assert.match(await page.locator(TOAST).innerText(), /Retal: SiTluX\s+JFK\s*hit Collibri · [34]:\d\d left/);
+        assert.match(await page.locator(TOAST).innerText(), /^Retal\b[\s\S]*SiTluX\s+JFK\s*hit Collibri · [34]:\d\d left/);
         const { ratio } = await measureContrast(page, `${TOAST} .nfh-rt-toast-text`);
         assert.ok(ratio >= 4.5, `toast contrast ${ratio.toFixed(2)} in ${theme}`);
         assert.deepEqual(errors, []);
@@ -513,7 +513,7 @@ describe("retal notices", () => {
     const { page, close } = await openTornPage(browser, { page: "factions-faction", api: site.api });
     try {
       await page.waitForSelector(TOAST, { timeout: 3000 });
-      assert.match(await page.locator(TOAST).innerText(), /2 new retals: SiTluX, Second/);
+      assert.match(await page.locator(TOAST).innerText(), /^2 new retals[\s\S]*SiTluX, Second/);
       assert.equal(await page.locator(`${TOAST} [data-toast="attack"]`).count(), 0);
     } finally {
       await close();

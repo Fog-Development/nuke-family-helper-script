@@ -264,7 +264,7 @@ function render() {
 
   const staff = members && active ? { counts, prefs, factionLimits: limitsFor(config) } : null;
   const settings = settingsHtml({ open: settingsOpen, weights, staff, items: itemSettings(), hint: hintShown() });
-  const staffPart = staff ? staffHtml(staff, settings.button) : "";
+  const staffPart = staff ? staffHtml(staff) : "";
 
   const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
   let memberPart = "";
@@ -305,7 +305,8 @@ function render() {
     return;
   }
 
-  const bar = renderBar(root, memberPart + (staffPart || settings.button) + settings.panel);
+  // The Settings button goes in the title bar, beside Show me.
+  const bar = renderBar(root, memberPart + settings.button + staffPart + settings.panel);
   if (!bar.dataset.nfhBound) {
     bar.dataset.nfhBound = "1";
     bar.addEventListener("change", (event) => {

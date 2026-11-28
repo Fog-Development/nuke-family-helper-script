@@ -55,33 +55,50 @@ function cachedShitlist(apiEntries) {
   return { shitListEntries, timestamp: Date.now() };
 }
 
+// One row's player is shitlisted; another row's faction is a family faction
+// (as nuke.family lists them with the member's role). A friendly shitlist
+// entry for the shitlisted row's faction is retired and must not colour it.
 function hospitalScenario() {
   const { shit, friendly } = pickRows();
   const data = [
     entry(1, { playerId: Number(shit.playerId) }),
     entry(2, {
-      factionId: Number(friendly.factionId), isFactionBan: true,
+      factionId: Number(shit.factionId), isFactionBan: true,
       shitListCategoryId: 2,
       shitListCategory: { name: "Ally", is_friendly: true },
     }),
   ];
-  return { api: { "GET /shit-lists": { data } }, data };
+  const family = [{ id: Number(friendly.factionId), name: "Family Faction" }];
+  return {
+    api: {
+      "GET /shit-lists": { data },
+      "GET /user/get-own-roles": { role: "member", in_reviving_faction: false, family_factions: family },
+    },
+    data,
+    family,
+  };
 }
 
 describe("hospital row highlighting", () => {
   for (const theme of THEMES) {
-    it(`colours shitlisted and friendly rows with a warm cache (${theme})`, async () => {
-      const { api, data } = hospitalScenario();
+    it(`colours shitlisted rows and family members with a warm cache (${theme})`, async () => {
+      const { api, data, family } = hospitalScenario();
       const { page, errors, close } = await openTornPage(browser, {
         page: "hospitalview",
         theme,
         api,
-        localStorage: { shitListEntriesList: cachedShitlist(data) },
+        localStorage: {
+          shitListEntriesList: cachedShitlist(data),
+          nfhUserRole: { role: "member", reviving: false, family, timestamp: Date.now() },
+        },
       });
       try {
         await page.waitForSelector(".nfh-hospital-shitlist");
         assert.ok((await page.locator(".nfh-hospital-shitlist").count()) >= 1);
         assert.ok((await page.locator(".nfh-hospital-friendly").count()) >= 1);
+        // Each colour also says what it means.
+        assert.equal(await page.locator(".nfh-hospital-shitlist .nfh-hospital-tag").first().innerText(), "Shitlisted");
+        assert.equal(await page.locator(".nfh-hospital-friendly .nfh-hospital-tag").first().innerText(), "Family");
         assert.deepEqual(errors, []);
         await screenshot(page, `hospital-${theme}`);
       } finally {
@@ -89,6 +106,25 @@ describe("hospital row highlighting", () => {
       }
     });
   }
+
+  it("leaves family members untinted when the member turned that off", async () => {
+    const { api, data, family } = hospitalScenario();
+    const { page, close } = await openTornPage(browser, {
+      page: "hospitalview",
+      api,
+      localStorage: {
+        shitListEntriesList: cachedShitlist(data),
+        nfhUserRole: { role: "member", reviving: false, family, timestamp: Date.now() },
+        nfhFamilyHospital: "false",
+      },
+    });
+    try {
+      await page.waitForSelector(".nfh-hospital-shitlist");
+      assert.equal(await page.locator(".nfh-hospital-friendly").count(), 0);
+    } finally {
+      await close();
+    }
+  });
 
   // A contract covering the shitlisted row's player, with the member's faction
   // already known.

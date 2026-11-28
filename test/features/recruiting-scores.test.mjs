@@ -109,8 +109,9 @@ describe("recruiting scores on the Applications page", () => {
         const detail = page.locator(`.nfh-rs-detail[data-player="${first}"]`);
         await detail.waitFor();
         const text = await detail.innerText();
-        assert.match(text, /Recruiting Score: 72\/100/);
-        assert.match(text, /Kick Safety:\s*84/);
+        assert.match(text, /72\s*\/ 100/);
+        assert.match(text, /Kick safety\s*84/);
+        assert.equal(await detail.locator(".nfh-meter").count(), 4, "sub-scores as bars");
         assert.match(text, /▲ Xanax Taken/);
         assert.match(text, /scored 2026-11-25/);
         await screenshot(detail.locator(".."), `recruiting-applicant-${theme}`);
@@ -144,6 +145,88 @@ describe("recruiting scores on the Applications page", () => {
       await page.waitForSelector(`${slot(ids[0])} .nfh-rs-badge`);
       assert.equal(await page.locator(".nfh-rs-slot").count(), ids.length, "one slot per applicant, none for links in a message");
       assert.equal(apiCalls.filter((call) => call.path === "/candidate-score/applicants").length, 1, "nothing asked again");
+    } finally {
+      await close();
+    }
+  });
+
+  // Torn names run to 16 characters: the full badge then crossed into the Lvl
+  // column. It drops sub-scores first, then goes on its own line under the row.
+  it("keeps the badge out of the next column with long names", async () => {
+    const ids = applicantIds("controls-applications");
+    const names = ["Abcdefghijklmnop", "Smoker_Frosty", "WWWWWWWWWWWWWWWW"];
+    const api = {
+      ...PERMITTED,
+      "POST /candidate-score/applicants": (details) => ({
+        applicants: JSON.parse(details.data).player_ids.map((id) => ({ ...score(id, 72), state: "scored", application_id: 900 + id })),
+      }),
+    };
+    const { page, errors, close } = await openTornPage(browser, {
+      page: "controls-applications",
+      api,
+      before: (page) =>
+        page.evaluate((names) => {
+          const links = [...document.querySelectorAll('#faction-applications-root [class*="person___"] a[href*="XID="]')].filter((link) => link.textContent.trim());
+          links.forEach((link, i) => (link.textContent = names[i % names.length]));
+        }, names),
+    });
+    try {
+      for (const id of ids) await page.waitForSelector(`${slot(id)} .nfh-rs-badge`);
+      const placed = await page.evaluate((ids) =>
+        ids.map((id) => {
+          const element = document.querySelector(`.nfh-rs-slot[data-player="${id}"]`);
+          const inline = element.closest('[class*="person___"]');
+          const row = element.closest('[class*="rowWrapper___"]');
+          const cell = (inline || row.querySelector('[class*="person___"]')).getBoundingClientRect();
+          const box = element.getBoundingClientRect();
+          return {
+            mode: inline ? (element.classList.contains("nfh-rs-slot--compact") ? "compact" : "full") : "line",
+            fits: inline ? box.right <= cell.right + 1 : box.top >= element.previousElementSibling.getBoundingClientRect().bottom - 1 && box.right <= row.getBoundingClientRect().right + 1,
+          };
+        }),
+      ids);
+      assert.deepEqual(placed.slice(0, 3), [
+        { mode: "compact", fits: true },
+        { mode: "compact", fits: true },
+        { mode: "line", fits: true },
+      ]);
+      assert.ok(placed.every((p) => p.fits), JSON.stringify(placed));
+      assert.match(await page.locator(`${slot(ids[0])} .nfh-rs-badge`).innerText(), /^72\s*KS84$/);
+      assert.match(await page.locator(`${slot(ids[2])} .nfh-rs-badge`).innerText(), /^72\s*KS84\s*A71\s*R45\s*C20$/);
+      assert.deepEqual(errors, []);
+      await screenshot(page.locator("#faction-applications-root"), "recruiting-applications-long-names");
+    } finally {
+      await close();
+    }
+  });
+
+  // Torn's honor bars: a 200px image in place of the name.
+  it("puts the badge under the row when an honor bar fills the Person cell", async () => {
+    const ids = applicantIds("controls-applications");
+    const { page, errors, close } = await openTornPage(browser, {
+      page: "controls-applications",
+      api: applicantsApi(ids[0], ids[1]),
+      before: (page) =>
+        page.evaluate(() => {
+          const links = [...document.querySelectorAll('#faction-applications-root [class*="person___"] a[href*="XID="]')].filter((link) => link.textContent.trim());
+          for (const link of links) link.innerHTML = '<img src="/images/honors/bar.png" width="200" height="24" alt="">';
+        }),
+    });
+    try {
+      await page.waitForSelector(`${slot(ids[0])} .nfh-rs-badge`);
+      await page.waitForSelector(`${slot(ids[1])} [data-rs-action="score-application"]`);
+      for (const id of ids) {
+        const placed = await page.evaluate((selector) => {
+          const element = document.querySelector(selector);
+          const row = element.closest('[class*="rowWrapper___"]').getBoundingClientRect();
+          const tableRow = element.previousElementSibling;
+          const box = element.getBoundingClientRect();
+          return tableRow?.matches('[class*="tableRow___"]') && box.top >= tableRow.getBoundingClientRect().bottom - 1 && box.right <= row.right + 1;
+        }, slot(id));
+        assert.ok(placed, `slot on its own line under the row (${id})`);
+      }
+      assert.deepEqual(errors, []);
+      await screenshot(page.locator("#faction-applications-root"), "recruiting-applications-honor-bars");
     } finally {
       await close();
     }

@@ -9,6 +9,50 @@
     --nfh-border: #444;
     --nfh-list-key: #b0b0b0;
     --nfh-hidden-count: #999;
+
+    /* Shared UI tokens (STYLEGUIDE.md), dark theme */
+    --nfh-gutter: #1c1c1c;
+    --nfh-block-border: #0e0e0e;
+    --nfh-row-bg: #333;
+    --nfh-row-alt-bg: #2d2d2d;
+    --nfh-label-bg: #2a2a2a;
+    --nfh-sep: #222;
+    --nfh-sub-bg: linear-gradient(180deg, #454545 0%, #393939 100%);
+    --nfh-sub-fg: #e2e2e2;
+    --nfh-fg: #ddd;
+    --nfh-muted: #a8a8a8;
+    --nfh-link: #8cc4e8;
+    --nfh-input-bg: #262626;
+    --nfh-input-border: #4a4a4a;
+    --nfh-good: #93c947;
+    --nfh-mid: #e3a92c;
+    --nfh-low: #f07f6c;
+    --nfh-track: #1b1b1b;
+    --nfh-track-border: #0d0d0d;
+    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 4px, rgba(255, 255, 255, 0) 4px 8px);
+    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #a9d95e 0%, #679b1d 100%);
+    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f3c552 0%, #c48510 100%);
+    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #f08a76 0%, #b83a2c 100%);
+    --nfh-msg-border: #151515;
+    --nfh-danger-bg: #3b2523;
+    --nfh-danger-mark: #b83a2c;
+    --nfh-danger-fg: #f4c1b8;
+    --nfh-info-bg: #1c3332;
+    --nfh-info-mark: #1d8a85;
+    --nfh-info-fg: #aee5e1;
+    --nfh-success-bg: #263519;
+    --nfh-success-mark: #5c8c14;
+    --nfh-success-fg: #d3eaa9;
+    --nfh-warning-bg: #3a2f14;
+    --nfh-warning-mark: #b07d0a;
+    --nfh-warning-fg: #f3d58a;
+    --nfh-btn-bg-grad: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    --nfh-btn-fg: #eee;
+    --nfh-btn-border: #111;
+    --nfh-btn-shadow: 0 0 5px #000;
+    --nfh-tried-bg: #2e2338;
+    --nfh-tried-mark: #8a5cc2;
+    --nfh-tried-fg: #dcc8f4;
 }
 
 /* Light theme overrides */
@@ -22,289 +66,796 @@ body:not(.dark-mode) {
     --nfh-border: #cccccc;
     --nfh-list-key: #666666;
     --nfh-hidden-count: #666666;
+
+    /* Shared UI tokens (STYLEGUIDE.md), light theme */
+    --nfh-gutter: #dedede;
+    --nfh-block-border: #c2c2c2;
+    --nfh-row-bg: #fff;
+    --nfh-row-alt-bg: #f6f6f6;
+    --nfh-label-bg: #f2f2f2;
+    --nfh-sep: #dcdcdc;
+    --nfh-sub-bg: linear-gradient(180deg, #fdfdfd 0%, #e3e3e3 100%);
+    --nfh-sub-fg: #333;
+    --nfh-fg: #333;
+    --nfh-muted: #666;
+    --nfh-link: #006699;
+    --nfh-input-bg: #fff;
+    --nfh-input-border: #c4c4c4;
+    --nfh-good: #3b7600;
+    --nfh-mid: #946300;
+    --nfh-low: #b8321f;
+    --nfh-track: #e4e4e4;
+    --nfh-track-border: #b9b9b9;
+    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 4px, rgba(255, 255, 255, 0) 4px 8px);
+    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #9ccd4f 0%, #5c8c14 100%);
+    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f0bd45 0%, #b97a0a 100%);
+    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #ee8270 0%, #b3301f 100%);
+    --nfh-msg-border: #d2d2d2;
+    --nfh-danger-bg: #fcebe8;
+    --nfh-danger-mark: #b83a2c;
+    --nfh-danger-fg: #76200f;
+    --nfh-info-bg: #e2f3f2;
+    --nfh-info-mark: #1d8a85;
+    --nfh-info-fg: #0d5350;
+    --nfh-success-bg: #eef6de;
+    --nfh-success-mark: #5c8c14;
+    --nfh-success-fg: #35520a;
+    --nfh-warning-bg: #fdf3d7;
+    --nfh-warning-mark: #b07d0a;
+    --nfh-warning-fg: #5c4300;
+    --nfh-btn-bg-grad: linear-gradient(180deg, #dedede 0%, #f7f7f7 25%, #cfcfcf 60%, #e7e7e7 78%, #d9d9d9 100%);
+    --nfh-btn-fg: #555;
+    --nfh-btn-border: #aaa;
+    --nfh-btn-shadow: 0 1px 0 #fff;
+    --nfh-tried-bg: #f0e6fa;
+    --nfh-tried-mark: #7b4bb5;
+    --nfh-tried-fg: #4a2a73;
 }
 
-.nfh-section {
+/* ---- Shared UI components (STYLEGUIDE.md) ---- */
+
+.nfh-panel {
+    container-type: inline-size;
     margin-top: 10px;
-    background-color: var(--nfh-bg);
     border-radius: 5px;
     overflow: hidden;
-    font-family: 'Roboto', sans-serif;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
 }
 
-.nfh-section-title {
-    padding: 8px 12px;
-    font-weight: 600;
-    font-size: 14px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
+.nfh-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 0 !important;
 }
 
-.nfh-section-container {
-    padding: 10px 12px !important;
-    background-color: var(--nfh-container-bg);
+.nfh-panel__tools {
+    display: flex;
+    align-items: center;
+    font-weight: normal;
 }
 
-.nfh-section-list {
-    list-style-type: none;
-    padding-left: 0;
+.nfh-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--nfh-gutter);
+}
+
+.nfh-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: #e0e0e0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nfh-icon-btn:hover,
+.nfh-icon-btn:focus-visible {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Two balanced columns, dealt out by balanceFlow() in core/flow.js */
+.nfh-flow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+}
+
+.nfh-flow--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.nfh-flow__col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.nfh-flow__col:empty {
+    display: none;
+}
+
+@container (max-width: 600px) {
+    .nfh-flow {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.nfh-block {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-block__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
+    text-align: left;
+}
+
+.nfh-block__head--toggle {
+    min-height: 34px;
+    cursor: pointer;
+}
+
+.nfh-block__head--toggle::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 2px 3px 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.nfh-block__head--toggle[aria-expanded="false"]::after {
+    margin-bottom: 0;
+    transform: rotate(-45deg);
+}
+
+.nfh-block__head--toggle[aria-expanded="false"] {
+    border-bottom: 0;
+}
+
+.nfh-block__meta {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--nfh-muted);
+}
+
+.nfh-block__body {
+    padding: 8px 10px;
+}
+
+.nfh-block__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+}
+
+.nfh-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-row--wide-label {
+    grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.nfh-row__label {
+    padding: 6px 10px;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-row__value {
+    padding: 6px 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.nfh-table {
+    display: grid;
+}
+
+.nfh-table > * {
+    display: contents;
+}
+
+.nfh-table > * > * {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--nfh-sep);
+    min-width: 0;
+}
+
+.nfh-table__head > * {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nfh-facts {
+    display: flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-fact {
+    display: flex;
+    flex: 1 1 120px;
+    flex-direction: column;
+    padding: 7px 10px;
+    border-right: 1px solid var(--nfh-sep);
+}
+
+.nfh-fact:last-child {
+    border-right: 0;
+}
+
+.nfh-fact__label {
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--nfh-muted);
+}
+
+.nfh-fact--action {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+}
+
+.nfh-msg {
+    display: flex;
+    border: 1px solid var(--nfh-msg-border);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.nfh-msg__mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    color: #fff;
+}
+
+.nfh-msg__text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    padding: 7px 10px;
+}
+
+.nfh-msg--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); }
+.nfh-msg--danger .nfh-msg__mark { background: var(--nfh-danger-mark); }
+.nfh-msg--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); }
+.nfh-msg--info .nfh-msg__mark { background: var(--nfh-info-mark); }
+.nfh-msg--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); }
+.nfh-msg--success .nfh-msg__mark { background: var(--nfh-success-mark); }
+.nfh-msg--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); }
+.nfh-msg--warning .nfh-msg__mark { background: var(--nfh-warning-mark); }
+
+.nfh-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 11px;
+    line-height: 14px;
+    white-space: nowrap;
+}
+
+.nfh-tag--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); border-color: var(--nfh-danger-mark); }
+.nfh-tag--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); border-color: var(--nfh-info-mark); }
+.nfh-tag--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); border-color: var(--nfh-success-mark); }
+.nfh-tag--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); border-color: var(--nfh-warning-mark); }
+
+.nfh-good { color: var(--nfh-good); }
+.nfh-mid { color: var(--nfh-mid); }
+.nfh-low { color: var(--nfh-low); }
+.nfh-muted { color: var(--nfh-muted); }
+
+.nfh-meters {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 10px;
+    border: 1px solid var(--nfh-sep);
+    border-radius: 5px;
+    background: var(--nfh-label-bg);
+}
+
+.nfh-meter {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) 26px;
+    align-items: center;
+    gap: 8px;
+}
+
+.nfh-meter__label {
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-meter__track {
+    display: block;
+    height: 10px;
+    border: 1px solid var(--nfh-track-border);
+    border-radius: 3px;
+    background: var(--nfh-track);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+
+.nfh-meter__fill {
+    display: block;
+    height: 100%;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.nfh-meter__fill--good { background: var(--nfh-fill-good); }
+.nfh-meter__fill--mid { background: var(--nfh-fill-mid); }
+.nfh-meter__fill--low { background: var(--nfh-fill-low); }
+
+.nfh-meter__value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nfh-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nfh-field__label {
+    color: var(--nfh-muted);
+}
+
+.nfh-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 30px;
+    padding: 5px 7px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
+    font: 12px Arial, Helvetica, sans-serif;
+}
+
+textarea.nfh-input {
+    resize: vertical;
+}
+
+.nfh-link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nfh-link);
+    font: inherit;
+    cursor: pointer;
+}
+
+.nfh-link-btn:hover,
+.nfh-link-btn:focus-visible {
+    text-decoration: underline;
+}
+
+/* Inside a message box, links and link buttons take the box's own colour */
+.nfh-msg .nfh-link-btn,
+.nfh-msg a:not(.nfh-cw-btn) {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.nfh-link {
+    color: var(--nfh-link);
+}
+
+.nfh-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.nfh-floating {
+    position: fixed;
+    z-index: 100000;
+    max-width: min(420px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+}
+
+/* ---- Profile panel (features/profile-panel, STYLEGUIDE.md) ---- */
+
+.nfh-pp {
+    clear: both;
+}
+
+.nfh-pp [hidden],
+.nfh-overlay [hidden] {
+    display: none !important;
+}
+
+.nfh-pp-messages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+}
+
+.nfh-pp-messages:empty {
+    display: none;
+}
+
+.nfh-panel--compact .nfh-pp-facts,
+.nfh-panel--compact .nfh-pp-flow,
+.nfh-panel--compact .nfh-pp-msg:not(.nfh-pp-msg--keep) {
+    display: none !important;
+}
+
+.nfh-pp-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nfh-pp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nfh-pp-tags .nfh-tag {
+    padding: 3px 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-pp-line {
+    padding: 6px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nfh-pp .nfh-block__head--toggle {
+    min-height: 34px;
+}
+
+/* The settings window, opened from the panel's cog */
+.nfh-pp-group {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 10px;
+    border-top: 6px solid var(--nfh-gutter);
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.nfh-pp-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-pp-setting .nfh-input {
+    width: auto;
+    max-width: 60%;
+}
+
+.nfh-pp-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    cursor: pointer;
+}
+
+.nfh-pp-check input {
+    flex: none;
+    width: 16px;
+    height: 16px;
     margin: 0;
 }
 
-.nfh-section-list li {
+.nfh-pp-check__label {
+    display: block;
+}
+
+.nfh-pp-hint {
+    display: block;
+    font-size: 11px;
+    color: var(--nfh-muted);
+}
+
+.nfh-pp-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nfh-pp-categories .nfh-pp-check {
+    border-bottom: 0;
+}
+
+.nfh-pp-note {
+    padding: 8px 10px;
+    border-top: 1px solid var(--nfh-sep);
+}
+
+/* Shitlist entries and the add form */
+.nfh-sl-entry + .nfh-sl-entry {
+    border-top: 4px solid var(--nfh-gutter);
+}
+
+.nfh-sl-entry .nfh-tag {
+    margin-left: 4px;
+}
+
+.nfh-shitlist-add-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nfh-shitlist-add-description {
+    margin: 0;
+}
+
+.nfh-shitlist-add-actions,
+.nfh-rn-actions,
+.nfh-dialog__actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Recruiting score (profile panel and the score badges' reasons) */
+.nfh-rs-total {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
     margin-bottom: 8px;
-    padding: 8px 10px 8px 20px;
-    background-color: var(--nfh-section-bg);
-    border-radius: 3px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--nfh-text);
-    position: relative;
 }
 
-.nfh-shitlist-entry-profile-container {
-  background-color: var(--nfh-container-bg) !important;
-  border-bottom: 0px !important;
+.nfh-rs-total__value {
+    font-size: 26px;
+    line-height: 28px;
 }
 
-.nfh-section-list li::before {
-    content: '▶';
-    position: absolute;
-    left: 8px;
-    top: 11px;
-    color: #4caf50;
-    font-size: 10px;
+.nfh-rs-drivers {
+    margin: -3px 0 0 86px;
+    font-size: 11px;
+    line-height: 15px;
+    overflow-wrap: anywhere;
 }
 
-.nfh-shitlist-profile-list li {
-  margin-bottom: 8px;
-    padding: 8px 10px 8px 20px;
-    background-color: var(--nfh-section-bg);
-    border-radius: 3px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--nfh-text);
-    position: relative;
+/* Recruiting attempts and staff notes */
+.nfh-rn-attempts {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;
 }
 
-.nfh-shitlist-profile-list li::before {
-    content: '▶';
-    position: absolute;
-    left: 8px;
-    top: 11px;
-    color: #4caf50;
-    font-size: 10px;
+.nfh-rn-attempt {
+    display: contents;
 }
 
-.nfh-list-key {
-    font-weight: 600;
-    color: var(--nfh-list-key);
-    display: inline-block;
-    width: 100px;
-    vertical-align: top;
+.nfh-rn-attempt > * {
+    min-width: 0;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--nfh-sep);
 }
 
-.nfh-list-value {
-    display: inline-block;
-    width: calc(100% - 105px);
-    vertical-align: top;
+.nfh-rn-attempt--head > * {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-muted);
+    font-weight: bold;
 }
 
-.nfh-shitlist-entry-container {
-    border-left: 3px solid #4caf50;
-    background-color: var(--nfh-container-bg);
+.nfh-rn-note {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
 }
 
-.nfh-extra-shitlist-entry-condition {
-    font-size: 12px;
-    color: #4caf50;
-    margin-left: 5px;
+.nfh-rn-note:nth-child(even) {
+    background: var(--nfh-row-alt-bg);
 }
 
-.nfh-btn {
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    border: none;
-    padding: 6px 10px;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    font-size: 13px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+.nfh-rn-note-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nfh-rn-meta {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--nfh-muted);
+}
+
+.nfh-rn-note .nfh-rn-actions,
+.nfh-rn-form .nfh-rn-actions {
     margin-top: 8px;
 }
 
-.nfh-btn:hover {
-    background-color: var(--nfh-btn-hover);
+.nfh-rn-confirm {
+    white-space: nowrap;
 }
 
-.nfh-shitlist-entry-profile-container-friendly {
-  border-right: 3px solid #4caf50;
+/* Dialogs (the shitlist warning) */
+.nfh-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.6);
 }
 
-.nfh-shitlist-entry-container-friendly {
-  background-color: #00ff1466 !important;
-  border-left: 0px !important;
+.nfh-dialog {
+    width: min(480px, 100%);
+    margin-top: 0;
+}
+
+.nfh-dialog__text p {
+    margin: 0 0 8px;
+}
+
+.nfh-dialog__list {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.nfh-dialog__list li {
+    display: list-item;
+    margin-bottom: 4px;
+    list-style: disc;
+}
+
+.nfh-dialog__actions {
+    justify-content: flex-end;
+}
+
+@container (max-width: 600px) {
+    .nfh-pp-categories {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nfh-pp-setting {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .nfh-pp-setting .nfh-input {
+        max-width: none;
+    }
+
+    .nfh-pp .nfh-block__head--toggle {
+        min-height: 38px;
+    }
+
+    .nfh-rn-attempts {
+        grid-template-columns: 84px minmax(0, 1fr) 34px auto;
+    }
+
+    .nfh-rn-attempt > :nth-child(3) {
+        display: none;
+    }
+
+    .nfh-rs-drivers {
+        margin-left: 0;
+    }
 }
 
 /* Hospital row highlight styles */
+/* Hospital rows: the message tones, a mark on the left, and a word tag
+   beside the name (hospital.js) */
 .nfh-hospital-contract {
-  background-color: #20b2aa7d !important;
+    background-color: var(--nfh-info-bg) !important;
+    box-shadow: inset 4px 0 0 var(--nfh-info-mark);
 }
 
 .nfh-hospital-friendly {
-  background-color: #009d0075 !important;
+    background-color: var(--nfh-success-bg) !important;
+    box-shadow: inset 4px 0 0 var(--nfh-success-mark);
 }
 
 .nfh-hospital-shitlist {
-  background-color: #f933337d !important;
+    background-color: var(--nfh-danger-bg) !important;
+    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
 
-/* Settings panel styles */
-.nfh-shitlist-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    position: relative;
+.nfh-hospital-tag {
+    margin-left: 6px;
+    vertical-align: middle;
 }
 
-.nfh-settings-cog {
-    cursor: pointer;
-    color: var(--nfh-text);
-    font-size: 16px;
-    margin-right: 10px;
-    transition: transform 0.3s ease;
-}
-
-.nfh-settings-cog:hover {
-    color: #4caf50;
-    transform: rotate(90deg);
-}
-
-.nfh-settings-panel {
-    background-color: var(--nfh-section-bg);
-    border-radius: 5px;
-    padding: 15px;
-    border: 1px solid var(--nfh-border);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-    position: fixed;
-    z-index: 9999;
-    width: 250px;
-    right: 20px;
-    bottom: 50px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
-    max-width: 95vw;
-    display: flex;
-    flex-direction: column;
-}
-
-.nfh-settings-title {
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 10px;
-    color: var(--nfh-text);
-    border-bottom: 1px solid var(--nfh-border);
-    padding-bottom: 5px;
-}
-
-.nfh-category-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 8px;
-    padding: 5px;
-    border-radius: 3px;
-    transition: background-color 0.2s;
-}
-
-.nfh-category-item:hover {
-    background-color: var(--nfh-btn-bg);
-}
-
-.nfh-category-item input[type="checkbox"] {
-    margin-right: 8px;
-}
-
-.nfh-category-item.faction-locked {
-    opacity: 0.8;
-    pointer-events: none;
-}
-
-.nfh-category-item.faction-locked input[type="checkbox"] {
-    cursor: not-allowed;
-}
-
-/* A setting the script decides, with the reason on hover and in a note below
-   (hover alone does nothing on a phone). Unlike faction-locked it keeps
-   pointer events, or the tooltip would never show. */
-.nfh-category-item.nfh-setting-locked {
-    opacity: 0.8;
-    cursor: not-allowed;
-}
-
-.nfh-setting-note {
-    font-size: 11px;
-    color: var(--nfh-hidden-count);
-    margin: -4px 0 6px 5px;
-    font-style: italic;
-}
-
-.nfh-hidden-count {
-    font-size: 11px;
-    color: var(--nfh-hidden-count);
-    margin-top: 5px;
-    font-style: italic;
-}
-
-.nfh-close-settings {
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    border: none;
-    padding: 5px 10px;
-    border-radius: 3px;
-    cursor: pointer;
-    font-size: 12px;
-    margin-top: 10px;
-    transition: background-color 0.2s;
-    width: 100%;
-}
-
-.nfh-close-settings:hover {
-    background-color: var(--nfh-btn-hover);
-}
-
-/* Chain watch bar (own faction page) */
+/* Chain watch (own faction page), and the bar look retals, the war board,
+   the OC Assistant and other bars share: a panel with Torn's title bar
+   (STYLEGUIDE.md). */
 .nfh-cw {
-    --nfh-cw-accent: #4caf50;
-    --nfh-cw-warn: #f5a623;
-    --nfh-cw-muted: #9a9a9a;
-    --nfh-cw-empty: #c0392b;
+    --nfh-cw-accent: var(--nfh-good);
+    --nfh-cw-warn: var(--nfh-mid);
+    --nfh-cw-muted: var(--nfh-muted);
+    --nfh-cw-empty: var(--nfh-low);
+    container-type: inline-size;
     clear: both;
     margin-top: 10px;
     border-radius: 5px;
-    border-left: 3px solid var(--nfh-border);
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 12px;
-    line-height: 1.4;
     overflow: hidden;
-}
-
-body:not(.dark-mode) .nfh-cw {
-    --nfh-cw-accent: #256b29;
-    --nfh-cw-warn: #b26a00;
-    --nfh-cw-muted: #5c5c5c;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-}
-
-.nfh-cw--in {
-    border-left-color: var(--nfh-cw-accent);
-}
-
-.nfh-cw--attn {
-    border-left-color: var(--nfh-cw-warn);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
 }
 
 .nfh-cw [hidden] {
@@ -312,7 +863,7 @@ body:not(.dark-mode) .nfh-cw {
 }
 
 .nfh-cw a {
-    color: inherit;
+    color: var(--nfh-link);
     text-decoration: none;
 }
 
@@ -320,24 +871,32 @@ body:not(.dark-mode) .nfh-cw {
     text-decoration: underline;
 }
 
+/* The title bar: Torn's dark gradient in both themes */
 .nfh-cw-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
     min-height: 30px;
-    padding: 0 8px;
+    padding: 0 6px 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #e6e6e6;
+}
+
+.nfh-cw-bar a {
+    color: #e6e6e6;
 }
 
 .nfh-cw-toggle {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     padding: 0;
-    border: none;
+    border: 0;
     background: none;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
+    color: #fff;
+    font: bold 12px Arial, Helvetica, sans-serif;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
     white-space: nowrap;
     cursor: pointer;
 }
@@ -348,28 +907,29 @@ body:not(.dark-mode) .nfh-cw {
 
 .nfh-cw-caret {
     display: inline-block;
-    width: 9px;
-    color: var(--nfh-cw-muted);
+    width: 10px;
+    color: #ccc;
 }
 
 .nfh-cw-title,
 .nfh-cw-muted {
-    color: var(--nfh-cw-muted);
+    color: var(--nfh-muted);
+}
+
+.nfh-cw-bar .nfh-cw-title,
+.nfh-cw-bar .nfh-cw-muted {
+    color: #c8c8c8;
 }
 
 .nfh-cw-title {
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-weight: normal;
     white-space: nowrap;
 }
 
 .nfh-cw-status {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: #e6e6e6;
 }
 
 .nfh-cw-status[data-action] {
@@ -377,96 +937,178 @@ body:not(.dark-mode) .nfh-cw {
 }
 
 .nfh-cw--attn .nfh-cw-status {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    color: #f3d58a;
+    font-weight: bold;
+}
+
+.nfh-cw--in .nfh-cw-status {
+    color: #c5e88f;
 }
 
 .nfh-cw-need,
 .nfh-cw-error {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-low);
 }
 
 .nfh-cw-ok {
-    color: var(--nfh-cw-accent);
+    color: var(--nfh-good);
+}
+
+.nfh-cw-bar .nfh-cw-need,
+.nfh-cw-bar .nfh-cw-error {
+    color: #ffb4a6;
+}
+
+.nfh-cw-bar .nfh-cw-ok {
+    color: #c5e88f;
 }
 
 .nfh-cw-actions,
 .nfh-cw-detail-actions {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 6px 10px;
 }
 
 .nfh-cw .is-busy {
-    opacity: 0.5;
+    opacity: 0.6;
     pointer-events: none;
 }
 
+/* Buttons: Torn's small buttons (the .nfh-btn look) */
 .nfh-cw-btn,
-.nfh-cw-chip {
-    padding: 3px 9px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    line-height: 1.3;
+.nfh-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--nfh-btn-border);
+    border-radius: 5px;
+    background: var(--nfh-btn-bg-grad);
+    color: var(--nfh-btn-fg);
+    text-shadow: var(--nfh-btn-shadow);
+    font: 13px "Fjalla One", Arial, sans-serif;
+    letter-spacing: 0.02em;
     white-space: nowrap;
+    text-decoration: none;
     cursor: pointer;
 }
 
 .nfh-cw-btn:hover,
-.nfh-cw-chip:hover {
-    background-color: var(--nfh-btn-hover);
+.nfh-cw-btn:focus-visible,
+.nfh-btn:hover,
+.nfh-btn:focus-visible {
+    filter: brightness(1.12);
+    text-decoration: none;
 }
 
-.nfh-cw-btn--primary {
-    border-color: var(--nfh-cw-accent);
-    background-color: var(--nfh-cw-accent);
-    color: #fff;
-    font-weight: 700;
+.nfh-cw-btn:disabled,
+.nfh-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    filter: none;
 }
 
-.nfh-cw a.nfh-cw-btn--primary {
-    color: #fff;
+.nfh-cw-bar .nfh-cw-btn,
+.nfh-panel__title .nfh-btn {
+    border-color: #111;
+    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    color: #eee;
+    text-shadow: 0 0 5px #000;
 }
 
-.nfh-cw-btn--primary:hover {
-    background-color: var(--nfh-cw-accent);
-    filter: brightness(1.1);
+/* The one button a row or bar leads with */
+.nfh-cw-btn--primary,
+.nfh-btn--primary {
+    box-shadow: inset 0 0 0 1px var(--nfh-success-mark);
 }
 
+.nfh-cw a.nfh-cw-btn {
+    color: var(--nfh-btn-fg);
+}
+
+.nfh-cw-bar a.nfh-cw-btn {
+    color: #eee;
+}
+
+/* Small clickable tag (the alert, Settings) */
 .nfh-cw-chip {
-    border-radius: 10px;
-    background: none;
-    color: var(--nfh-cw-muted);
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font: 11px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
-.nfh-cw-chip.is-armed {
-    border-color: var(--nfh-cw-accent);
-    color: var(--nfh-cw-accent);
+.nfh-cw-bar .nfh-cw-chip {
+    border-color: #666;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6e6e6;
+}
+
+.nfh-cw-chip.is-armed,
+.nfh-cw-bar .nfh-cw-chip.is-armed {
+    border-color: #5c8c14;
+    background: #263519;
+    color: #d3eaa9;
+}
+
+.nfh-cw-chip:hover {
+    filter: brightness(1.15);
 }
 
 .nfh-cw-picker,
 .nfh-cw-settings select,
+.nfh-cw-bar select,
 .nfh-cw-input {
-    padding: 2px 4px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-container-bg);
-    color: var(--nfh-text);
-    font: inherit;
+    box-sizing: border-box;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
+    font: 12px Arial, Helvetica, sans-serif;
 }
 
-.nfh-cw-picker {
+.nfh-cw-bar select,
+.nfh-cw-bar .nfh-cw-picker {
     max-width: 180px;
+    border-color: #111;
+    background: #2a2a2a;
+    color: #eee;
 }
 
+/* The body: blocks on the gutter */
 .nfh-cw-settings,
 .nfh-cw-panel {
-    padding: 8px 10px;
-    border-top: 1px solid var(--nfh-border);
-    background-color: var(--nfh-container-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--nfh-gutter);
+}
+
+.nfh-cw-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+}
+
+@container (max-width: 600px) {
+    .nfh-cw-cols {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .nfh-cw-settings-row,
@@ -474,14 +1116,18 @@ body:not(.dark-mode) .nfh-cw {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 14px;
+    gap: 8px 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-cw-settings label,
 .nfh-cw-footer label {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     white-space: nowrap;
 }
 
@@ -490,151 +1136,189 @@ body:not(.dark-mode) .nfh-cw {
 }
 
 .nfh-cw-settings input[type="color"] {
-    width: 26px;
-    height: 20px;
+    width: 30px;
+    height: 22px;
     padding: 0;
-    border: 1px solid var(--nfh-border);
+    border: 1px solid var(--nfh-input-border);
     background: none;
 }
 
 .nfh-cw-time {
-    width: 36px;
+    width: 52px;
     text-align: center;
 }
 
 .nfh-cw-input.is-invalid {
-    border-color: var(--nfh-cw-empty);
+    border-color: var(--nfh-low);
 }
 
 .nfh-cw-settings .nfh-cw-need,
 .nfh-cw-help {
-    margin-top: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
-.nfh-cw-section + .nfh-cw-section {
-    margin-top: 10px;
+.nfh-cw-help {
+    color: var(--nfh-muted);
+}
+
+.nfh-cw-section {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-cw-heading {
-    margin-bottom: 4px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
 }
 
 .nfh-cw-heading .nfh-cw-muted {
-    margin-left: 6px;
-    font-weight: 400;
+    font: 12px Arial, Helvetica, sans-serif;
+    color: var(--nfh-muted);
+}
+
+.nfh-cw-section-body {
+    padding: 8px 10px;
 }
 
 .nfh-cw-roster-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 64px 74px minmax(0, 1fr);
     align-items: baseline;
     gap: 8px;
-    padding: 2px 0;
+    margin: 0 -10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-cw-roster-row:first-child {
+    margin-top: -8px;
+}
+
+.nfh-cw-roster-row:last-child {
+    margin-bottom: -8px;
+    border-bottom: 0;
 }
 
 .nfh-cw-roster-when {
-    width: 52px;
-    color: var(--nfh-cw-muted);
+    color: var(--nfh-muted);
+    font-weight: bold;
 }
 
 .nfh-cw-roster-row.is-now .nfh-cw-roster-when {
-    color: var(--nfh-cw-accent);
-    font-weight: 700;
+    color: var(--nfh-good);
 }
 
 .nfh-cw-roster-time {
-    width: 62px;
+    font-weight: bold;
     font-variant-numeric: tabular-nums;
 }
 
 .nfh-cw-people {
     display: flex;
-    flex: 1;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
+    gap: 6px 14px;
 }
 
 .nfh-cw-person {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
 }
 
 .nfh-cw-person::before {
     content: "";
-    width: 6px;
-    height: 6px;
-    border: 1px solid var(--nfh-cw-muted);
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid var(--nfh-muted);
     border-radius: 50%;
 }
 
 .nfh-cw-person--plain::before {
-    content: none;
+    display: none;
 }
 
 .nfh-cw-person.is-present::before {
-    border-color: var(--nfh-cw-accent);
-    background-color: var(--nfh-cw-accent);
+    border-color: var(--nfh-good);
+    background: var(--nfh-good);
 }
 
 .nfh-cw-person.is-me > a,
 .nfh-cw-person.is-me > span:first-child {
-    font-weight: 700;
+    font-weight: bold;
 }
 
 .nfh-cw-person .nfh-cw-btn {
+    height: 20px;
     padding: 0 6px;
     font-size: 11px;
 }
 
 .nfh-cw-tag {
-    padding: 0 5px;
-    border-radius: 3px;
-    background-color: var(--nfh-btn-bg);
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
     font-size: 11px;
-}
-
-.nfh-cw-tag--scheduled {
-    color: var(--nfh-cw-accent);
-}
-
-.nfh-cw-tag--past_slot {
-    color: var(--nfh-cw-warn);
-}
-
-.nfh-cw-staff {
-    margin-top: 6px;
-}
-
-.nfh-cw-search {
-    width: 280px;
-    max-width: 100%;
-    margin-bottom: 4px;
-}
-
-.nfh-cw-mine {
-    margin-bottom: 6px;
-}
-
-.nfh-cw-day {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-bottom: 4px;
-}
-
-.nfh-cw-day-label {
-    width: 70px;
-    padding-top: 6px;
-    color: var(--nfh-cw-muted);
+    line-height: 14px;
     white-space: nowrap;
 }
 
-.nfh-cw-grid {
+.nfh-cw-tag--scheduled {
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
+}
+
+.nfh-cw-tag--past_slot {
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
+}
+
+.nfh-cw-staff {
     display: flex;
-    flex: 1;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.nfh-cw-search {
+    width: 100%;
+    height: 30px;
+}
+
+.nfh-cw-mine,
+.nfh-cw-day {
+    margin-bottom: 6px;
+}
+
+.nfh-cw-day-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-cw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
     gap: 4px;
 }
 
@@ -642,80 +1326,69 @@ body:not(.dark-mode) .nfh-cw {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 34px;
-    padding: 2px 0;
-    border: 1px solid var(--nfh-border);
+    padding: 3px 0;
+    border: 1px solid var(--nfh-block-border);
     border-radius: 4px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    line-height: 1.2;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-fg);
+    font: bold 12px Arial, Helvetica, sans-serif;
+    line-height: 14px;
     cursor: pointer;
 }
 
-.nfh-cw-slot-hour {
-    font-weight: 700;
-}
-
 .nfh-cw-slot-fill {
-    font-size: 10px;
-    color: var(--nfh-cw-muted);
+    font-size: 11px;
+    font-weight: normal;
+    color: var(--nfh-muted);
 }
 
 /* Fill level is carried by the count: open paid spots stand out, a full
-   hour fades back. */
+   hour is quieter. */
 .nfh-cw-slot--empty .nfh-cw-slot-fill,
 .nfh-cw-slot--short .nfh-cw-slot-fill {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-mid);
+    font-weight: bold;
 }
 
 .nfh-cw-slot--full {
-    opacity: 0.6;
+    opacity: 0.8;
 }
 
 .nfh-cw-slot.is-now {
-    border-color: var(--nfh-cw-muted);
+    box-shadow: inset 0 0 0 2px var(--nfh-info-mark);
 }
 
 .nfh-cw-slot.is-mine {
-    border-color: var(--nfh-cw-accent);
-    background-color: var(--nfh-cw-accent);
-    color: #fff;
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
     opacity: 1;
 }
 
 .nfh-cw-slot.is-mine .nfh-cw-slot-fill {
-    color: #fff;
+    color: var(--nfh-success-fg);
 }
 
 .nfh-cw-slot.is-selected {
-    box-shadow: 0 0 0 2px var(--nfh-text);
+    box-shadow: inset 0 0 0 2px var(--nfh-fg);
 }
 
 .nfh-cw-slot:hover {
-    border-color: var(--nfh-text);
+    filter: brightness(1.1);
 }
 
 .nfh-cw-detail {
-    margin-top: 6px;
-    padding: 6px 8px;
-    border-radius: 4px;
-    background-color: var(--nfh-section-bg);
-}
-
-.nfh-cw-detail > div + div {
-    margin-top: 4px;
-}
-
-.nfh-cw-footer {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid var(--nfh-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px -10px -8px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--nfh-sep);
+    background: var(--nfh-row-alt-bg);
 }
 
 .nfh-cw-link {
-    margin-left: auto;
-    color: var(--nfh-cw-muted) !important;
+    color: var(--nfh-link);
 }
 
 /* Chain timer alert: click-through flash over the whole page */
@@ -845,55 +1518,96 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 
 /* ---- OC Assistant (faction crimes page) ---- */
 
+/* The OC Assistant bar: a panel whose first row is Torn's title bar (the
+   label, Show me and Settings), with the suggestion, staff flags, the crime
+   request and the settings as blocks under it (STYLEGUIDE.md). The title
+   bar's gradient is the panel's own background for its first 30px. */
 .nfh-oc-bar {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 6px;
     margin-bottom: 10px;
-    padding: 8px 10px;
-    border-left: 3px solid #7b3fb5;
+    padding: 0 0 8px;
     border-radius: 5px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 13px;
-    line-height: 1.4;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background:
+        linear-gradient(180deg, #555 0%, #333 100%) top / 100% 30px no-repeat,
+        var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
 }
 
 .nfh-oc-bar-label {
-    flex: none;
-    padding: 1px 6px;
-    border-radius: 3px;
-    background-color: #6a1b9a;
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    order: 0;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding-left: 10px;
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.nfh-oc-bar > .nfh-oc-bar-button {
+    order: 1;
+    margin-top: 0;
+}
+
+.nfh-oc-bar > .nfh-oc-bar-button:last-of-type {
+    margin-right: 6px;
+}
+
+.nfh-oc-bar > :where(:not(.nfh-oc-bar-label):not(.nfh-oc-bar-button)) {
+    order: 2;
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    margin: 0 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-oc-bar-text {
-    flex: 1 1 260px;
+    font-size: 13px;
+    line-height: 18px;
 }
 
 .nfh-oc-bar-muted {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-bar-button {
     flex: none;
-    padding: 4px 10px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    font-weight: 600;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid #111;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    color: #eee;
+    text-shadow: 0 0 5px #000;
+    font: 13px "Fjalla One", Arial, sans-serif;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
     cursor: pointer;
 }
 
+/* A button inside a block (Ask staff for a crime) uses the theme's look */
+.nfh-oc-bar > :where(:not(.nfh-oc-bar-button)) .nfh-oc-bar-button {
+    border-color: var(--nfh-btn-border);
+    background: var(--nfh-btn-bg-grad);
+    color: var(--nfh-btn-fg);
+    text-shadow: var(--nfh-btn-shadow);
+}
+
 .nfh-oc-bar-button:hover {
-    background-color: var(--nfh-btn-hover);
+    filter: brightness(1.12);
 }
 
 /* "Min CPR 63" under a slot's header */
@@ -958,75 +1672,49 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     background-color: #1565c0;
 }
 
-/* Debug info dialog (faction controls page) */
-.nfh-debug-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100000;
-    display: flex;
+/* The script's panel on the faction controls page, and its debug report
+   dialog (an nfh-overlay with an nfh-dialog panel) */
+.nfh-script-panel {
+    margin: 10px 0;
+}
+
+.nfh-script-panel__version {
+    margin-left: 6px;
+    color: #c8c8c8;
+    font-weight: normal;
+    text-shadow: none;
+}
+
+.nfh-script-panel__update {
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background-color: rgba(0, 0, 0, 0.7);
+    gap: 6px 10px;
+}
+
+.nfh-script-panel__links {
+    gap: 14px;
 }
 
 .nfh-debug-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 640px;
-    max-width: 100%;
-    max-height: 100%;
-    padding: 14px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 6px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-}
-
-.nfh-debug-title {
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.nfh-debug-note {
-    margin: 0;
-    color: var(--nfh-list-key);
+    width: min(640px, 100%);
 }
 
 .nfh-debug-text {
-    box-sizing: border-box;
-    width: 100%;
-    height: 320px;
-    max-height: 60vh;
-    padding: 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-bg);
-    color: var(--nfh-text);
-    font-family: monospace;
-    font-size: 12px;
-    resize: vertical;
-}
-
-.nfh-debug-sent {
-    font-weight: 700;
+    height: 280px;
+    font: 11px/15px Consolas, Menlo, monospace;
+    white-space: pre;
 }
 
 .nfh-debug-reference {
+    display: inline-block;
     width: 90px;
-    padding: 3px 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-bg) !important;
-    color: var(--nfh-text) !important;
-    -webkit-text-fill-color: var(--nfh-text);
-    opacity: 1;
-    font-family: monospace;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-align: center;
+    min-height: 24px;
+    padding: 2px 6px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--nfh-fg) !important;
+    -webkit-text-fill-color: var(--nfh-fg);
 }
 
 .nfh-debug-actions {
@@ -1034,12 +1722,12 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: 10px 14px;
 }
 
 .nfh-debug-status {
-    margin-right: auto;
-    color: var(--nfh-list-key);
+    flex: 1 1 auto;
+    color: var(--nfh-fg);
 }
 
 /* What is wrong with a suggested slot, under its tag's text */
@@ -1077,34 +1765,24 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 }
 
 .nfh-oc-bar-warning {
-    color: #c62828;
-}
-
-body.dark-mode .nfh-oc-bar-warning {
-    color: #ff8a80;
+    color: var(--nfh-low);
 }
 
 .nfh-oc-staff {
-    flex: 1 1 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    padding-top: 6px;
-    border-top: 1px solid var(--nfh-border);
 }
 
-.nfh-oc-bar-label + .nfh-oc-staff {
-    flex: 1 1 260px;
-    padding-top: 0;
-    border-top: none;
-}
-
-.nfh-oc-staff-panel {
-    flex: 1 1 100%;
+/* The settings: one block per group, each with its own heading */
+.nfh-oc-bar > .nfh-oc-staff-panel {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
 }
 
 .nfh-oc-settings-group {
@@ -1112,26 +1790,40 @@ body.dark-mode .nfh-oc-bar-warning {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-}
-
-.nfh-oc-settings-group + .nfh-oc-settings-group {
-    padding-top: 8px;
-    border-top: 1px solid var(--nfh-border);
+    padding: 0 10px 8px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-oc-settings-heading {
     flex: 1 1 100%;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    margin: 0 -10px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
+}
+
+.nfh-oc-settings-group > :first-child:not(.nfh-oc-settings-heading) {
+    margin-top: 8px;
 }
 
 .nfh-oc-link-button {
     padding: 0;
     border: none;
     background: none;
-    color: inherit;
+    color: var(--nfh-link);
     font: inherit;
-    text-decoration: underline;
     cursor: pointer;
+}
+
+.nfh-oc-link-button:hover {
+    text-decoration: underline;
 }
 
 .nfh-oc-staff-option {
@@ -1145,17 +1837,18 @@ body.dark-mode .nfh-oc-bar-warning {
 }
 
 .nfh-oc-staff-number {
-    width: 52px;
-    padding: 2px 4px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-bg);
-    color: var(--nfh-text);
+    width: 56px;
+    height: 26px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
     font: inherit;
 }
 
 .nfh-oc-spawn {
-    flex: 1 1 100%;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1167,38 +1860,67 @@ body.dark-mode .nfh-oc-bar-warning {
     cursor: default;
 }
 
-/* Connection banner and notes (features/connect.js) */
-.nfh-connect-banner {
-    position: relative;
-    z-index: 99999;
+/* Connection banner and notes (features/connect.js): message boxes
+   (STYLEGUIDE.md), the coloured mark drawn by ::before. The banner spans the
+   top of the page: warning, danger once nuke.family refused the key, success
+   while reloading after connecting. */
+.nfh-connect-banner,
+.nfh-connect-note {
+    --nfh-connect-bg: var(--nfh-warning-bg);
+    --nfh-connect-mark: var(--nfh-warning-mark);
+    --nfh-connect-fg: var(--nfh-warning-fg);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 6px 12px;
+    background: var(--nfh-connect-bg);
+    color: var(--nfh-connect-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-connect-banner::before,
+.nfh-connect-note::before {
+    content: "!";
+    align-self: stretch;
+    display: flex;
+    flex: none;
+    align-items: center;
     justify-content: center;
-    gap: 6px 10px;
-    padding: 8px 34px 8px 12px;
-    border-bottom: 2px solid #b26a00;
-    background-color: #3a2a08;
-    color: #ffe2a8;
+    width: 34px;
+    background: var(--nfh-connect-mark);
+    color: #fff;
+    font-weight: bold;
+}
+
+.nfh-connect-banner {
+    position: relative;
+    z-index: 99999;
+    min-height: 40px;
+    padding: 0 40px 0 0;
+    border-bottom: 1px solid var(--nfh-connect-mark);
     font-size: 13px;
-    line-height: 1.4;
-    text-align: center;
 }
 
-body:not(.dark-mode) .nfh-connect-banner {
-    background-color: #fff3d6;
-    color: #5a3b00;
+.nfh-connect-banner--danger {
+    --nfh-connect-bg: var(--nfh-danger-bg);
+    --nfh-connect-mark: var(--nfh-danger-mark);
+    --nfh-connect-fg: var(--nfh-danger-fg);
 }
 
-.nfh-connect-banner--ok,
-body:not(.dark-mode) .nfh-connect-banner--ok {
-    border-bottom-color: #2e7d32;
-    background-color: #173a1a;
-    color: #d5f5d7;
+.nfh-connect-banner--ok {
+    --nfh-connect-bg: var(--nfh-success-bg);
+    --nfh-connect-mark: var(--nfh-success-mark);
+    --nfh-connect-fg: var(--nfh-success-fg);
+}
+
+.nfh-connect-banner--ok::before {
+    content: "✓";
 }
 
 .nfh-connect-text {
     flex: 0 1 auto;
+    padding: 8px 0;
 }
 
 .nfh-connect-error {
@@ -1220,14 +1942,16 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     color: inherit;
     font: inherit;
     text-decoration: underline;
+    white-space: nowrap;
     cursor: pointer;
 }
 
 .nfh-connect-dismiss {
     position: absolute;
-    top: 4px;
+    top: 50%;
     right: 8px;
-    padding: 0 4px;
+    transform: translateY(-50%);
+    padding: 4px;
     border: 0;
     background: none;
     color: inherit;
@@ -1238,19 +1962,19 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 
 .nfh-connect-note {
     margin: 6px 0;
-    padding: 6px 10px;
-    border-left: 3px solid #b26a00;
-    border-radius: 3px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 12px;
-    line-height: 1.4;
+    padding-right: 10px;
+    border: 1px solid var(--nfh-connect-mark);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.nfh-connect-note > span {
+    padding: 7px 0;
 }
 
 /* Retal list under Torn's recent attacks (shares the chain watch bar's look) */
 .nfh-rt {
     margin-top: 6px;
-    border-left-color: var(--nfh-cw-warn);
     /* Torn's chain box uses a narrow display font, which has no real bold
        (Firefox fakes one); use the page font the chain watch bar uses. */
     font-family: Arial, Helvetica, sans-serif;
@@ -1260,21 +1984,43 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     display: none;
 }
 
+/* The head is the panel's title bar */
 .nfh-rt-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 10px;
+    min-height: 30px;
+    padding: 0 6px 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #fff;
+}
+
+.nfh-rt-head .nfh-rt-muted {
+    color: #c8c8c8;
+}
+
+.nfh-rt-head .nfh-cw-chip {
+    border-color: #666;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e6e6e6;
+}
+
+.nfh-rt-head .nfh-cw-chip.is-armed {
+    border-color: #5c8c14;
+    background: #263519;
+    color: #d3eaa9;
+}
+
+.nfh-rt [data-region="list"]:not(:empty) {
+    padding: 8px;
 }
 
 .nfh-rt [data-region][hidden] {
     display: none;
 }
 
-.nfh-rt-settings {
-    border-top: 1px solid var(--nfh-border);
-}
+
 
 .nfh-rt-settings input[type="range"] {
     width: 90px;
@@ -1305,12 +2051,21 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     left: 16px;
     bottom: 16px;
     z-index: 999999;
+    width: min(360px, calc(100vw - 32px));
+    margin: 0;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.nfh-rt-toast-body {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: min(420px, calc(100vw - 32px));
-    padding: 8px 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-rt-toast-body .nfh-rt-actions {
+    justify-content: flex-end;
 }
 
 /* Where the member put the notice (retal settings). Bottom left is the default. */
@@ -1342,12 +2097,7 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-rt-toast-text {
-    flex: 1 1 auto;
     min-width: 0;
-}
-
-.nfh-rt-toast .nfh-rt-muted {
-    margin-left: 4px;
 }
 
 .nfh-rt-title {
@@ -1368,15 +2118,24 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     margin: 0;
     padding: 0;
     list-style: none;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-rt-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 10px;
-    padding: 4px 10px;
-    border-top: 1px solid var(--nfh-border);
+    gap: 4px 12px;
+    min-height: 26px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-rt-row:last-child {
+    border-bottom: 0;
 }
 
 .nfh-rt-main {
@@ -1409,29 +2168,31 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 
 .nfh-rt .nfh-rt-attack,
 .nfh-rt .nfh-rt-attack:hover {
-    color: #fff;
+    color: var(--nfh-btn-fg);
     text-decoration: none;
 }
 
 .nfh-rt-row.is-done {
-    opacity: 0.7;
+    background: var(--nfh-row-alt-bg);
+    color: var(--nfh-muted);
 }
 
 .nfh-rt-row.is-taken .nfh-rt-attack {
-    border-color: var(--nfh-border);
-    background-color: var(--nfh-btn-bg);
-    color: var(--nfh-text);
-    font-weight: 400;
+    box-shadow: none;
 }
 
 .nfh-rt-warn,
 .nfh-rt-error {
     flex-basis: 100%;
-    color: var(--nfh-cw-warn);
+    padding: 6px 10px;
+    border: 1px solid var(--nfh-warning-mark);
+    border-radius: 5px;
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
 }
 
 .nfh-rt-error {
-    padding: 3px 10px 5px;
+    margin-top: 8px;
 }
 
 .nfh-rt-warn .nfh-cw-btn {
@@ -1444,17 +2205,28 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 /* Mail templates bar (compose page and faction newsletter) */
+/* The mail template bar: Torn's title bar with the pinned templates and the
+   buttons, then each open part as a block (STYLEGUIDE.md) */
 .nfh-mt {
     margin: 0 0 10px;
 }
 
+.nfh-mt > :not(.nfh-cw-bar) {
+    margin: 8px 8px 0;
+}
+
+.nfh-mt > :not(.nfh-cw-bar):last-child {
+    margin-bottom: 8px;
+}
+
 .nfh-mt-bar {
-    flex-wrap: wrap;
-    padding: 4px 8px;
+    padding: 3px 6px 3px 10px;
 }
 
 .nfh-mt-title {
-    font-weight: 700;
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
 }
 
 .nfh-mt-pins {
@@ -1469,27 +2241,27 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--nfh-text);
 }
 
 .nfh-mt-badge {
     display: inline-block;
     margin-right: 4px;
     padding: 0 4px;
+    border: 1px solid var(--nfh-info-mark);
     border-radius: 3px;
-    background-color: var(--nfh-cw-accent);
-    color: #fff;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
     font-size: 10px;
-    font-weight: 700;
+    font-weight: bold;
 }
 
-.nfh-mt-message,
 .nfh-mt-confirm,
 .nfh-mt-form,
-.nfh-mt-help,
-.nfh-mt-all {
-    padding: 6px 8px;
-    border-top: 1px solid var(--nfh-border);
+.nfh-mt-help {
+    padding: 8px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-mt-confirm,
@@ -1497,7 +2269,7 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 }
 
 .nfh-mt-form input[type="text"] {
@@ -1509,14 +2281,31 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     flex-basis: 100%;
 }
 
-.nfh-mt-message--ok {
-    color: var(--nfh-cw-accent);
+/* What just happened: a message box in its tone */
+.nfh-mt-message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-success-mark);
+    border-radius: 5px;
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
 }
 
-.nfh-mt-message--warn,
+.nfh-mt-message--warn {
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
+    font-weight: bold;
+}
+
 .nfh-mt-message--error {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    border-color: var(--nfh-danger-mark);
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
+    font-weight: bold;
 }
 
 .nfh-mt-help ul {
@@ -1525,36 +2314,68 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
     list-style: disc;
 }
 
+.nfh-mt-help li {
+    display: list-item;
+}
+
 .nfh-mt-help code,
 .nfh-mt-help li code {
     font-family: Consolas, monospace;
-    font-weight: 700;
+    font-weight: bold;
+}
+
+.nfh-mt-all {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .nfh-mt-search {
     width: 100%;
-    margin-bottom: 6px;
+    height: 30px;
     box-sizing: border-box;
 }
 
+.nfh-mt-section {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-mt-section > .nfh-cw-muted {
+    padding: 7px 10px;
+}
+
 .nfh-mt-heading {
-    margin: 6px 0 2px;
-    font-weight: 700;
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
 }
 
 .nfh-mt-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 3px 0;
-    border-bottom: 1px dotted var(--nfh-border);
+    gap: 6px 10px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-mt-row:last-child {
+    border-bottom: 0;
 }
 
 .nfh-mt-name {
     flex: 1 1 140px;
     min-width: 0;
     overflow: hidden;
+    font-weight: bold;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1564,7 +2385,6 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-mt-foot {
-    margin-top: 6px;
     text-align: right;
 }
 
@@ -1574,35 +2394,30 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-oci-body {
-    padding: 4px 8px 8px;
-    border-top: 1px solid var(--nfh-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
 }
 
-.nfh-oci-mine {
-    margin: 4px 0;
-    color: var(--nfh-cw-warn);
-}
-
-.nfh-oci-mine .nfh-cw-muted {
-    color: var(--nfh-cw-muted);
-}
-
-.nfh-oci-mine a {
+.nfh-oci-mine a,
+.nfh-oci-message a {
+    color: inherit;
     text-decoration: underline;
-}
-
-.nfh-oci-heading {
-    margin: 6px 0 2px;
-    font-weight: 700;
 }
 
 .nfh-oci-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
-    padding: 3px 0;
-    border-bottom: 1px dotted var(--nfh-border);
+    gap: 4px 10px;
+    min-height: 24px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-oci-row:last-child {
+    border-bottom: 0;
 }
 
 .nfh-oci-who {
@@ -1619,49 +2434,43 @@ body:not(.dark-mode) .nfh-connect-banner--ok {
 }
 
 .nfh-oci-foot {
-    margin-top: 6px;
-}
-
-.nfh-oci-message {
-    margin: 4px 0;
-    font-weight: 700;
-}
-
-.nfh-oci-message--ok {
-    color: var(--nfh-cw-accent);
-}
-
-.nfh-oci-message--error {
-    color: var(--nfh-cw-warn);
+    padding: 6px 10px;
+    background: var(--nfh-row-alt-bg);
+    font-size: 11px;
 }
 
 /* Marks on Torn's armoury rows */
 li.nfh-oci-row--need {
-    box-shadow: inset 3px 0 0 #4caf50;
+    box-shadow: inset 4px 0 0 var(--nfh-warning-mark);
 }
 
 li.nfh-oci-row--retrieve {
-    box-shadow: inset 3px 0 0 #f5a623;
+    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
 
+/* Need / Retrieve tags on Torn's armoury rows (the shared tag's tones) */
 .nfh-oci-badge {
     display: inline-block;
     margin-right: 5px;
-    padding: 0 5px;
-    border-radius: 3px;
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
+    padding: 0 6px;
+    border: 1px solid;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
     line-height: 16px;
     vertical-align: middle;
 }
 
 .nfh-oci-badge--need {
-    background-color: #2e7d32;
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
 }
 
 .nfh-oci-badge--retrieve {
-    background-color: #a65d00;
+    border-color: var(--nfh-danger-mark);
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
 }
 
 .nfh-oci-fill {
@@ -1736,21 +2545,10 @@ body.dark-mode .nfh-kr-away--gone {
     color: #f0b44c;
 }
 
-.nfh-kr-why {
-    margin-top: 3px;
-}
-
-.nfh-kr-detail,
-.nfh-kr-kick {
+/* The detail under a member's row and the blacklist offer: Torn's title bar,
+   then a block of rows (STYLEGUIDE.md) */
+.nfh-kr-detail {
     margin: 4px 8px 8px;
-    padding: 6px 8px;
-}
-
-.nfh-kr-detail-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
 }
 
 .nfh-kr-detail-links {
@@ -1760,36 +2558,75 @@ body.dark-mode .nfh-kr-away--gone {
     margin-left: auto;
 }
 
+.nfh-kr-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-kr-block {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-kr-block > * {
+    margin: 0;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-kr-block > :last-child {
+    border-bottom: 0;
+}
+
 .nfh-kr-stats,
 .nfh-kr-missed {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
-    margin-top: 4px;
 }
 
 .nfh-kr-stat--below strong {
-    color: var(--nfh-cw-warn);
+    color: var(--nfh-mid);
 }
 
 .nfh-kr-change--down {
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    color: var(--nfh-mid);
+    font-weight: bold;
 }
 
 .nfh-kr-change--up {
-    color: var(--nfh-cw-accent);
-    font-weight: 700;
+    color: var(--nfh-good);
+    font-weight: bold;
 }
 
+/* Under Torn's kick confirmation: a message box */
 .nfh-kr-kick {
+    margin: 4px 8px 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-kr-kick-end {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 12px;
+    padding: 6px 10px;
 }
 
-.nfh-kr-reason {
+.nfh-kr-kick-end a:not(.nfh-cw-btn) {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+/* The reason reads as one sentence, not the message box's separate parts */
+.nfh-kr-kick .nfh-kr-reason {
+    display: block;
     flex: 1 1 260px;
     min-width: 0;
 }
@@ -1801,57 +2638,83 @@ body.dark-mode .nfh-kr-away--gone {
 .nfh-kr-offer-body {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 8px;
+    gap: 8px;
+    padding: 8px 10px;
+}
+
+.nfh-kr-offer-body > * {
+    padding: 0;
+    border: 0;
+}
+
+.nfh-kr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nfh-kr-field > span {
+    color: var(--nfh-muted);
 }
 
 .nfh-kr-offer-body textarea {
     width: 100%;
+    height: auto;
     box-sizing: border-box;
+    padding: 5px 7px;
     resize: vertical;
 }
 
+/* "Remove them from their crime first", floating on the crimes page */
 .nfh-kr-return {
     position: fixed;
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 999998;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
     max-width: calc(100vw - 32px);
     margin: 0;
-    padding: 6px 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+    line-height: 16px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 .nfh-kr-slot {
-    outline: 3px solid #f5a623;
+    outline: 3px solid var(--nfh-warning-mark);
     outline-offset: 2px;
-    box-shadow: 0 0 12px rgba(245, 166, 35, 0.8);
+    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);
 }
 
 .nfh-kr-find-note {
     flex-basis: 100%;
-    color: var(--nfh-cw-warn);
-    font-weight: 700;
+    font-weight: bold;
 }
 
 /* Stock signals on Torn's stock market */
+/* Stock tracker on Torn's stock market: a panel with Torn's title bar and a
+   block of signal lines; the tags use the shared tones */
 .nfh-st-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
     margin: 0 0 8px;
-    padding: 6px 8px;
+}
+
+.nfh-st-body {
+    padding: 8px;
 }
 
 .nfh-st-lines {
-    flex: 1 1 300px;
-    min-width: 0;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-st-lines > div {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-st-lines > div:last-child {
+    border-bottom: 0;
 }
 
 .nfh-st-tags {
@@ -1865,29 +2728,32 @@ body.dark-mode .nfh-kr-away--gone {
 .nfh-st-tag,
 .nfh-st-lot {
     display: inline-block;
-    padding: 0 5px;
-    border-radius: 3px;
-    font: 700 10px/16px Arial, Helvetica, sans-serif;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font: bold 11px/16px Arial, Helvetica, sans-serif;
     white-space: nowrap;
 }
 
 .nfh-st-tag--buy {
-    background-color: #2e7d32;
-    color: #fff;
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
 }
 
 .nfh-st-tag--sell,
 .nfh-st-lot--sell {
-    background-color: #c0392b;
-    color: #fff;
+    border-color: var(--nfh-danger-mark);
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
 }
 
 .nfh-st-tag--hold,
 .nfh-st-lot--hold,
 .nfh-st-lot--other {
-    border: 1px solid var(--nfh-border);
-    color: var(--nfh-text);
-    font-weight: 400;
+    font-weight: normal;
 }
 
 .nfh-st-lotline {
@@ -1895,26 +2761,26 @@ body.dark-mode .nfh-kr-away--gone {
     line-height: 16px;
 }
 
-.nfh-st-advice {
+/* What to do in an open holding: a block */
+.nfh-cw.nfh-st-advice {
     margin: 6px 8px;
-    padding: 6px 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    background: var(--nfh-row-bg);
+    box-shadow: none;
 }
 
 .nfh-st-buy strong {
-    color: var(--nfh-cw-accent);
+    color: var(--nfh-good);
 }
 
 .nfh-st-sell strong {
-    color: #c0392b;
-}
-
-body.dark-mode .nfh-st-sell strong {
-    color: #ff7b6b;
+    color: var(--nfh-low);
 }
 
 ul.nfh-st-row--sell,
 ul.nfh-st-row--sell + .nfh-st-lotline {
-    box-shadow: inset 3px 0 0 #c0392b;
+    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
 
 /* Torn's armoury sub-tab the OC items panel sent the member to */
@@ -1932,37 +2798,24 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 
 /* OC fines (features/oc-fines): profile box, shared form, crimes-page modal,
    unpaid banner, and the mail bar's recent fines. */
-.nfh-ocf-open {
-    cursor: pointer;
-    width: 100%;
-    padding: 5px 8px;
-    border-radius: 5px;
-    border: 1px solid var(--nfh-border, #444);
-    background: var(--nfh-btn-bg, #333);
-    color: inherit;
-}
-
-.nfh-ocf-open:hover {
-    background: var(--nfh-btn-hover, #444);
-}
-
 .nfh-ocf-form {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-top: 6px;
+    gap: 8px;
+    padding: 8px 10px;
     font-size: 12px;
-    color: var(--nfh-text);
+    line-height: 16px;
+    color: var(--nfh-fg);
 }
 
 .nfh-ocf-field {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
 }
 
 .nfh-ocf-field > span {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-ocf-field select,
@@ -1971,20 +2824,34 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     box-sizing: border-box;
 }
 
+.nfh-ocf-field textarea {
+    height: auto;
+    min-height: 50px;
+    padding: 5px 7px;
+}
+
+/* What the fine comes to: an info message box */
 .nfh-ocf-quote {
-    padding: 4px 6px;
-    border-left: 3px solid #3b82f6;
-    background: var(--nfh-section-bg);
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
 }
 
 .nfh-ocf-error {
-    color: #e5484d;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-danger-mark);
+    border-radius: 5px;
+    background: var(--nfh-danger-bg);
+    color: var(--nfh-danger-fg);
 }
 
 .nfh-ocf-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
 }
 
 .nfh-ocf-record ul {
@@ -1993,28 +2860,38 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     list-style: disc;
 }
 
+/* "Fine" under a staff flag: a link-style button */
 .nfh-ocf-flag-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nfh-link);
+    font: inherit;
+    font-size: 11px;
     cursor: pointer;
-    border: 1px solid var(--nfh-border, #444);
-    background: var(--nfh-btn-bg, #333);
-    color: var(--nfh-text);
 }
 
+.nfh-ocf-flag-btn:hover {
+    text-decoration: underline;
+}
+
+/* The floating Give OC fine panel: Torn's title bar (dragged by it), then
+   the form in a block */
 .nfh-ocf-modal {
     position: fixed;
     right: 16px;
     top: 50%;
     transform: translateY(-50%);
     z-index: 100000;
-    width: min(360px, calc(100vw - 32px));
+    width: min(380px, calc(100vw - 32px));
     max-height: calc(100vh - 32px);
     overflow-y: auto;
-    padding: 8px 10px 10px;
-    border: 1px solid var(--nfh-border, #444);
-    border-radius: 6px;
-    background: var(--nfh-container-bg, #222);
-    color: var(--nfh-text);
+    border-radius: 5px;
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    font-size: 12px;
+    line-height: 16px;
 }
 
 .nfh-ocf-modal--placed {
@@ -2023,58 +2900,95 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 }
 
 .nfh-ocf-modal__head {
+    position: sticky;
+    top: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: -8px -10px 0;
-    padding: 8px 10px 4px;
+    min-height: 30px;
+    padding: 0 0 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #fff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
     cursor: move;
     touch-action: none;
     user-select: none;
 }
 
-.nfh-ocf-modal__head button,
-.nfh-ocf-banner button {
+.nfh-ocf-modal__head button {
+    width: 34px;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    color: #e0e0e0;
+    font-size: 14px;
     cursor: pointer;
+}
+
+.nfh-ocf-modal__body {
+    padding: 8px;
+}
+
+.nfh-ocf-modal__body > .nfh-ocf-form {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+}
+
+/* Unpaid OC fine banner: a warning message box (STYLEGUIDE.md) */
+.nfh-ocf-banner {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-ocf-banner__how {
+    white-space: pre-line;
+}
+
+.nfh-ocf-banner__end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+}
+
+.nfh-ocf-banner__end a {
+    color: inherit;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.nfh-ocf-banner__end button {
+    padding: 4px;
     border: 0;
     background: transparent;
     color: inherit;
     font-size: 14px;
-}
-
-.nfh-ocf-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 8px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    border: 1px solid #e5484d;
-    background: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font-size: 12px;
-}
-
-.nfh-ocf-banner__how {
-    color: var(--nfh-list-key);
-    white-space: pre-line;
-}
-
-.nfh-ocf-banner button {
-    margin-left: auto;
+    cursor: pointer;
 }
 
 .nfh-mt-fines {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    margin-top: 4px;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-mt-fines .nfh-mt-heading {
+    min-height: 0;
+    padding: 0 4px 0 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
 }
 
 .nfh-mt-chip--fine {
-    border-color: #e5484d;
+    border-color: var(--nfh-danger-mark);
 }
 
 .nfh-mt-chip--match {
@@ -2120,9 +3034,6 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 
 /* Recruiting scores: Applications page and "Score this page" */
 .nfh-rs-slot {
-    --nfh-rs-good: #256b29;
-    --nfh-rs-mid: #8a5300;
-    --nfh-rs-low: #b3261e;
     display: inline-flex;
     align-items: center;
     margin-left: 6px;
@@ -2131,95 +3042,101 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     white-space: nowrap;
 }
 
-body.dark-mode .nfh-rs-slot,
-body.dark-mode .nfh-rs-detail {
-    --nfh-rs-good: #7bd17f;
-    --nfh-rs-mid: #f0b44c;
-    --nfh-rs-low: #ff8a80;
-}
-
+/* A score badge is a tag (STYLEGUIDE.md): the composite in its tone, then
+   kick safety and the other sub-scores */
 .nfh-rs-badge,
 .nfh-rs-action {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     padding: 0 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 9px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
     font: inherit;
     cursor: pointer;
 }
 
 .nfh-rs-badge:hover,
 .nfh-rs-action:hover {
-    background-color: var(--nfh-btn-hover);
+    filter: brightness(1.1);
 }
 
 .nfh-rs-c {
     font-size: 12px;
+    font-weight: bold;
 }
 
 .nfh-rs-sub {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-rs-sub--ks {
     padding: 0 4px;
-    border-radius: 6px;
-    background-color: var(--nfh-container-bg);
-    font-weight: 700;
+    border-radius: 3px;
+    background: var(--nfh-label-bg);
+    font-weight: bold;
 }
 
 .nfh-rs--good {
-    color: var(--nfh-rs-good);
+    color: var(--nfh-good);
 }
 
 .nfh-rs--mid {
-    color: var(--nfh-rs-mid);
+    color: var(--nfh-mid);
 }
 
 .nfh-rs--low {
-    color: var(--nfh-rs-low);
+    color: var(--nfh-low);
 }
 
 .nfh-rs-sub.nfh-rs--good,
 .nfh-rs-sub.nfh-rs--mid,
 .nfh-rs-sub.nfh-rs--low {
-    font-weight: 700;
+    font-weight: bold;
 }
 
 .nfh-rs-note {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
-.nfh-rs-detail {
+/* A badge's reasons, opened under its row: a block */
+.nfh-cw.nfh-rs-detail {
     position: relative;
     margin: 4px 8px 8px;
-    padding: 6px 30px 6px 8px;
+    padding: 8px 34px 8px 10px;
+    border: 1px solid var(--nfh-block-border);
+    background: var(--nfh-row-bg);
+    box-shadow: none;
     white-space: normal;
     text-align: left;
 }
 
 .nfh-rs-detail .nfh-rs-close {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 6px;
+    right: 6px;
     padding: 0 6px;
 }
 
-.nfh-rs-detail-body > div:first-child {
-    margin-top: 2px !important;
+.nfh-rs-detail-note {
+    margin-bottom: 6px;
 }
 
-.nfh-rs-bar .nfh-cw-bar {
-    flex-wrap: wrap;
-    padding: 3px 8px;
+.nfh-rs-bar-body {
+    padding: 8px;
 }
 
 .nfh-rs-bar-status {
     min-width: 0;
+}
+
+.nfh-rs-auto-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
 }
 
 /* Long lists, and the phone layout: the composite and kick safety only. */
@@ -2244,8 +3161,7 @@ body.dark-mode .nfh-rs-detail {
 .nfh-rs-auto {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    margin: 0 8px;
+    gap: 6px;
     white-space: nowrap;
     cursor: pointer;
 }
@@ -2254,43 +3170,42 @@ body.dark-mode .nfh-rs-detail {
     margin: 0;
 }
 
-.nfh-rs-auto-warn {
-    flex: 1 1 260px;
-    margin-right: 8px;
-}
-
-/* Players someone tried to recruit lately (Hall of Fame, player search):
-   the row is tinted, stronger the more recent, with a small tag. */
+/* Players someone tried to recruit lately (Hall of Fame, player search): the
+   row is tinted in the "tried" purple, stronger the more recent, with a tag. */
 .nfh-rs-tried-row {
-    --nfh-rs-tried: 142, 98, 214;
-    background-image: linear-gradient(rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a)), rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a))) !important;
-    box-shadow: inset 3px 0 0 rgba(var(--nfh-rs-tried), calc(var(--nfh-rs-tried-a) * 3));
+    --nfh-rs-tried-mix: 100%;
+    background-image: linear-gradient(
+        color-mix(in srgb, var(--nfh-tried-bg) var(--nfh-rs-tried-mix), transparent),
+        color-mix(in srgb, var(--nfh-tried-bg) var(--nfh-rs-tried-mix), transparent)
+    ) !important;
+    box-shadow: inset 4px 0 0 color-mix(in srgb, var(--nfh-tried-mark) var(--nfh-rs-tried-mix), transparent);
 }
 
 .nfh-rs-tried-row--week {
-    --nfh-rs-tried-a: 0.28;
+    --nfh-rs-tried-mix: 100%;
 }
 
 .nfh-rs-tried-row--month {
-    --nfh-rs-tried-a: 0.2;
+    --nfh-rs-tried-mix: 75%;
 }
 
 .nfh-rs-tried-row--quarter {
-    --nfh-rs-tried-a: 0.13;
+    --nfh-rs-tried-mix: 50%;
 }
 
 .nfh-rs-tried-row--half {
-    --nfh-rs-tried-a: 0.07;
+    --nfh-rs-tried-mix: 30%;
 }
 
 .nfh-rs-tried {
     display: inline-block;
     margin-left: 6px;
-    padding: 0 5px;
-    border-radius: 8px;
-    background-color: rgba(142, 98, 214, 0.85);
-    color: #fff;
-    font: 10px/15px Arial, Helvetica, sans-serif;
+    padding: 0 6px;
+    border: 1px solid var(--nfh-tried-mark);
+    border-radius: 4px;
+    background: var(--nfh-tried-bg);
+    color: var(--nfh-tried-fg);
+    font: 11px/15px Arial, Helvetica, sans-serif;
     white-space: nowrap;
     vertical-align: middle;
     cursor: help;
@@ -2298,102 +3213,7 @@ body.dark-mode .nfh-rs-detail {
 
 .nfh-rs-tried--quarter,
 .nfh-rs-tried--half {
-    background-color: rgba(142, 98, 214, 0.45);
-}
-
-/* Recruiting attempts and staff notes in the profile's reputation box */
-.nfh-rn {
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.nfh-rn-head {
-    margin: 10px 0 4px;
-    font-weight: 700;
-}
-
-.nfh-rn-list {
-    margin: 0 0 6px;
-    padding-left: 16px;
-    list-style: disc;
-}
-
-.nfh-rn-list li {
-    margin-bottom: 2px;
-}
-
-.nfh-rn-muted {
-    color: var(--nfh-list-key);
-}
-
-.nfh-rn-error {
-    margin-top: 6px;
-    color: #d33;
-}
-
-.nfh-rn-note {
-    margin-bottom: 6px;
-    padding: 5px 7px;
-    border-left: 3px solid var(--nfh-border);
-    border-radius: 3px;
-    background-color: var(--nfh-container-bg);
-}
-
-.nfh-rn-note-body {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.nfh-rn-btn {
-    margin-top: 4px;
-    padding: 3px 8px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 5px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    cursor: pointer;
-}
-
-.nfh-rn-btn:hover {
-    background-color: var(--nfh-btn-hover);
-}
-
-.nfh-rn-btn--primary {
-    border-color: #4caf50;
-}
-
-.nfh-rn-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.nfh-rn-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.nfh-rn-text {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 56px;
-    padding: 4px 6px;
-    border: 1px solid var(--nfh-border);
-    border-radius: 4px;
-    background-color: var(--nfh-container-bg);
-    color: var(--nfh-text);
-    font: inherit;
-    resize: vertical;
-}
-
-.nfh-rn-actions {
-    display: flex;
-    gap: 6px;
+    border-style: dashed;
 }
 
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */
@@ -2492,50 +3312,69 @@ body.dark-mode .nfh-oc-hint--warn {
     background-color: #3c8d40;
 }
 
+/* The spawn plan panel: Torn's title bar, then blocks (STYLEGUIDE.md) */
 .nfh-oc-plan {
     margin: 8px 0 6px;
-    padding: 6px 10px 8px;
-    border: 1px solid var(--nfh-border);
-    border-left: 3px solid #d9822b;
     border-radius: 5px;
-    background-color: var(--nfh-section-bg);
-    color: var(--nfh-text);
-    font: 12px/1.4 Arial, Helvetica, sans-serif;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font: 12px/16px Arial, Helvetica, sans-serif;
 }
 
 .nfh-oc-plan__head {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 2px 10px;
-    align-items: baseline;
-    padding-bottom: 4px;
+    min-height: 30px;
+    padding: 0 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #fff;
+}
+
+.nfh-oc-plan__head strong {
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.nfh-oc-plan__head .nfh-oc-plan__muted {
+    color: #c8c8c8;
+}
+
+.nfh-oc-plan__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+}
+
+.nfh-oc-plan__list {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
 }
 
 .nfh-oc-plan__muted {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
     font-weight: normal;
 }
 
-.nfh-oc-plan__alert {
-    margin-left: auto;
-    color: #c62828;
-    font-weight: 700;
+.nfh-oc-plan__empty {
+    padding: 7px 10px;
 }
 
-body.dark-mode .nfh-oc-plan__alert {
-    color: #ff8a80;
-}
-
-.nfh-oc-plan__row {
-    border-top: 1px solid var(--nfh-border);
+.nfh-oc-plan__row + .nfh-oc-plan__row {
+    border-top: 1px solid var(--nfh-sep);
 }
 
 .nfh-oc-plan__row > summary {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 10px;
     align-items: baseline;
-    padding: 4px 0;
+    gap: 2px 10px;
+    padding: 7px 10px;
     cursor: pointer;
     list-style: none;
 }
@@ -2547,7 +3386,7 @@ body.dark-mode .nfh-oc-plan__alert {
 .nfh-oc-plan__row > summary::after {
     content: "▸";
     margin-left: auto;
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__row[open] > summary::after {
@@ -2557,63 +3396,73 @@ body.dark-mode .nfh-oc-plan__alert {
 .nfh-oc-plan__symbol {
     width: 14px;
     text-align: center;
-    font-weight: 700;
-    color: var(--nfh-list-key);
+    font-weight: bold;
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__name {
     min-width: 78px;
-    font-weight: 700;
+    font-weight: bold;
 }
 
+/* The verdict is a tag in the shared tones */
 .nfh-oc-plan__verdict {
-    min-width: 58px;
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 14px;
 }
 
 .nfh-oc-plan__verdict--spawn {
-    color: #b8651a;
-}
-
-body.dark-mode .nfh-oc-plan__verdict--spawn {
-    color: #f0a050;
+    border-color: var(--nfh-warning-mark);
+    background: var(--nfh-warning-bg);
+    color: var(--nfh-warning-fg);
 }
 
 .nfh-oc-plan__verdict--ok {
-    color: #2e7d32;
+    border-color: var(--nfh-success-mark);
+    background: var(--nfh-success-bg);
+    color: var(--nfh-success-fg);
 }
 
-body.dark-mode .nfh-oc-plan__verdict--ok {
-    color: #7bd17f;
-}
-
-.nfh-oc-plan__verdict--wait {
-    color: var(--nfh-list-key);
-}
-
+.nfh-oc-plan__verdict--wait,
 .nfh-oc-plan__row--quiet .nfh-oc-plan__verdict {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__summary {
-    color: var(--nfh-list-key);
+    color: var(--nfh-muted);
 }
 
 .nfh-oc-plan__why {
-    margin: 0 0 6px 24px;
-    padding: 0;
-    color: var(--nfh-list-key);
+    margin: 0;
+    padding: 6px 10px 8px 34px;
+    border-top: 1px solid var(--nfh-sep);
+    background: var(--nfh-row-alt-bg);
+    color: var(--nfh-muted);
     list-style: disc;
 }
 
+.nfh-oc-plan__why li {
+    display: list-item;
+    margin: 2px 0;
+}
+
 .nfh-oc-plan__risks > summary {
-    color: var(--nfh-text);
+    color: var(--nfh-fg);
 }
 
 .nfh-oc-plan__grading {
-    padding-top: 4px;
-    border-top: 1px solid var(--nfh-border);
-    color: var(--nfh-list-key);
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-muted);
     font-size: 11px;
 }
 

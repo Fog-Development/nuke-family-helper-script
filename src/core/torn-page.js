@@ -46,6 +46,34 @@ export function getFactionId() {
   return null;
 }
 
+// The viewed profile's faction as Torn shows it in Basic Information's Faction
+// row ("Doctor of Nuclear Clinic"): { id, name, position, days }, any part
+// that is not shown being null; null for a factionless player or before Torn
+// has drawn the row.
+export function getProfileFaction() {
+  const link = document.querySelector(
+    ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']",
+  );
+  if (!link) return null;
+  const id = new URLSearchParams(link.href.split("?")[1] || "").get("ID");
+  const holder = link.parentElement;
+  const before = [];
+  for (const node of holder.childNodes) {
+    if (node === link) break;
+    before.push(node.textContent);
+  }
+  const position = before.join("").replace(/\s+of\s*$/i, "").trim();
+  const value = link.closest(".user-info-value") || holder;
+  const titled = value.querySelector("[title]");
+  const days = ((titled && titled.getAttribute("title")) || "").match(/([\d,]+)\s+days?/i);
+  return {
+    id: id || null,
+    name: link.textContent.trim() || null,
+    position: position || null,
+    days: days ? Number(days[1].replace(/,/g, "")) : null,
+  };
+}
+
 // The player ID of the logged-in user running this script (from Torn's uid
 // cookie).
 export function getUserscriptUsersPlayerId() {

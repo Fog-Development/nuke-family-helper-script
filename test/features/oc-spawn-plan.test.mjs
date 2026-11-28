@@ -86,10 +86,10 @@ describe("OC spawn plan", () => {
         // The stylesheet must reach both: a broken rule earlier in styles.css once left them bare text.
         const styles = await page.evaluate(() => ({
           badge: getComputedStyle(document.querySelector(".nfh-oc-plan-badge")).position,
-          panel: getComputedStyle(document.querySelector("#nfh-oc-plan")).borderLeftWidth,
+          panel: getComputedStyle(document.querySelector("#nfh-oc-plan")).borderTopLeftRadius,
           why: document.querySelector("#nfh-oc-plan .nfh-oc-plan__why").checkVisibility(),
         }));
-        assert.deepEqual(styles, { badge: "absolute", panel: "3px", why: false }, "reasons stay folded until a line is clicked");
+        assert.deepEqual(styles, { badge: "absolute", panel: "5px", why: false }, "reasons stay folded until a line is clicked");
         await page.click('#nfh-oc-plan [data-nfh-key="tier-psi"] > summary');
         assert.match(await page.$eval('#nfh-oc-plan [data-nfh-key="tier-psi"] .nfh-oc-plan__why', (el) => el.textContent), /counted as half|count as half/);
         await screenshot(await page.$(PANEL), `oc-spawn-plan-${theme}`);

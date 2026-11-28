@@ -137,7 +137,7 @@ describe("chain watch bar", () => {
         const text = await page.locator(`${ROOT} .nfh-cw-panel`).innerText();
         assert.match(text, /Now/);
         assert.match(text, /Bravo/);
-        assert.match(text, /Checked in \(3\)/);
+        assert.match(text, /Checked in\s+3\n/);
         assert.match(text, /Past slot/);
         assert.equal(await page.locator(`${ROOT} .nfh-cw-slot`).count(), 30);
         assert.equal(await page.locator(`${ROOT} .nfh-cw-slot.is-mine`).count(), 2);
@@ -327,7 +327,7 @@ describe("chain watch bar", () => {
       await page.click(`${ROOT} .nfh-cw-toggle`);
       await page.fill(`${ROOT} [data-role="member-search"]`, "fox");
       await page.click(`${ROOT} .nfh-cw-staff [data-action="staff-in"]`);
-      await page.waitForFunction((sel) => /Checked in \(1\)/.test(document.querySelector(sel).innerText), ROOT);
+      await page.waitForFunction((sel) => /Checked in\s+1\n/.test(document.querySelector(sel).innerText), ROOT);
       assert.deepEqual(JSON.parse(callsTo(apiCalls, `/chain-watch/${WATCH_ID}/checkin`)[0].data), { source: "userscript", player_id: 21 });
       // API strings are escaped, not rendered.
       assert.equal(await page.locator(`${ROOT} b`).count(), 0);

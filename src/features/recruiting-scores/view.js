@@ -92,8 +92,9 @@ export function upsertSlot(entry, state, onAction, { compact = false } = {}) {
   }
   if (!state) {
     slot.remove();
-    return;
+    return null;
   }
+  slot.classList.toggle("nfh-rs-slot--compact", compact);
   const { html, title } = slotContent(state);
   // Compared with what was last drawn, not the live markup, so a slot is only
   // rewritten when its state changed.
@@ -102,6 +103,7 @@ export function upsertSlot(entry, state, onAction, { compact = false } = {}) {
     slot.dataset.rendered = html;
   }
   if (slot.title !== title) slot.title = title;
+  return slot;
 }
 
 // The reasons panel at the end of the player's row (inside its cell for a

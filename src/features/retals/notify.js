@@ -15,6 +15,11 @@ const KEEP_SECONDS = 15 * 60;
 let toastTimer = null;
 let audioContext = null;
 
+// The notice's title bar, with its close button.
+function toastBar(title) {
+  return `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">${escapeHtml(title)}</span><span class="nfh-cw-status"></span><button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">✕</button></div>`;
+}
+
 function loadAnnounced() {
   try {
     return JSON.parse(localStorage.getItem(ANNOUNCED_KEY) || "{}") || {};
@@ -101,13 +106,13 @@ function showToast(retals, nowSeconds, onAttack) {
   if (retals.length === 1) {
     const retal = retals[0];
     const tag = retal.enemy_faction_tag ? ` <span class="nfh-rt-tag">${escapeHtml(retal.enemy_faction_tag)}</span>` : "";
-    toast.innerHTML = `<div class="nfh-rt-toast-text"><strong>Retal:</strong> ${escapeHtml(retal.enemy_name || `#${retal.enemy_id}`)}${tag}<span class="nfh-rt-muted">${escapeHtml(describe(retal, nowSeconds))}</span></div>
-      <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-toast="attack">Attack</button>
-      <button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">✕</button></span>`;
+    toast.innerHTML = `${toastBar("Retal")}<div class="nfh-rt-toast-body">
+      <div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text nfh-rt-toast-text"><b>${escapeHtml(retal.enemy_name || `#${retal.enemy_id}`)}</b>${tag}<span>${escapeHtml(describe(retal, nowSeconds))}</span></span></div>
+      <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-toast="attack">Attack</button></span></div>`;
   } else {
     const names = retals.map((retal) => escapeHtml(retal.enemy_name || `#${retal.enemy_id}`)).join(", ");
-    toast.innerHTML = `<div class="nfh-rt-toast-text"><strong>${retals.length} new retals:</strong> ${names}</div>
-      <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">✕</button></span>`;
+    toast.innerHTML = `${toastBar(`${retals.length} new retals`)}<div class="nfh-rt-toast-body">
+      <div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text nfh-rt-toast-text">${names}</span></div></div>`;
   }
 
   toast.addEventListener("click", (event) => {
@@ -163,8 +168,7 @@ export function previewPosition() {
   toast.id = TOAST_ID;
   toast.className = `nfh-cw nfh-rt-toast nfh-rt-toast--${getPrefs().position}`;
   toast.setAttribute("role", "status");
-  toast.innerHTML = `<div class="nfh-rt-toast-text"><strong>Retal notices</strong><span class="nfh-rt-muted">will show here</span></div>
-    <span class="nfh-rt-actions"><button type="button" class="nfh-cw-btn" data-toast="close" aria-label="Dismiss">✕</button></span>`;
+  toast.innerHTML = `${toastBar("Retal notices")}<div class="nfh-rt-toast-body"><div class="nfh-msg nfh-msg--info"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text nfh-rt-toast-text">Notices show here</span></div></div>`;
   toast.addEventListener("click", (event) => {
     if (event.target.closest("[data-toast]")) hideToast();
   });

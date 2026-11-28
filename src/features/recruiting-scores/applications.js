@@ -25,6 +25,7 @@ const state = {
   busy: new Set(),
   open: new Set(),
   notes: new Map(), // player id -> error text
+  fit: new Map(), // player id -> { key, mode }: where their slot last fitted
   loadError: null,
 };
 
@@ -118,22 +119,63 @@ async function scoreApplication(applicationId) {
   }
 }
 
+// The slot's own line under the row: Torn's rows have a fixed height, so it
+// goes after the row's table line, not inside it.
+function lineEntry(entry) {
+  const tableRow = entry.link.closest('[class*="tableRow___"]');
+  return tableRow ? { ...entry, host: tableRow, line: true } : null;
+}
+
+function fitsCell(entry, slot) {
+  const cell = entry.link.closest(PERSON);
+  if (!cell) return true;
+  const right = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight || "0");
+  return slot.getBoundingClientRect().right <= right + 0.5;
+}
+
+// Put the slot where it fits: after the name with every sub-score, else with
+// the composite and kick safety only, else on its own line under the row. Long
+// names and honor bars leave the Person cell too little room for the full
+// badge, and at phone width there's never room. What fitted is kept per player
+// and slot content, so a redraw doesn't measure again.
+function place(entry, slotFor, narrow) {
+  const line = lineEntry(entry);
+  if (!slotFor) {
+    upsertSlot(entry, null, onAction);
+    if (line) upsertSlot(line, null, onAction);
+    return;
+  }
+  const key = `${narrow}|${JSON.stringify(slotFor)}`;
+  let mode = narrow ? "line" : state.fit.get(entry.id)?.key === key ? state.fit.get(entry.id).mode : null;
+  if (!mode) {
+    const img = entry.host.querySelector?.("img");
+    const loading = img && !img.complete;
+    for (const tried of ["full", "compact"]) {
+      const slot = upsertSlot(entry, slotFor, onAction, { compact: tried === "compact" });
+      if (fitsCell(entry, slot)) {
+        mode = tried;
+        break;
+      }
+    }
+    mode ||= "line";
+    // An honor bar still loading has no width yet: measure again once it's in.
+    if (loading) img.addEventListener("load", () => schedule(0), { once: true });
+    else state.fit.set(entry.id, { key, mode });
+  }
+  upsertSlot(mode === "line" && line ? line : entry, slotFor, onAction, { compact: mode === "compact" });
+}
+
 function redraw() {
   if (!onPage()) return;
   const element = root();
   if (!element || state.allowed !== true) return;
   observe(element);
-  // At phone width the Person cell is too narrow and Torn's rows have a fixed
-  // height, so the slot goes on its own line under the row instead.
   const narrow = window.matchMedia("(max-width: 784px)").matches;
-  const entries = playerEntries(element, { within: PERSON }).map((entry) => {
-    const tableRow = narrow ? entry.link.closest('[class*="tableRow___"]') : null;
-    return tableRow ? { ...entry, host: tableRow, line: true } : entry;
-  });
+  const entries = playerEntries(element, { within: PERSON });
   const missing = entries.map((entry) => entry.id).filter((id) => !state.scores.has(id) && !state.asked.has(id));
   if (missing.length && !state.loadError) fetchScores(missing.slice(0, 100));
   for (const entry of entries) {
-    upsertSlot(entry, slotState(entry.id), onAction);
+    place(entry, slotState(entry.id), narrow);
     const applicant = state.scores.get(entry.id);
     setDetail(entry, state.open.has(entry.id) && applicant?.state === "scored" ? applicant : null, (id) => {
       state.open.delete(id);

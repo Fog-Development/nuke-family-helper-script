@@ -232,11 +232,11 @@ function detailHtml(member) {
   const missed = member.missed.length ? `<div class="nfh-kr-missed"><span class="nfh-cw-muted">Below target:</span> ${member.missed.map((stat) => statHtml(stat)).join("")}</div>` : "";
   const monitor = state.data?.monitor_url ? `<a href="${escapeHtml(state.data.monitor_url)}" target="_blank" rel="noopener">Full monitor ↗</a>` : "";
   const kick = member.kick_risk === null || member.kick_risk === undefined ? "No kick risk score" : `Kick risk ${Math.round(member.kick_risk)}%`;
-  return `<div class="nfh-kr-detail-head"><strong>${kick}</strong>
-      ${member.kick_risk_note && member.departure_risk === undefined ? `<span class="nfh-cw-muted">${escapeHtml(member.kick_risk_note)}</span>` : ""}
+  // Torn's title bar, then one block of rows (STYLEGUIDE.md).
+  return `<div class="nfh-cw-bar nfh-kr-detail-head"><span class="nfh-cw-toggle">${kick}</span>
+      <span class="nfh-cw-status">${member.kick_risk_note && member.departure_risk === undefined ? escapeHtml(member.kick_risk_note) : ""}</span>
       <span class="nfh-kr-detail-links">${monitor} <button type="button" class="nfh-cw-btn" data-kr="close" aria-label="Close">✕</button></span></div>
-    ${riskHtml(member)}
-    <div class="nfh-kr-stats">${stats}</div>${missed}`;
+    <div class="nfh-kr-body"><div class="nfh-kr-block">${riskHtml(member)}<div class="nfh-kr-stats">${stats}</div>${missed}</div></div>`;
 }
 
 // Torn's kick confirmation under a row: a suggested reason, or for a member in
@@ -248,20 +248,22 @@ function decorateConfirm(row, member) {
   const inOc = !!confirm.querySelector('[class*="kickError___"]') && /organi[sz]ed crime/i.test(confirm.textContent);
   const reason = member ? kickReason(member) : null;
   let html;
+  let tone = "info";
   if (inOc) {
-    html = `<span>In an organized crime: remove them from it, then come back.</span>
-      <a class="nfh-cw-btn" href="#/tab=crimes" data-kr="to-crimes">Find their crime ›</a>`;
+    tone = "warning";
+    html = `<span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text"><b>In an organized crime:</b> remove them from it, then come back.</span>
+      <span class="nfh-kr-kick-end"><a class="nfh-cw-btn" href="#/tab=crimes" data-kr="to-crimes">Find their crime ›</a></span>`;
   } else if (reason) {
-    html = `<span class="nfh-kr-reason"><span class="nfh-cw-muted">Suggested reason:</span> ${escapeHtml(reason)}</span>
-      <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="fill">Fill in</button>
-      ${state.data?.monitor_url ? `<a class="nfh-cw-muted" href="${escapeHtml(state.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state.data.has_targets ? "Targets" : "Set targets"} on the monitor ↗</a>` : ""}`;
+    html = `<span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text nfh-kr-reason"><b>Suggested reason:</b> ${escapeHtml(reason)}</span>
+      <span class="nfh-kr-kick-end"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="fill">Fill in</button>
+      ${state.data?.monitor_url ? `<a href="${escapeHtml(state.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state.data.has_targets ? "Targets" : "Set targets"} ↗</a>` : ""}</span>`;
   } else {
     area?.remove();
     return;
   }
   if (!area) {
     area = document.createElement("div");
-    area.className = "nfh-cw nfh-kr-kick";
+    area.className = "nfh-msg nfh-kr-kick";
     area.addEventListener("click", (event) => {
       const action = event.target.closest("[data-kr]")?.dataset.kr;
       if (action === "fill") {
@@ -276,6 +278,8 @@ function decorateConfirm(row, member) {
     confirm.appendChild(area);
   }
   area.dataset.reason = reason || "";
+  area.classList.toggle("nfh-msg--info", tone === "info");
+  area.classList.toggle("nfh-msg--warning", tone === "warning");
   if (area.innerHTML !== html) area.innerHTML = html;
 }
 
@@ -319,7 +323,7 @@ function renderOffer(root) {
   if (!panel) {
     panel = document.createElement("div");
     panel.id = "nfh-kr-blacklist";
-    panel.className = "nfh-cw nfh-cw--attn nfh-kr-offer";
+    panel.className = "nfh-cw nfh-kr-offer";
     panel.addEventListener("click", onOfferClick);
     panel.addEventListener("input", (event) => {
       if (event.target.dataset.kr === "reason") offer.reason = event.target.value;
@@ -329,20 +333,23 @@ function renderOffer(root) {
   }
   const name = escapeHtml(offer.name || `#${offer.id}`);
   if (offer.done) {
-    panel.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-ok">Added ${name} to the faction blacklist.</span>
-      <button type="button" class="nfh-cw-btn" data-kr="dismiss">OK</button></div>`;
+    panel.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status"></span>
+      <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">✕</button></div>
+      <div class="nfh-kr-body"><div class="nfh-msg nfh-msg--success"><span class="nfh-msg__mark" aria-hidden="true">✓</span><span class="nfh-msg__text nfh-cw-ok">Added ${name} to the faction blacklist.</span></div></div>`;
     return;
   }
   if (panel.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return; // keep what is being typed
   offer.refresh = false;
-  panel.innerHTML = `<div class="nfh-kr-offer-body">
+  panel.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status">${name} was kicked</span>
+      <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">✕</button></div>
+    <div class="nfh-kr-body"><div class="nfh-kr-block nfh-kr-offer-body">
       <div><strong>${name} was kicked.</strong> Add them to the faction blacklist?</div>
-      <textarea class="nfh-cw-input" data-kr="reason" rows="2" maxlength="1000" aria-label="Blacklist reason">${escapeHtml(offer.reason)}</textarea>
+      <label class="nfh-kr-field"><span>Reason</span><textarea class="nfh-cw-input" data-kr="reason" rows="2" maxlength="1000">${escapeHtml(offer.reason)}</textarea></label>
       <label><input type="checkbox" data-kr="welcome"${offer.welcome ? " checked" : ""}> Welcome back in Nuke later</label>
       ${offer.error ? `<div class="nfh-cw-error">${escapeHtml(offer.error)}</div>` : ""}
       <div class="nfh-cw-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="blacklist"${offer.busy ? " disabled" : ""}>Add to blacklist</button>
-      <button type="button" class="nfh-cw-btn" data-kr="dismiss">No thanks</button></div>
-    </div>`;
+      <button type="button" class="nfh-link-btn" data-kr="dismiss">No thanks</button></div>
+    </div></div>`;
 }
 
 async function onOfferClick(event) {
@@ -410,7 +417,7 @@ function renderReturn() {
   if (!chip) {
     chip = document.createElement("div");
     chip.id = "nfh-kr-return";
-    chip.className = "nfh-cw nfh-kr-return";
+    chip.className = "nfh-msg nfh-msg--warning nfh-kr-return";
     chip.addEventListener("click", (event) => {
       const action = event.target.closest("[data-kr]")?.dataset.kr;
       if (action === "find") {
@@ -439,11 +446,12 @@ function renderReturn() {
   const where = crime
     ? ` They're in <strong>${escapeHtml(crime.name)}</strong> (${escapeHtml(crime.status)}) as ${escapeHtml(crime.role)}.`
     : "";
-  const html = `<span>Kicking <strong>${escapeHtml(target.name || `#${target.id}`)}</strong>: remove them from their crime first.${where}</span>
-    <button type="button" class="nfh-cw-btn" data-kr="find">Find them</button>
+  const html = `<span class="nfh-msg__mark" aria-hidden="true">!</span>
+    <span class="nfh-msg__text"><span>Kicking <strong>${escapeHtml(target.name || `#${target.id}`)}</strong>: remove them from their crime first.${where}</span>
+    ${findMessage ? `<span class="nfh-kr-find-note">${escapeHtml(findMessage)}</span>` : ""}</span>
+    <span class="nfh-kr-kick-end"><button type="button" class="nfh-cw-btn" data-kr="find">Find them</button>
     <a class="nfh-cw-btn nfh-cw-btn--primary" href="#/tab=controls&option=members" data-kr="back">Back to Members</a>
-    <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">✕</button>
-    ${findMessage ? `<span class="nfh-kr-find-note">${escapeHtml(findMessage)}</span>` : ""}`;
+    <button type="button" class="nfh-link-btn" data-kr="dismiss" aria-label="Dismiss">✕</button></span>`;
   if (chip.innerHTML !== html) chip.innerHTML = html;
   const slot = findSlot(target.id);
   document.querySelectorAll(".nfh-kr-slot").forEach((element) => element !== slot && element.classList.remove("nfh-kr-slot"));

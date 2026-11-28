@@ -1,6 +1,7 @@
 import { labelRequests } from "../core/api.js";
 import { refreshAllCaches } from "../core/cache-sync.js";
-import { ensureInjected } from "../core/dom.js";
+import { CURRENT_VERSION } from "../core/config.js";
+import { ensureInjected, escapeHtml } from "../core/dom.js";
 import { LogInfo } from "../core/log.js";
 import { PageType } from "../core/pages.js";
 import { checkForUpdates } from "../core/update-checker.js";
@@ -21,8 +22,9 @@ const DEBUG_INFO_ID = "nfh-debug-info-btn";
 function buildChangeKeyButton() {
   const btn = document.createElement("button");
   btn.id = CHANGE_KEY_ID;
-  btn.innerHTML = "Change Nuke Family Key";
-  btn.classList.add("torn-btn");
+  btn.type = "button";
+  btn.textContent = "Change key";
+  btn.classList.add("nfh-link-btn");
   btn.addEventListener("click", async function () {
     if (await enterKeyByHand()) {
       refreshUserRole();
@@ -35,12 +37,13 @@ function buildChangeKeyButton() {
 function buildCheckUpdatesButton() {
   const btn = document.createElement("button");
   btn.id = CHECK_UPDATES_ID;
-  btn.innerHTML = "Check NFH Updates";
-  btn.classList.add("torn-btn");
+  btn.type = "button";
+  btn.textContent = "Check for updates";
+  btn.classList.add("nfh-cw-btn");
   btn.addEventListener("click", async function () {
     btn.disabled = true;
-    const originalLabel = btn.innerHTML;
-    btn.innerHTML = "Refreshing…";
+    const originalLabel = btn.textContent;
+    btn.textContent = "Refreshing…";
 
     // Force-refresh every cached resource (shitlist, categories, contracts,
     // role and permissions; the chain watch cache is just dropped) so this
@@ -55,7 +58,7 @@ function buildCheckUpdatesButton() {
     }
 
     btn.disabled = false;
-    btn.innerHTML = originalLabel;
+    btn.textContent = originalLabel;
 
     // Bypasses the 6h throttle and the update-nag grace period.
     checkForUpdates(true);
@@ -68,12 +71,13 @@ function buildCheckUpdatesButton() {
 function buildDebugInfoButton() {
   const btn = document.createElement("button");
   btn.id = DEBUG_INFO_ID;
-  btn.innerHTML = "NFH Debug Info";
-  btn.classList.add("torn-btn");
+  btn.type = "button";
+  btn.textContent = "Debug report";
+  btn.classList.add("nfh-link-btn");
   btn.addEventListener("click", async function () {
     btn.disabled = true;
-    const originalLabel = btn.innerHTML;
-    btn.innerHTML = "Collecting…";
+    const originalLabel = btn.textContent;
+    btn.textContent = "Collecting…";
     try {
       showDebugInfo(await collectDebugInfo());
     } catch (error) {
@@ -81,9 +85,25 @@ function buildDebugInfoButton() {
       showDebugInfo({ error: String(error) });
     }
     btn.disabled = false;
-    btn.innerHTML = originalLabel;
+    btn.textContent = originalLabel;
   });
   return btn;
+}
+
+// One panel (STYLEGUIDE.md): Check for updates leads, the debug report and the
+// key are links beside it.
+function buildPanel() {
+  const panel = document.createElement("section");
+  panel.className = "nfh-panel nfh-script-panel";
+  panel.setAttribute("aria-label", "Nuke Family helper");
+  panel.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>Nuke Family helper <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
+    <div class="nfh-panel__body"><div class="nfh-facts">
+      <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">Also fetches the shitlist, contracts and your role again</span></div>
+      <div class="nfh-fact nfh-fact--action nfh-script-panel__links"></div>
+    </div></div>`;
+  panel.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
+  panel.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), buildChangeKeyButton());
+  return panel;
 }
 
 function init() {
@@ -94,9 +114,7 @@ function init() {
     containerSelector: CONTAINER_SELECTOR,
     isPresent: () => !!document.getElementById(CHANGE_KEY_ID),
     inject: (container) => {
-      container.appendChild(buildChangeKeyButton());
-      container.appendChild(buildCheckUpdatesButton());
-      container.appendChild(buildDebugInfoButton());
+      container.appendChild(buildPanel());
       LogInfo("Faction control buttons inserted");
     },
   });

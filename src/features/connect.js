@@ -35,7 +35,7 @@ const NOTE_HOSTS = [
   { selector: "#faction-crimes-root", place: "beforebegin" },
   { selector: "#nfh-chain-watch", place: "afterend" },
   { selector: "#nfh-war-bar", place: "afterend" },
-  { selector: ".nfh-shitlist-profile", place: "beforeend" },
+  { selector: "#nfh-profile-panel > .nfh-panel__body", place: "beforeend" },
 ];
 
 // What the banner is doing beyond reflecting the connection state:
@@ -129,6 +129,7 @@ function renderBanner() {
     banner.__nfhHtml = html;
   }
   banner.classList.toggle("nfh-connect-banner--ok", Boolean(phase && phase.kind === "connected"));
+  banner.classList.toggle("nfh-connect-banner--danger", !busy && state === Connection.Rejected);
 }
 
 function renderNotes() {

@@ -62,7 +62,7 @@ describe("mail template bar", () => {
         const chips = await page.locator(`${BAR} .nfh-mt-chip`).allInnerTexts();
         assert.deepEqual(
           chips.map((text) => text.replace(/\s+/g, " ").trim()),
-          ["Welcome", "FRevive payout"],
+          ["Welcome", "F Revive payout"],
         );
         // Right above Torn's "Send a Message" box.
         assert.equal(await page.evaluate((bar) => document.querySelector(bar).nextElementSibling.querySelector("#editor-form") !== null, BAR), true);

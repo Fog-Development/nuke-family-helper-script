@@ -4,7 +4,7 @@ import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
 import { getItem, setItem } from "../../core/storage.js";
 import { getOwnPermissions, RECRUITING_PERMISSION } from "../../core/user.js";
-import { applyProgress, bulkPageKind, cachedResult, cacheResults, isFinished, lookupLeftBehind, PAGE_LISTS, progressText, pruneScoreCache, unscoredIds } from "./logic.js";
+import { applyProgress, bulkPageKind, cachedResult, cacheResults, isFinished, lookupLeftBehind, PAGE_LISTS, progressText, pruneScoreCache, SCORE_CACHE_KEY, unscoredIds } from "./logic.js";
 import { refreshTints } from "./tints.js";
 import { clearAll, contentRoot, playerEntries, setDetail, upsertSlot } from "./view.js";
 
@@ -34,7 +34,7 @@ import { clearAll, contentRoot, playerEntries, setDetail, upsertSlot } from "./v
 
 const POLL_MS = 2000;
 const MAX_PLAYERS = 100;
-const CACHE_KEY = "nfh_rs_scores";
+const CACHE_KEY = SCORE_CACHE_KEY;
 const AUTO_WARNED_KEY = "nfhRsAutoWarned";
 
 const state = {
@@ -104,11 +104,14 @@ function barHtml(entries) {
   const todo = unscoredIds(ids, state.results).filter((id) => !state.pending.has(id));
   const running = state.lookup && !isFinished(state.lookup.status);
   const scoredHere = ids.filter((id) => state.results.get(id)?.state === "scored").length;
+  // Torn's title bar, then the controls (or the first-use warning) in a block.
+  const head = (status) =>
+    `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Recruiting scores</span><span class="nfh-cw-status">${status}</span></div>`;
   if (state.confirmingAuto) {
-    return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>
-      <span class="nfh-rs-auto-warn">Auto-score scores every page of this list as you open it. Each page means Torn API reads and work for nuke.family, so it only stays on while you're on this page and turns itself off when you leave. Use it while you're actively recruiting.</span>
-      <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="auto-yes">Turn it on</button>
-      <button type="button" class="nfh-cw-btn" data-rs-bar="auto-no">Not now</button>`;
+    return `${head(`${ids.length} players on this page`)}<div class="nfh-rs-bar-body">
+      <div class="nfh-msg nfh-msg--warning"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text nfh-rs-auto-warn"><b>Auto-score uses Torn API reads and nuke.family's work</b><span>It scores every page of this list as you open it, and turns itself off when you leave. Use it while you're actively recruiting.</span></span>
+      <span class="nfh-rs-auto-end"><button type="button" class="nfh-link-btn" data-rs-bar="auto-no">Not now</button>
+      <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="auto-yes">Turn it on</button></span></div></div>`;
   }
   let label;
   if (!scoredHere && !state.pending.size) label = `Score this page (${Math.min(todo.length, MAX_PLAYERS)})`;
@@ -118,8 +121,8 @@ function barHtml(entries) {
   const auto = `<label class="nfh-rs-auto" title="Score each page of this list as it opens. Turns itself off when you leave this page."><input type="checkbox" data-rs-bar="auto"${state.auto ? " checked" : ""}> Auto-score each page</label>`;
   const status = state.error
     ? `<span class="nfh-cw-error">${escapeHtml(state.error)}</span>`
-    : `<span class="nfh-cw-muted">${escapeHtml(state.lookup ? progressText(state.lookup, state.results) : `${ids.length} players on this page. Click a badge for its reasons.`)}</span>`;
-  return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>${button}${auto}<span class="nfh-rs-bar-status">${status}</span>`;
+    : `<span class="nfh-cw-muted">${escapeHtml(state.lookup ? progressText(state.lookup, state.results) : "Click a badge for its reasons.")}</span>`;
+  return `${head(`${ids.length} players on this page`)}<div class="nfh-rs-bar-body"><div class="nfh-cw-footer">${button}${auto}<span class="nfh-rs-bar-status">${status}</span></div></div>`;
 }
 
 function onBarClick(event) {
@@ -197,7 +200,7 @@ function renderBar(container, entries) {
     container.prepend(bar);
   }
   // Compared with what was last drawn, so the checkbox isn't redrawn under the pointer.
-  const html = `<div class="nfh-cw-bar">${barHtml(entries)}</div>`;
+  const html = barHtml(entries);
   if (bar.dataset.rendered !== html) {
     bar.innerHTML = html;
     bar.dataset.rendered = html;

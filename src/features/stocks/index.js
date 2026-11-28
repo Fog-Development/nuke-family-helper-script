@@ -97,8 +97,11 @@ function renderBar(root) {
     (portfolio) => `<div><strong>${escapeHtml(BUCKET_LABELS[portfolio.bucket] || portfolio.bucket)}:</strong> ${escapeHtml(portfolio.summary)}</div>`,
   );
   if (!lines.length) lines.push(`<div class="nfh-cw-muted">Signals are off: your blocks are labelled, but nothing says buy or sell.</div>`);
-  const html = `<div class="nfh-st-lines">${lines.join("")}</div>
-    <a class="nfh-cw-btn" href="${escapeHtml(state.data.tracker_url)}" target="_blank" rel="noopener">Stock tracker ↗</a>`;
+  // Torn's title bar with the link to the tracker, then a block of one line
+  // per portfolio (STYLEGUIDE.md).
+  const html = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Stock tracker</span><span class="nfh-cw-status"></span>
+    <a class="nfh-cw-btn" href="${escapeHtml(state.data.tracker_url)}" target="_blank" rel="noopener">Open the tracker ↗</a></div>
+    <div class="nfh-st-body"><div class="nfh-st-lines">${lines.join("")}</div></div>`;
   if (bar.innerHTML !== html) bar.innerHTML = html;
 }
 

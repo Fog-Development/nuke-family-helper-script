@@ -29,6 +29,8 @@ export async function refreshUserRole() {
         role: result["role"],
         // Absent from an older site: unknown, not "no".
         reviving: typeof result["in_reviving_faction"] === "boolean" ? result["in_reviving_faction"] : null,
+        // The family's factions ({ id, name }); null from an older site.
+        family: Array.isArray(result["family_factions"]) ? result["family_factions"] : null,
         timestamp: Date.now(),
       }),
     );
@@ -52,19 +54,42 @@ let staleRefreshStarted = false;
 // known yet. Members change faction, so a cached answer older than the
 // permissions' 12 hours is fetched again in the background, once per page.
 export function inRevivingFaction() {
+  const saved = savedRole((role) => typeof role.reviving === "boolean");
+  return saved ? saved.reviving : null;
+}
+
+// The family's factions as [{ id, name }], or null when not known yet (fetched
+// in the background like the reviving faction answer).
+export function familyFactions() {
+  const saved = savedRole((role) => Array.isArray(role.family));
+  return saved ? saved.family : null;
+}
+
+// Whether a faction is one of the family's: true, false, or null when the
+// family's factions are not known yet.
+export function isFamilyFaction(factionId) {
+  const family = familyFactions();
+  if (!family) return null;
+  if (factionId == null || factionId === "") return false;
+  return family.some((faction) => String(faction.id) === String(factionId));
+}
+
+// The cached role answer when `has(answer)` holds for it, else null. A missing
+// or stale answer is fetched again in the background, once per page.
+function savedRole(has) {
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || "null");
   } catch (e) {
     // fall through to a refetch
   }
-  const known = saved && typeof saved.reviving === "boolean";
+  const known = Boolean(saved && has(saved));
   const fresh = known && saved.timestamp && Date.now() - saved.timestamp < PERMISSIONS_CACHE_TTL_MS;
   if (!fresh && !staleRefreshStarted && getApiToken()) {
     staleRefreshStarted = true;
     refreshUserRole();
   }
-  return known ? saved.reviving : null;
+  return known ? saved : null;
 }
 
 // Lets a member check a player's recruiting score from the profile's

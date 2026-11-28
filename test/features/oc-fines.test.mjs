@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { fixtureUrl, launch, openTornPage, screenshot } from "../harness/torn.js";
-import { THEMES } from "../harness/theme.js";
+import { measureContrast, THEMES } from "../harness/theme.js";
 
 // OC fines: the profile box for staff who may give fines, and the mail bar's
 // recent fines on Torn's compose page. The site is stubbed; its answers are
@@ -194,4 +194,36 @@ describe("recent fines in the mail bar", () => {
       await close();
     }
   });
+});
+
+describe("unpaid OC fine banner", () => {
+  for (const theme of THEMES) {
+    it(`warns on your faction's page while a fine is unpaid, and hides for the session (${theme})`, async () => {
+      const { page, errors, close } = await openTornPage(browser, {
+        page: "factions-faction",
+        theme,
+        api: {
+          "GET /oc-fines/mine": {
+            unpaid: [{ currency: "points", amount: 10 }],
+            deposit_instructions: "Pay into the faction vault",
+            links: { mine: "https://nuke.family/my-oc-fines" },
+          },
+        },
+      });
+      try {
+        await page.waitForSelector("#nfh-ocf-banner");
+        const banner = page.locator("#nfh-ocf-banner");
+        assert.match(await banner.innerText(), /You owe 10 points in OC fines \(1 unpaid\)[\s\S]*Pay into the faction vault[\s\S]*My OC fines/);
+        assert.equal(await banner.getAttribute("role"), "status");
+        const { ratio } = await measureContrast(page, "#nfh-ocf-banner .nfh-msg__text");
+        assert.ok(ratio >= 4.5, `banner contrast ${ratio.toFixed(2)} in ${theme}`);
+        await screenshot(banner, `oc-fines-banner-${theme}`);
+        await page.click('#nfh-ocf-banner [aria-label="Hide until next session"]');
+        assert.equal(await page.locator("#nfh-ocf-banner").count(), 0);
+        assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+  }
 });

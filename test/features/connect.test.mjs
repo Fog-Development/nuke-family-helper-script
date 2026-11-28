@@ -40,7 +40,7 @@ describe("connecting to nuke.family", () => {
   it("shows nothing to a member whose key works", async () => {
     const { page, dialogs, close } = await openTornPage(browser, { page: "profiles" });
     try {
-      await page.waitForSelector(".nfh-shitlist-profile");
+      await page.waitForSelector("#nfh-profile-panel");
       await page.waitForTimeout(1200);
       assert.equal(await page.locator(BANNER).count(), 0);
       assert.equal(await page.locator(".nfh-connect-note").count(), 0);
@@ -60,14 +60,14 @@ describe("connecting to nuke.family", () => {
         assert.equal(await page.locator(`${BANNER} [data-nfh-connect]`).textContent(), "Connect");
         assert.equal(await page.locator(`${BANNER} [data-nfh-connect-manual]`).count(), 1);
 
-        await page.waitForSelector(".nfh-shitlist-profile .nfh-connect-note");
+        await page.waitForSelector("#nfh-profile-panel .nfh-connect-note");
         assert.match(await page.locator(".nfh-connect-note").innerText(), /not connected to nuke\.family/);
 
         // The old confirm/prompt on every page load is gone.
         assert.deepEqual(dialogs, []);
         assert.deepEqual(errors, []);
         await screenshot(page.locator(BANNER), `connect-banner-${theme}`);
-        await screenshot(page.locator(".nfh-shitlist-profile"), `connect-note-${theme}`);
+        await screenshot(page.locator("#nfh-profile-panel"), `connect-note-${theme}`);
       } finally {
         await close();
       }
