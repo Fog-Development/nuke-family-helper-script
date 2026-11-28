@@ -226,6 +226,43 @@ ${text}`) && onclick?.();
     --nfh-border: #444;
     --nfh-list-key: #b0b0b0;
     --nfh-hidden-count: #999;
+
+    /* Shared UI tokens (STYLEGUIDE.md), dark theme */
+    --nfh-gutter: #1c1c1c;
+    --nfh-block-border: #0e0e0e;
+    --nfh-row-bg: #333;
+    --nfh-row-alt-bg: #2d2d2d;
+    --nfh-label-bg: #2a2a2a;
+    --nfh-sep: #222;
+    --nfh-sub-bg: linear-gradient(180deg, #454545 0%, #393939 100%);
+    --nfh-sub-fg: #e2e2e2;
+    --nfh-fg: #ddd;
+    --nfh-muted: #a8a8a8;
+    --nfh-link: #8cc4e8;
+    --nfh-input-bg: #262626;
+    --nfh-input-border: #4a4a4a;
+    --nfh-good: #93c947;
+    --nfh-mid: #e3a92c;
+    --nfh-low: #f07f6c;
+    --nfh-track: #1b1b1b;
+    --nfh-track-border: #0d0d0d;
+    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 4px, rgba(255, 255, 255, 0) 4px 8px);
+    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #a9d95e 0%, #679b1d 100%);
+    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f3c552 0%, #c48510 100%);
+    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #f08a76 0%, #b83a2c 100%);
+    --nfh-msg-border: #151515;
+    --nfh-danger-bg: #3b2523;
+    --nfh-danger-mark: #b83a2c;
+    --nfh-danger-fg: #f4c1b8;
+    --nfh-info-bg: #1c3332;
+    --nfh-info-mark: #1d8a85;
+    --nfh-info-fg: #aee5e1;
+    --nfh-success-bg: #263519;
+    --nfh-success-mark: #5c8c14;
+    --nfh-success-fg: #d3eaa9;
+    --nfh-warning-bg: #3a2f14;
+    --nfh-warning-mark: #b07d0a;
+    --nfh-warning-fg: #f3d58a;
 }
 
 /* Light theme overrides */
@@ -239,6 +276,438 @@ body:not(.dark-mode) {
     --nfh-border: #cccccc;
     --nfh-list-key: #666666;
     --nfh-hidden-count: #666666;
+
+    /* Shared UI tokens (STYLEGUIDE.md), light theme */
+    --nfh-gutter: #dedede;
+    --nfh-block-border: #c2c2c2;
+    --nfh-row-bg: #fff;
+    --nfh-row-alt-bg: #f6f6f6;
+    --nfh-label-bg: #f2f2f2;
+    --nfh-sep: #dcdcdc;
+    --nfh-sub-bg: linear-gradient(180deg, #fdfdfd 0%, #e3e3e3 100%);
+    --nfh-sub-fg: #333;
+    --nfh-fg: #333;
+    --nfh-muted: #666;
+    --nfh-link: #006699;
+    --nfh-input-bg: #fff;
+    --nfh-input-border: #c4c4c4;
+    --nfh-good: #3b7600;
+    --nfh-mid: #946300;
+    --nfh-low: #b8321f;
+    --nfh-track: #e4e4e4;
+    --nfh-track-border: #b9b9b9;
+    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 4px, rgba(255, 255, 255, 0) 4px 8px);
+    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #9ccd4f 0%, #5c8c14 100%);
+    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f0bd45 0%, #b97a0a 100%);
+    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #ee8270 0%, #b3301f 100%);
+    --nfh-msg-border: #d2d2d2;
+    --nfh-danger-bg: #fcebe8;
+    --nfh-danger-mark: #b83a2c;
+    --nfh-danger-fg: #76200f;
+    --nfh-info-bg: #e2f3f2;
+    --nfh-info-mark: #1d8a85;
+    --nfh-info-fg: #0d5350;
+    --nfh-success-bg: #eef6de;
+    --nfh-success-mark: #5c8c14;
+    --nfh-success-fg: #35520a;
+    --nfh-warning-bg: #fdf3d7;
+    --nfh-warning-mark: #b07d0a;
+    --nfh-warning-fg: #5c4300;
+}
+
+/* ---- Shared UI components (STYLEGUIDE.md) ---- */
+
+.nfh-panel {
+    container-type: inline-size;
+    margin-top: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 0 !important;
+}
+
+.nfh-panel__tools {
+    display: flex;
+    align-items: center;
+    font-weight: normal;
+}
+
+.nfh-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: var(--nfh-gutter);
+}
+
+.nfh-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: #e0e0e0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nfh-icon-btn:hover,
+.nfh-icon-btn:focus-visible {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.nfh-flow {
+    column-count: 2;
+    column-gap: 8px;
+}
+
+.nfh-flow > * {
+    display: inline-block;
+    width: 100%;
+    margin-bottom: 8px;
+    break-inside: avoid;
+    vertical-align: top;
+}
+
+.nfh-flow > *:only-child {
+    margin-bottom: 0;
+}
+
+@container (max-width: 600px) {
+    .nfh-flow {
+        column-count: 1;
+    }
+}
+
+.nfh-block {
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-block__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    background: var(--nfh-sub-bg);
+    color: var(--nfh-sub-fg);
+    font: bold 13px Arial, Helvetica, sans-serif;
+    text-align: left;
+}
+
+.nfh-block__head--toggle {
+    min-height: 34px;
+    cursor: pointer;
+}
+
+.nfh-block__head--toggle::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin: 0 2px 3px 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.nfh-block__head--toggle[aria-expanded="false"]::after {
+    margin-bottom: 0;
+    transform: rotate(-45deg);
+}
+
+.nfh-block__head--toggle[aria-expanded="false"] {
+    border-bottom: 0;
+}
+
+.nfh-block__meta {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--nfh-muted);
+}
+
+.nfh-block__body {
+    padding: 8px 10px;
+}
+
+.nfh-block__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+}
+
+.nfh-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    border-bottom: 1px solid var(--nfh-sep);
+}
+
+.nfh-row--wide-label {
+    grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.nfh-row__label {
+    padding: 6px 10px;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-row__value {
+    padding: 6px 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.nfh-table {
+    display: grid;
+}
+
+.nfh-table > * {
+    display: contents;
+}
+
+.nfh-table > * > * {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--nfh-sep);
+    min-width: 0;
+}
+
+.nfh-table__head > * {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    background: var(--nfh-label-bg);
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nfh-facts {
+    display: flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-fact {
+    display: flex;
+    flex: 1 1 120px;
+    flex-direction: column;
+    padding: 7px 10px;
+    border-right: 1px solid var(--nfh-sep);
+}
+
+.nfh-fact:last-child {
+    border-right: 0;
+}
+
+.nfh-fact__label {
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--nfh-muted);
+}
+
+.nfh-fact--action {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+}
+
+.nfh-msg {
+    display: flex;
+    border: 1px solid var(--nfh-msg-border);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.nfh-msg__mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    color: #fff;
+}
+
+.nfh-msg__text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    padding: 7px 10px;
+}
+
+.nfh-msg--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); }
+.nfh-msg--danger .nfh-msg__mark { background: var(--nfh-danger-mark); }
+.nfh-msg--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); }
+.nfh-msg--info .nfh-msg__mark { background: var(--nfh-info-mark); }
+.nfh-msg--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); }
+.nfh-msg--success .nfh-msg__mark { background: var(--nfh-success-mark); }
+.nfh-msg--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); }
+.nfh-msg--warning .nfh-msg__mark { background: var(--nfh-warning-mark); }
+
+.nfh-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 4px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 11px;
+    line-height: 14px;
+    white-space: nowrap;
+}
+
+.nfh-tag--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); border-color: var(--nfh-danger-mark); }
+.nfh-tag--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); border-color: var(--nfh-info-mark); }
+.nfh-tag--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); border-color: var(--nfh-success-mark); }
+.nfh-tag--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); border-color: var(--nfh-warning-mark); }
+
+.nfh-good { color: var(--nfh-good); }
+.nfh-mid { color: var(--nfh-mid); }
+.nfh-low { color: var(--nfh-low); }
+.nfh-muted { color: var(--nfh-muted); }
+
+.nfh-meters {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 10px;
+    border: 1px solid var(--nfh-sep);
+    border-radius: 5px;
+    background: var(--nfh-label-bg);
+}
+
+.nfh-meter {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) 26px;
+    align-items: center;
+    gap: 8px;
+}
+
+.nfh-meter__label {
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-meter__track {
+    display: block;
+    height: 10px;
+    border: 1px solid var(--nfh-track-border);
+    border-radius: 3px;
+    background: var(--nfh-track);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+}
+
+.nfh-meter__fill {
+    display: block;
+    height: 100%;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.nfh-meter__fill--good { background: var(--nfh-fill-good); }
+.nfh-meter__fill--mid { background: var(--nfh-fill-mid); }
+.nfh-meter__fill--low { background: var(--nfh-fill-low); }
+
+.nfh-meter__value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.nfh-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nfh-field__label {
+    color: var(--nfh-muted);
+}
+
+.nfh-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 30px;
+    padding: 5px 7px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
+    font: 12px Arial, Helvetica, sans-serif;
+}
+
+textarea.nfh-input {
+    resize: vertical;
+}
+
+.nfh-link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nfh-link);
+    font: inherit;
+    cursor: pointer;
+}
+
+.nfh-link-btn:hover,
+.nfh-link-btn:focus-visible {
+    text-decoration: underline;
+}
+
+.nfh-link {
+    color: var(--nfh-link);
+}
+
+.nfh-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.nfh-floating {
+    position: fixed;
+    z-index: 100000;
+    max-width: min(420px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow: auto;
 }
 
 .nfh-section {
@@ -2457,6 +2926,162 @@ body.dark-mode .nfh-rs-detail {
     padding: 2px 8px 5px 30px;
 }
 
+/* "Auto-score each page" on the score bar */
+.nfh-rs-auto {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 8px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.nfh-rs-auto input {
+    margin: 0;
+}
+
+.nfh-rs-auto-warn {
+    flex: 1 1 260px;
+    margin-right: 8px;
+}
+
+/* Players someone tried to recruit lately (Hall of Fame, player search):
+   the row is tinted, stronger the more recent, with a small tag. */
+.nfh-rs-tried-row {
+    --nfh-rs-tried: 142, 98, 214;
+    background-image: linear-gradient(rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a)), rgba(var(--nfh-rs-tried), var(--nfh-rs-tried-a))) !important;
+    box-shadow: inset 3px 0 0 rgba(var(--nfh-rs-tried), calc(var(--nfh-rs-tried-a) * 3));
+}
+
+.nfh-rs-tried-row--week {
+    --nfh-rs-tried-a: 0.28;
+}
+
+.nfh-rs-tried-row--month {
+    --nfh-rs-tried-a: 0.2;
+}
+
+.nfh-rs-tried-row--quarter {
+    --nfh-rs-tried-a: 0.13;
+}
+
+.nfh-rs-tried-row--half {
+    --nfh-rs-tried-a: 0.07;
+}
+
+.nfh-rs-tried {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background-color: rgba(142, 98, 214, 0.85);
+    color: #fff;
+    font: 10px/15px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: help;
+}
+
+.nfh-rs-tried--quarter,
+.nfh-rs-tried--half {
+    background-color: rgba(142, 98, 214, 0.45);
+}
+
+/* Recruiting attempts and staff notes in the profile's reputation box */
+.nfh-rn {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.nfh-rn-head {
+    margin: 10px 0 4px;
+    font-weight: 700;
+}
+
+.nfh-rn-list {
+    margin: 0 0 6px;
+    padding-left: 16px;
+    list-style: disc;
+}
+
+.nfh-rn-list li {
+    margin-bottom: 2px;
+}
+
+.nfh-rn-muted {
+    color: var(--nfh-list-key);
+}
+
+.nfh-rn-error {
+    margin-top: 6px;
+    color: #d33;
+}
+
+.nfh-rn-note {
+    margin-bottom: 6px;
+    padding: 5px 7px;
+    border-left: 3px solid var(--nfh-border);
+    border-radius: 3px;
+    background-color: var(--nfh-container-bg);
+}
+
+.nfh-rn-note-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nfh-rn-btn {
+    margin-top: 4px;
+    padding: 3px 8px;
+    border: 1px solid var(--nfh-border);
+    border-radius: 5px;
+    background-color: var(--nfh-section-bg);
+    color: var(--nfh-text);
+    cursor: pointer;
+}
+
+.nfh-rn-btn:hover {
+    background-color: var(--nfh-btn-hover);
+}
+
+.nfh-rn-btn--primary {
+    border-color: #4caf50;
+}
+
+.nfh-rn-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.nfh-rn-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.nfh-rn-text {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56px;
+    padding: 4px 6px;
+    border: 1px solid var(--nfh-border);
+    border-radius: 4px;
+    background-color: var(--nfh-container-bg);
+    color: var(--nfh-text);
+    font: inherit;
+    resize: vertical;
+}
+
+.nfh-rn-actions {
+    display: flex;
+    gap: 6px;
+}
+
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */
 #nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {
     position: relative;
@@ -2697,7 +3322,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     "nfhOcWeights",
     "nfhOcHint",
     "nfhOcItemShow",
-    "nfhOcFinePanel"
+    "nfhOcFinePanel",
+    "nfhRsAutoWarned"
   ];
   var UNSAVED_KEY = "nfhNativeStorageUnsaved";
   var LOAD_TIMEOUT_MS = 3e3;
@@ -3138,13 +3764,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       saved2 = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || "null");
     } catch (e) {
     }
-    const known = saved2 && typeof saved2.reviving === "boolean";
-    const fresh2 = known && saved2.timestamp && Date.now() - saved2.timestamp < PERMISSIONS_CACHE_TTL_MS;
+    const known2 = saved2 && typeof saved2.reviving === "boolean";
+    const fresh2 = known2 && saved2.timestamp && Date.now() - saved2.timestamp < PERMISSIONS_CACHE_TTL_MS;
     if (!fresh2 && !staleRefreshStarted && getApiToken()) {
       staleRefreshStarted = true;
       refreshUserRole();
     }
-    return known ? saved2.reviving : null;
+    return known2 ? saved2.reviving : null;
   }
   var RECRUITING_PERMISSION = "recruiting.predict";
   function cachedPermissions() {
@@ -5394,8 +6020,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const roleKey = keyFor(roleName);
     const local = cprState().known[`${crimeKey}|${roleKey}`];
     const remote = board && board.me && board.me.cprs && board.me.cprs[crimeKey];
-    const known = [local, remote ? remote[roleKey] : void 0].filter((cpr) => typeof cpr === "number");
-    return known.length > 0 ? Math.max(...known) : null;
+    const known2 = [local, remote ? remote[roleKey] : void 0].filter((cpr) => typeof cpr === "number");
+    return known2.length > 0 ? Math.max(...known2) : null;
   }
   var SPAWN_KEY = "nfhOcSpawnAsked";
   function spawnAskedUntil() {
@@ -5823,19 +6449,19 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         status.textContent = await copyText(reference.value, reference) ? "Reference copied." : "Could not copy: type it out instead.";
         return;
       }
-      const send = event.target.closest("[data-nfh-debug-send]");
-      if (send && !send.disabled) {
-        send.disabled = true;
+      const send2 = event.target.closest("[data-nfh-debug-send]");
+      if (send2 && !send2.disabled) {
+        send2.disabled = true;
         status.textContent = "Sending...";
         const outcome = await sendDebugInfo(report2);
         if (outcome.reference) {
           reference.value = outcome.reference;
           sent2.hidden = false;
           status.textContent = "";
-          send.remove();
+          send2.remove();
         } else {
           status.textContent = `${outcome.error} You can still copy the report.`;
-          send.disabled = false;
+          send2.disabled = false;
         }
       }
     });
@@ -7294,8 +7920,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       return String(presetCrimeId);
     }
     if (reason.default_crime_id !== null && reason.default_crime_id !== void 0) {
-      const known = crimes.some((c) => String(c.crime_id) === String(reason.default_crime_id));
-      if (known) return String(reason.default_crime_id);
+      const known2 = crimes.some((c) => String(c.crime_id) === String(reason.default_crime_id));
+      if (known2) return String(reason.default_crime_id);
     }
     return null;
   }
@@ -7374,7 +8000,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       issued: null
     };
     state10.crime = state10.reason ? defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null) : null;
-    const render7 = () => {
+    const render8 = () => {
       if (state10.issued) {
         const fine = state10.issued;
         container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-done">
@@ -7415,7 +8041,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const issue = async (force = false) => {
       state10.busy = true;
       state10.error = null;
-      render7();
+      render8();
       try {
         const payload = {
           player_id: Number(opts.playerId),
@@ -7441,7 +8067,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         }
       }
       state10.busy = false;
-      render7();
+      render8();
     };
     container.onchange = (event) => {
       const field = event.target.getAttribute("data-ocf");
@@ -7449,7 +8075,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         state10.reason = event.target.value;
         state10.crime = defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null);
         state10.forceNext = false;
-        render7();
+        render8();
       } else if (field === "crime") {
         state10.crime = event.target.value || null;
       }
@@ -7467,7 +8093,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         if (opts.onClose) opts.onClose();
       }
     };
-    render7();
+    render8();
   }
   function recordHtml(record) {
     return `<details class="nfh-ocf-record"><summary>Their OC record (${record.length})</summary><ul>${record.map(
@@ -9579,13 +10205,60 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return next;
   }
   function isFinished(status) {
-    return status === "completed" || status === "failed";
+    return status === "completed" || status === "failed" || status === "cancelled";
+  }
+  function lookupLeftBehind(pendingIds, pageIds) {
+    if (!pendingIds.size) return false;
+    const onPage2 = new Set(pageIds);
+    return ![...pendingIds].some((id) => onPage2.has(id));
+  }
+  var SCORE_CACHE_TTL_MS = 12 * 60 * 60 * 1e3;
+  var SCORE_CACHE_MAX = 1500;
+  function cacheResults(cache, results, now) {
+    for (const result of results) {
+      if (result?.state === "scored" && result.player_id) cache[result.player_id] = { t: now, r: result };
+    }
+    return pruneScoreCache(cache, now);
+  }
+  function cachedResult(cache, id, now) {
+    const entry = cache?.[id];
+    return entry && now - entry.t < SCORE_CACHE_TTL_MS ? entry.r : null;
+  }
+  function pruneScoreCache(cache, now, max = SCORE_CACHE_MAX) {
+    const fresh2 = Object.entries(cache || {}).filter(([, entry]) => entry && now - entry.t < SCORE_CACHE_TTL_MS);
+    fresh2.sort((a, b) => b[1].t - a[1].t);
+    return Object.fromEntries(fresh2.slice(0, max));
+  }
+  var TINTED_PAGES = /* @__PURE__ */ new Set(["halloffame", "search"]);
+  function attemptTint(days) {
+    if (days === null || days === void 0 || Number.isNaN(Number(days))) return null;
+    const n = Number(days);
+    if (n < 0 || n > 180) return null;
+    if (n <= 7) return "week";
+    if (n <= 30) return "month";
+    if (n <= 90) return "quarter";
+    return "half";
+  }
+  function agoText(days) {
+    const n = Math.max(0, Math.floor(Number(days)));
+    if (n === 0) return "today";
+    if (n < 31) return `${n}d ago`;
+    return `${Math.floor(n / 30)}mo ago`;
+  }
+  function attemptTag(attempt) {
+    const count = attempt.count > 1 ? `, ${attempt.count} attempts in 6 months` : "";
+    const by = attempt.faction ? ` by ${attempt.faction}` : "";
+    return {
+      text: `Tried ${agoText(attempt.days)}`,
+      title: `Someone tried to recruit them ${agoText(attempt.days)}${by}${count}. Check their profile's notes before trying again.`
+    };
   }
   function progressText(lookup, results) {
     if (!lookup) return "";
     const failed = [...results.values()].filter((result) => result.state === "failed").length;
     if (!isFinished(lookup.status)) return `Scoring ${lookup.done} of ${lookup.total}\u2026`;
     if (lookup.status === "failed") return `Stopped after ${lookup.done} of ${lookup.total}.`;
+    if (lookup.status === "cancelled") return `Stopped after ${lookup.done} of ${lookup.total}.`;
     return failed ? `Scored ${lookup.total - failed} of ${lookup.total} (${failed} couldn't be read).` : `Scored ${lookup.total} ${lookup.total === 1 ? "player" : "players"}.`;
   }
 
@@ -9850,9 +10523,71 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     }
   };
 
+  // src/features/recruiting-scores/tints.js
+  var KEEP_MS = 5 * 60 * 1e3;
+  var TINT_CLASSES = ["nfh-rs-tried-row", "nfh-rs-tried-row--week", "nfh-rs-tried-row--month", "nfh-rs-tried-row--quarter", "nfh-rs-tried-row--half"];
+  var known = /* @__PURE__ */ new Map();
+  var asking = /* @__PURE__ */ new Set();
+  async function ask2(ids) {
+    ids.forEach((id) => asking.add(id));
+    try {
+      const answer = await api("/recruiting/attempts/recent", {
+        method: "POST",
+        data: { player_ids: ids }
+      });
+      const now = Date.now();
+      for (const id of ids) known.set(id, { at: now, attempt: answer.attempts?.[id] || null });
+      return true;
+    } catch (error) {
+      LogInfo("[recruiting-scores] recent attempts", error);
+      const now = Date.now();
+      for (const id of ids) if (!known.has(id)) known.set(id, { at: now, attempt: null });
+      return false;
+    } finally {
+      ids.forEach((id) => asking.delete(id));
+    }
+  }
+  function paint(entry) {
+    const attempt = known.get(entry.id)?.attempt;
+    const tint = attempt ? attemptTint(attempt.days) : null;
+    const row2 = entry.row;
+    if (row2) {
+      const wanted = tint ? ["nfh-rs-tried-row", `nfh-rs-tried-row--${tint}`] : [];
+      for (const name of TINT_CLASSES) row2.classList.toggle(name, wanted.includes(name));
+    }
+    const container = entry.host.parentElement;
+    let tag = container?.querySelector(`:scope > .nfh-rs-tried[data-player="${entry.id}"]`);
+    if (!tint) {
+      tag?.remove();
+      return;
+    }
+    const { text, title } = attemptTag(attempt);
+    if (!tag) {
+      tag = document.createElement("span");
+      tag.className = "nfh-rs-tried";
+      tag.dataset.player = String(entry.id);
+      const slot = entry.host.nextElementSibling?.classList.contains("nfh-rs-slot") ? entry.host.nextElementSibling : entry.host;
+      slot.insertAdjacentElement("afterend", tag);
+    }
+    const html = escapeHtml(text);
+    if (tag.innerHTML !== html) tag.innerHTML = html;
+    tag.title = title;
+    tag.className = `nfh-rs-tried nfh-rs-tried--${tint}`;
+  }
+  function refreshTints(kind2, entries) {
+    if (!TINTED_PAGES.has(kind2)) return;
+    entries.forEach(paint);
+    const now = Date.now();
+    const missing = entries.map((entry) => entry.id).filter((id) => !asking.has(id) && !(known.has(id) && now - known.get(id).at < KEEP_MS));
+    if (!missing.length) return;
+    ask2(missing.slice(0, 100)).then(() => entries.forEach(paint));
+  }
+
   // src/features/recruiting-scores/bulk.js
   var POLL_MS2 = 2e3;
   var MAX_PLAYERS = 100;
+  var CACHE_KEY3 = "nfh_rs_scores";
+  var AUTO_WARNED_KEY = "nfhRsAutoWarned";
   var state6 = {
     allowed: null,
     results: /* @__PURE__ */ new Map(),
@@ -9864,7 +10599,11 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     cursor: 0,
     starting: false,
     error: null,
-    open: /* @__PURE__ */ new Set()
+    open: /* @__PURE__ */ new Set(),
+    auto: false,
+    // "Auto-score each page": this page's memory only
+    autoKind: null,
+    confirmingAuto: false
   };
   var pollTimer2 = null;
   var redrawTimer2 = null;
@@ -9876,17 +10615,94 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return selector ? document.querySelector(selector) : contentRoot();
   }
   var entriesOnPage = () => playerEntries(listRoot());
+  function readCache3() {
+    try {
+      return JSON.parse(localStorage.getItem(CACHE_KEY3) || "{}") || {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function keepScores(results) {
+    if (!results?.some((result) => result?.state === "scored")) return;
+    try {
+      localStorage.setItem(CACHE_KEY3, JSON.stringify(cacheResults(readCache3(), results, Date.now())));
+    } catch (error) {
+      LogInfo("[recruiting-scores] couldn't keep scores", error);
+    }
+  }
+  function fillFromCache(ids) {
+    const missing = ids.filter((id) => !state6.results.has(id) && !state6.pending.has(id));
+    if (!missing.length) return;
+    const cache = readCache3();
+    const now = Date.now();
+    for (const id of missing) {
+      const result = cachedResult(cache, id, now);
+      if (result) state6.results.set(id, result);
+    }
+  }
   function barHtml2(entries) {
     const ids = entries.map((entry) => entry.id);
     const todo = unscoredIds(ids, state6.results).filter((id) => !state6.pending.has(id));
     const running = state6.lookup && !isFinished(state6.lookup.status);
     const scoredHere = ids.filter((id) => state6.results.get(id)?.state === "scored").length;
+    if (state6.confirmingAuto) {
+      return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>
+      <span class="nfh-rs-auto-warn">Auto-score scores every page of this list as you open it. Each page means Torn API reads and work for nuke.family, so it only stays on while you're on this page and turns itself off when you leave. Use it while you're actively recruiting.</span>
+      <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="auto-yes">Turn it on</button>
+      <button type="button" class="nfh-cw-btn" data-rs-bar="auto-no">Not now</button>`;
+    }
     let label;
     if (!scoredHere && !state6.pending.size) label = `Score this page (${Math.min(todo.length, MAX_PLAYERS)})`;
     else label = `Score ${Math.min(todo.length, MAX_PLAYERS)} more`;
-    const button3 = todo.length && !running ? `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="score"${state6.starting ? " disabled" : ""}>${escapeHtml(label)}</button>` : "";
+    const button3 = todo.length && !running && !state6.auto ? `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="score"${state6.starting ? " disabled" : ""}>${escapeHtml(label)}</button>` : "";
+    const auto = `<label class="nfh-rs-auto" title="Score each page of this list as it opens. Turns itself off when you leave this page."><input type="checkbox" data-rs-bar="auto"${state6.auto ? " checked" : ""}> Auto-score each page</label>`;
     const status = state6.error ? `<span class="nfh-cw-error">${escapeHtml(state6.error)}</span>` : `<span class="nfh-cw-muted">${escapeHtml(state6.lookup ? progressText(state6.lookup, state6.results) : `${ids.length} players on this page. Click a badge for its reasons.`)}</span>`;
-    return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>${button3}<span class="nfh-rs-bar-status">${status}</span>`;
+    return `<span class="nfh-cw-heading"><strong>Recruiting scores</strong></span>${button3}${auto}<span class="nfh-rs-bar-status">${status}</span>`;
+  }
+  function onBarClick(event) {
+    const control = event.target.closest("[data-rs-bar]");
+    if (!control || control.dataset.rsBar === "auto") return;
+    event.preventDefault();
+    const action = control.dataset.rsBar;
+    if (action === "score") start();
+    if (action === "auto-yes") {
+      try {
+        setItem(AUTO_WARNED_KEY, "true");
+      } catch (error) {
+      }
+      state6.confirmingAuto = false;
+      setAuto(true);
+    }
+    if (action === "auto-no") {
+      state6.confirmingAuto = false;
+      schedule3(0);
+    }
+  }
+  function onBarChange(event) {
+    const box = event.target.closest('[data-rs-bar="auto"]');
+    if (!box) return;
+    if (!box.checked) {
+      setAuto(false);
+      return;
+    }
+    let warned = null;
+    try {
+      warned = getItem(AUTO_WARNED_KEY);
+    } catch (error) {
+    }
+    if (warned === "true") {
+      setAuto(true);
+    } else {
+      box.checked = false;
+      state6.confirmingAuto = true;
+      schedule3(0);
+    }
+  }
+  function setAuto(on) {
+    state6.auto = on;
+    state6.autoKind = on ? kind() : null;
+    if (on) state6.error = null;
+    schedule3(0);
   }
   function renderBar4(container, entries) {
     let bar2 = document.getElementById("nfh-rs-bar");
@@ -9898,12 +10714,8 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       bar2 = document.createElement("div");
       bar2.id = "nfh-rs-bar";
       bar2.className = "nfh-cw nfh-rs-bar";
-      bar2.addEventListener("click", (event) => {
-        if (event.target.closest('[data-rs-bar="score"]')) {
-          event.preventDefault();
-          start();
-        }
-      });
+      bar2.addEventListener("click", onBarClick);
+      bar2.addEventListener("change", onBarChange);
     }
     const before = PAGE_LISTS[kind()]?.bar ? document.querySelector(PAGE_LISTS[kind()].bar) : null;
     const title = container.querySelector(":scope > .content-title");
@@ -9915,7 +10727,10 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       container.prepend(bar2);
     }
     const html = `<div class="nfh-cw-bar">${barHtml2(entries)}</div>`;
-    if (bar2.innerHTML !== html) bar2.innerHTML = html;
+    if (bar2.dataset.rendered !== html) {
+      bar2.innerHTML = html;
+      bar2.dataset.rendered = html;
+    }
   }
   async function start() {
     if (state6.starting || state6.lookup && !isFinished(state6.lookup.status)) return;
@@ -9928,7 +10743,10 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     state6.error = null;
     schedule3(0);
     try {
-      const answer = await api("/candidate-score/bulk", { method: "POST", data: { player_ids: ids, page: kind() } });
+      const answer = await api("/candidate-score/bulk", {
+        method: "POST",
+        data: { player_ids: ids, page: kind() }
+      });
       ids.forEach((id) => {
         state6.results.delete(id);
         state6.pending.add(id);
@@ -9937,10 +10755,38 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     } catch (error) {
       LogInfo("[recruiting-scores] bulk", error);
       state6.error = errorText(error);
+      if (state6.auto) {
+        state6.auto = false;
+        state6.error = `Auto-score turned off. ${state6.error}`;
+      }
     } finally {
       state6.starting = false;
       schedule3(0);
     }
+  }
+  async function cancelLookup() {
+    const lookup = state6.lookup;
+    if (!lookup || isFinished(lookup.status)) return;
+    clearTimeout(pollTimer2);
+    pollTimer2 = null;
+    state6.lookup = { ...lookup, status: "cancelled" };
+    state6.pending.clear();
+    try {
+      const answer = await api(`/candidate-score/bulk/${lookup.id}/cancel?after=${state6.cursor}`, { method: "POST" });
+      if (state6.lookup?.id === lookup.id) {
+        state6.lookup = {
+          id: answer.id,
+          status: answer.status,
+          total: answer.total,
+          done: answer.done
+        };
+        state6.cursor = applyProgress(state6.results, answer, state6.cursor);
+        keepScores(answer.results);
+      }
+    } catch (error) {
+      LogInfo("[recruiting-scores] cancel", error);
+    }
+    schedule3(0);
   }
   function errorText(error) {
     if (error instanceof ApiError) {
@@ -9951,8 +10797,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     return "Couldn't reach nuke.family. Try again in a moment.";
   }
   function track(answer, cursor) {
-    state6.lookup = { id: answer.id, status: answer.status, total: answer.total, done: answer.done };
+    state6.lookup = {
+      id: answer.id,
+      status: answer.status,
+      total: answer.total,
+      done: answer.done
+    };
     state6.cursor = applyProgress(state6.results, answer, cursor);
+    keepScores(answer.results);
     for (const result of answer.results || []) state6.pending.delete(result.player_id);
     if (isFinished(answer.status)) {
       state6.pending.clear();
@@ -9989,7 +10841,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function slotState2(id) {
     const result = state6.results.get(id);
     if (result?.state === "scored") return { kind: "score", data: result };
-    if (result?.state === "failed") return { kind: "note", text: "?", title: result.error || "Couldn't be scored." };
+    if (result?.state === "failed")
+      return {
+        kind: "note",
+        text: "?",
+        title: result.error || "Couldn't be scored."
+      };
     if (state6.pending.has(id)) return { kind: "busy" };
     return null;
   }
@@ -10003,6 +10860,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!kind() || !container || state6.allowed !== true) return;
     observe3(container);
     const entries = entriesOnPage();
+    const ids = entries.map((entry) => entry.id);
+    fillFromCache(ids);
+    if (state6.lookup && !isFinished(state6.lookup.status) && lookupLeftBehind(state6.pending, ids)) cancelLookup();
+    if (state6.auto && state6.autoKind !== kind()) state6.auto = false;
+    if (state6.auto && !state6.starting && !(state6.lookup && !isFinished(state6.lookup.status))) {
+      const todo = unscoredIds(ids, state6.results).filter((id) => !state6.pending.has(id) && !state6.results.has(id));
+      if (todo.length) start();
+    }
     renderBar4(container, entries);
     for (const entry of entries) {
       upsertSlot(entry, slotState2(entry.id), onAction2, { compact: true });
@@ -10012,6 +10877,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         schedule3(0);
       });
     }
+    refreshTints(kind(), entries);
   }
   function schedule3(delay = 250) {
     clearTimeout(redrawTimer2);
@@ -10024,7 +10890,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     observer5 = new MutationObserver((records) => {
       const ours = records.every(
         (record) => [...record.addedNodes, ...record.removedNodes].every(
-          (node) => node.nodeType !== 1 || node.closest?.(".nfh-rs-slot, .nfh-rs-detail, #nfh-rs-bar") || /(^|\s)nfh-rs/.test(node.className || "") || node.id === "nfh-rs-bar"
+          (node) => node.nodeType !== 1 || node.closest?.(".nfh-rs-slot, .nfh-rs-detail, .nfh-rs-tried, #nfh-rs-bar") || /(^|\s)nfh-rs/.test(node.className || "") || node.id === "nfh-rs-bar"
         )
       );
       if (!ours) schedule3();
@@ -10038,12 +10904,20 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       if (!kind()) {
         observer5?.disconnect();
         observed3 = null;
+        state6.auto = false;
+        if (state6.lookup && !isFinished(state6.lookup.status)) cancelLookup();
         document.getElementById("nfh-rs-bar")?.remove();
         return;
       }
       if (state6.allowed === null) {
         const permissions = await getOwnPermissions();
         state6.allowed = permissions.includes(RECRUITING_PERMISSION);
+        if (state6.allowed) {
+          try {
+            localStorage.setItem(CACHE_KEY3, JSON.stringify(pruneScoreCache(readCache3(), Date.now())));
+          } catch (error) {
+          }
+        }
       }
       if (!state6.allowed) {
         clearAll2();
@@ -10103,7 +10977,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   // src/features/stocks/index.js
   var ROOT3 = "#stockmarketroot";
   var BAR_ID3 = "nfh-stock-bar";
-  var CACHE_KEY3 = "nfhStockSignals";
+  var CACHE_KEY4 = "nfhStockSignals";
   var DENIED_KEY2 = "nfhStockSignalsDenied";
   var CACHE_MS2 = 2 * 60 * 1e3;
   var DENIED_MS2 = 12 * 60 * 60 * 1e3;
@@ -10129,14 +11003,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (state7.loading) return state7.loading;
     const denied = readJson4(DENIED_KEY2);
     if (denied && Date.now() - denied < DENIED_MS2) return null;
-    const cached = readJson4(CACHE_KEY3);
+    const cached = readJson4(CACHE_KEY4);
     if (cached && Date.now() - cached.at < CACHE_MS2) {
       state7.data = cached.data;
       return state7.data;
     }
     state7.loading = api("/stocks/signals").then((data) => {
       state7.data = data;
-      writeJson2(CACHE_KEY3, { at: Date.now(), data });
+      writeJson2(CACHE_KEY4, { at: Date.now(), data });
       return data;
     }).catch((error) => {
       if (error instanceof ApiError && error.status === 403) writeJson2(DENIED_KEY2, Date.now());
@@ -10911,6 +11785,210 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     init: init6
   };
 
+  // src/features/recruiting-notes-logic.js
+  var DAY_MS = 24 * 60 * 60 * 1e3;
+  function shortDate(iso2) {
+    const date = new Date(iso2);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+  }
+  function daysSince2(iso2, now) {
+    const at = new Date(iso2).getTime();
+    if (Number.isNaN(at)) return null;
+    return Math.max(0, Math.floor((now - at) / DAY_MS));
+  }
+  function whenText(iso2, now) {
+    const days = daysSince2(iso2, now);
+    return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
+  }
+  function attemptParts(attempt, now) {
+    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
+    return {
+      when: whenText(attempt.at, now),
+      who,
+      faction: attempt.faction?.name || null,
+      score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite)))
+    };
+  }
+  function noteMeta(note, attempts = []) {
+    const author = note.author?.name || "Someone";
+    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
+    if (note.at) parts.push(shortDate(note.at));
+    const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
+    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
+    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
+    return parts.join(" \xB7 ");
+  }
+
+  // src/features/recruiting-notes.js
+  function errorText2(error) {
+    if (error instanceof ApiError) {
+      if (error.status === 403) return "You don't have permission to do that.";
+      if (error.body?.message) return error.body.message;
+    }
+    return "Couldn't reach nuke.family. Try again in a moment.";
+  }
+  function attemptHtml(attempt, now) {
+    const parts = attemptParts(attempt, now);
+    const faction = parts.faction ? ` <span class="nfh-rn-muted">(${escapeHtml(parts.faction)})</span>` : "";
+    const score = parts.score ? ` \xB7 score <strong>${escapeHtml(parts.score)}</strong>` : "";
+    const remove = attempt.can_remove ? ` <button type="button" class="nfh-rn-link" data-rn="remove-attempt" data-id="${attempt.id}">Take back</button>` : "";
+    return `<li>${escapeHtml(parts.when)} \xB7 ${escapeHtml(parts.who)}${faction}${score}${remove}</li>`;
+  }
+  function noteHtml(note, box) {
+    if (box.editing === note.id) {
+      return `<div class="nfh-rn-note">
+      <textarea class="nfh-rn-text" data-rn-field="edit" maxlength="${box.data.note_max || 2e3}">${escapeHtml(note.body)}</textarea>
+      <div class="nfh-rn-actions">
+        <button type="button" class="nfh-rn-btn nfh-rn-btn--primary" data-rn="save-edit" data-id="${note.id}"${box.busy ? " disabled" : ""}>Save</button>
+        <button type="button" class="nfh-rn-btn" data-rn="cancel">Cancel</button>
+      </div>
+    </div>`;
+    }
+    const remove = note.can_delete ? ` \xB7 <button type="button" class="nfh-rn-link" data-rn="delete-note" data-id="${note.id}">Delete</button>` : "";
+    return `<div class="nfh-rn-note">
+    <div class="nfh-rn-note-body">${escapeHtml(note.body)}</div>
+    <div class="nfh-rn-muted">${escapeHtml(noteMeta(note, box.data.attempts))} \xB7 <button type="button" class="nfh-rn-link" data-rn="edit" data-id="${note.id}">Edit</button>${remove}</div>
+  </div>`;
+  }
+  function formHtml2(box, kind2) {
+    const marking = kind2 === "mark";
+    return `<div class="nfh-rn-form">
+    <textarea class="nfh-rn-text" data-rn-field="${kind2}" maxlength="${box.data.note_max || 2e3}" placeholder="${marking ? "Notes on this attempt (optional): what you offered, what they said" : "A note for other staff"}"></textarea>
+    <div class="nfh-rn-actions">
+      <button type="button" class="nfh-rn-btn nfh-rn-btn--primary" data-rn="${marking ? "save-attempt" : "save-note"}"${box.busy ? " disabled" : ""}>${marking ? "Save attempt" : "Save note"}</button>
+      <button type="button" class="nfh-rn-btn" data-rn="cancel">Cancel</button>
+    </div>
+  </div>`;
+  }
+  function render6(box) {
+    const { data } = box;
+    const now = Date.now();
+    let html = "";
+    if (!data) {
+      html = box.error ? `<div class="nfh-rn-error">${escapeHtml(box.error)}</div>` : `<div class="nfh-rn-muted">Loading recruiting notes\u2026</div>`;
+      box.element.innerHTML = html;
+      return;
+    }
+    if (!data.family_member || data.attempts.length) {
+      html += `<div class="nfh-rn-head">Recruiting attempts</div>`;
+      html += data.attempts.length ? `<ul class="nfh-rn-list">${data.attempts.map((attempt) => attemptHtml(attempt, now)).join("")}</ul>` : `<div class="nfh-rn-muted">No one has marked an attempt to recruit them.</div>`;
+      if (data.can_mark) {
+        html += box.mode === "mark" ? formHtml2(box, "mark") : `<button type="button" class="nfh-rn-btn" data-rn="mark">Mark recruiting attempt</button>`;
+      }
+    }
+    html += `<div class="nfh-rn-head">Staff notes</div>`;
+    html += data.notes.length ? data.notes.map((note) => noteHtml(note, box)).join("") : `<div class="nfh-rn-muted">No notes yet.</div>`;
+    html += box.mode === "note" ? formHtml2(box, "note") : `<button type="button" class="nfh-rn-btn" data-rn="add-note">Add note</button>`;
+    if (box.error) html += `<div class="nfh-rn-error">${escapeHtml(box.error)}</div>`;
+    box.element.innerHTML = html;
+    const field = box.element.querySelector("[data-rn-field]");
+    if (field && box.focus) {
+      field.focus();
+      box.focus = false;
+    }
+  }
+  async function send(box, path, data) {
+    box.busy = true;
+    box.error = null;
+    render6(box);
+    try {
+      const answer = await api(path, { method: "POST", data });
+      box.data = answer.data;
+      box.mode = null;
+      box.editing = null;
+    } catch (error) {
+      LogInfo("[recruiting-notes]", error);
+      box.error = errorText2(error);
+    } finally {
+      box.busy = false;
+      render6(box);
+    }
+  }
+  function onClick5(box, event) {
+    const control = event.target.closest("[data-rn]");
+    if (!control || box.busy) return;
+    event.preventDefault();
+    const id = Number(control.dataset.id);
+    const text = (field) => box.element.querySelector(`[data-rn-field="${field}"]`)?.value ?? "";
+    switch (control.dataset.rn) {
+      case "mark":
+      case "add-note":
+        box.mode = control.dataset.rn === "mark" ? "mark" : "note";
+        box.editing = null;
+        box.focus = true;
+        box.error = null;
+        render6(box);
+        break;
+      case "edit":
+        box.editing = id;
+        box.mode = null;
+        box.focus = true;
+        box.error = null;
+        render6(box);
+        break;
+      case "cancel":
+        box.mode = null;
+        box.editing = null;
+        box.error = null;
+        render6(box);
+        break;
+      case "save-attempt":
+        send(box, `/recruiting/players/${box.playerId}/attempts`, {
+          name: getPlayerName() || void 0,
+          note: text("mark") || void 0
+        });
+        break;
+      case "save-note":
+        send(box, `/recruiting/players/${box.playerId}/notes`, {
+          body: text("note")
+        });
+        break;
+      case "save-edit":
+        send(box, `/recruiting/notes/${id}`, { body: text("edit") });
+        break;
+      case "delete-note":
+        if (window.confirm("Delete this note for everyone?")) send(box, `/recruiting/notes/${id}/delete`);
+        break;
+      case "remove-attempt":
+        if (window.confirm("Take back this recruiting attempt?")) send(box, `/recruiting/attempts/${id}/delete`);
+        break;
+    }
+  }
+  async function maybeAddRecruitingNotes(container, playerId) {
+    const permissions = await getOwnPermissions();
+    if (!permissions.includes(RECRUITING_PERMISSION)) return;
+    if (container.querySelector(".nfh-rn")) return;
+    const element = document.createElement("div");
+    element.className = "nfh-rn";
+    container.appendChild(element);
+    const box = {
+      element,
+      playerId,
+      data: null,
+      mode: null,
+      editing: null,
+      busy: false,
+      error: null,
+      focus: false
+    };
+    element.addEventListener("click", (event) => onClick5(box, event));
+    render6(box);
+    try {
+      const answer = await api(`/recruiting/players/${playerId}`);
+      box.data = answer.data;
+    } catch (error) {
+      LogInfo("[recruiting-notes] load", error);
+      box.error = errorText2(error);
+    }
+    render6(box);
+  }
+
   // src/features/reputation.js
   var REPUTATION_CACHE_PREFIX = "nfh_reputation_";
   var REPUTATION_CACHE_TTL_MS = 60 * 60 * 1e3;
@@ -10987,7 +12065,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (!data) {
       return;
     }
-    const elm = await waitForElm("div.profile-left-wrapper");
+    const anchor = await waitForElm(".profile-status.m-top10");
     if (document.querySelector(".nfh-reputation")) {
       return;
     }
@@ -11005,16 +12083,17 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     li.innerHTML = `<span class="nfh-list-key">Paid Revives:</span><span class="nfh-list-value"><strong>${escapeHtml(data.paid_revives_90d)}</strong> confirmed paid revive${data.paid_revives_90d !== 1 ? "s" : ""} (last ${escapeHtml(data.window_days)} days)</span>`;
     list.appendChild(li);
     container.appendChild(list);
-    maybeAddRecruitingButton(container, playerId);
+    maybeAddRecruitingButton(container, playerId).then(
+      () => maybeAddRecruitingNotes(container, playerId)
+    );
     innerDiv.appendChild(title);
     innerDiv.appendChild(container);
     outerDiv.appendChild(innerDiv);
-    const firstChild = elm.firstChild;
-    if (firstChild && firstChild.nextSibling) {
-      elm.insertBefore(outerDiv, firstChild.nextSibling);
-    } else {
-      elm.appendChild(outerDiv);
-    }
+    const shitlist = anchor.parentNode.querySelector(
+      ":scope > .nfh-shitlist-profile"
+    );
+    if (shitlist) shitlist.insertAdjacentElement("afterend", outerDiv);
+    else anchor.parentNode.append(outerDiv);
     LogInfo(
       `Reputation section injected for player ${playerId}: ${data.paid_revives_90d} paid revives`
     );
@@ -11042,7 +12121,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       }
       return { recentAttacks: attacks, users, userFactionID: factionId ?? feed.userFactionID ?? null };
     };
-    const send = (source, detail) => {
+    const send2 = (source, detail) => {
       try {
         document.dispatchEvent(new CustomEvent(eventName, { detail: JSON.stringify({ source, ...detail }) }));
       } catch (e) {
@@ -11061,10 +12140,10 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       try {
         if (typeof body === "string") body = JSON.parse(body);
         const feed = findFeed(body, 0);
-        if (feed) send(source, { feed: pick(feed, body && body.userFactionID), keys: Object.keys(body || {}).slice(0, 20) });
-        else send(source, { feed: null, keys: Object.keys(body || {}).slice(0, 20) });
+        if (feed) send2(source, { feed: pick(feed, body && body.userFactionID), keys: Object.keys(body || {}).slice(0, 20) });
+        else send2(source, { feed: null, keys: Object.keys(body || {}).slice(0, 20) });
       } catch (e) {
-        send(source, { feed: null, error: "not_json" });
+        send2(source, { feed: null, error: "not_json" });
       }
     };
     const isChainFeed = (url) => /faction_wars\.php/.test(url) && /step=getwardata/.test(url) && /wardescid=chain/.test(url);
@@ -11085,7 +12164,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         return sendRequest.apply(this, arguments);
       };
     } catch (e) {
-      send("xhr", { feed: null, error: "wrap_failed" });
+      send2("xhr", { feed: null, error: "wrap_failed" });
     }
     try {
       const pageFetch = window.fetch;
@@ -11104,7 +12183,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         };
       }
     } catch (e) {
-      send("fetch", { feed: null, error: "wrap_failed" });
+      send2("fetch", { feed: null, error: "wrap_failed" });
     }
     let lastSeen = "";
     let lastList = null;
@@ -11125,13 +12204,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
           const seen = props.warDesc.recentAttacks.map((attack2) => [attack2.publicID, attack2.respect, attack2.result, attack2.retal].join(":")).join(",");
           if (seen !== lastSeen) {
             lastSeen = seen;
-            send("react", { feed: pick(props.warDesc, props.userFactionID) });
+            send2("react", { feed: pick(props.warDesc, props.userFactionID) });
           }
           return;
         }
       }
     }, 2e3);
-    send("ready", { ready: true });
+    send2("ready", { ready: true });
   }
   var ATTACK_FIELDS = ["publicID", "attackerID", "defenderID", "firstUserID", "secondUserID", "respect", "finishTimestamp", "result", "stealthAttack", "retal"];
   var USER_FIELDS = ["userID", "factionID", "playername", "factiontag"];
@@ -11744,7 +12823,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     state9.lastAnswerAt = Date.now();
     forgetTags(state9.retals);
     if (getPrefs3().show) announce(state9.retals, serverNow(), attack);
-    render6();
+    render7();
   }
   function isRefusal(error) {
     return error instanceof ApiError && (error.status === 403 || error.status === 404 && !(error.body && error.body.retals));
@@ -11752,7 +12831,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   function showError(text) {
     state9.ui.error = text;
     state9.errorUntil = Date.now() + ERROR_MS;
-    render6();
+    render7();
   }
   function unmount() {
     if (root3) root3.remove();
@@ -11819,7 +12898,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     regions2[name].hidden = html === "";
     return true;
   }
-  function render6() {
+  function render7() {
     if (!root3) return;
     if (state9.ui.error && Date.now() > state9.errorUntil) state9.ui.error = null;
     const prefs4 = getPrefs3();
@@ -11845,12 +12924,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
         regions2[name].dataset.region = name;
         root3.appendChild(regions2[name]);
       }
-      root3.addEventListener("click", onClick5);
+      root3.addEventListener("click", onClick6);
       root3.addEventListener("change", onChange3);
       root3.addEventListener("input", onChange3);
       anchor.insertAdjacentElement("afterend", root3);
     }
-    render6();
+    render7();
     return true;
   }
   function start2() {
@@ -11886,7 +12965,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
   }
   async function changeClaim(enemyId, change) {
     state9.ui.busy = enemyId;
-    render6();
+    render7();
     try {
       take(await change(enemyId));
       return { ok: true };
@@ -11898,7 +12977,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       return { ok: false, failed: true };
     } finally {
       state9.ui.busy = null;
-      render6();
+      render7();
     }
   }
   function openAttack(enemyId, tab = null) {
@@ -11924,7 +13003,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     const current = retal ? retalState(retal, now) : "free";
     if (current === "taken") {
       state9.ui.warn = { enemyId, name: retal.claimed_by.name };
-      render6();
+      render7();
       return;
     }
     if (current === "mine" || current === "done") {
@@ -11937,13 +13016,13 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
     if (result.takenBy) {
       if (tab) tab.close();
       state9.ui.warn = { enemyId, name: result.takenBy.name };
-      render6();
+      render7();
       return;
     }
     if (result.failed) showError("Could not claim it on nuke.family; attacking anyway.");
     openAttack(enemyId, tab);
   }
-  function onClick5(event) {
+  function onClick6(event) {
     const target = event.target.closest("[data-action]");
     if (!target || !root3.contains(target)) return;
     const enemyId = Number(target.dataset.enemy);
@@ -11954,7 +13033,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       changeClaim(enemyId, claimRetal).then((result) => {
         if (result.takenBy) {
           state9.ui.warn = { enemyId, name: result.takenBy.name };
-          render6();
+          render7();
         } else if (result.failed) showError("Could not reach nuke.family to claim it.");
       });
     } else if (action === "unclaim") {
@@ -11965,14 +13044,14 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       attack(enemyId);
     } else if (action === "attack-anyway") {
       state9.ui.warn = null;
-      render6();
+      render7();
       openAttack(enemyId);
     } else if (action === "dismiss") {
       state9.ui.warn = null;
-      render6();
+      render7();
     } else if (action === "settings") {
       state9.ui.settingsOpen = !state9.ui.settingsOpen;
-      render6();
+      render7();
     } else if (action === "test-sound") {
       chime(getPrefs3().volume);
     }
@@ -11996,7 +13075,7 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       setPrefs3({ [pref]: Number(input.value) });
     }
     if (pref === "show" && input.checked) state9.lastAnswerAt = 0;
-    if (pref !== "volume") render6();
+    if (pref !== "volume") render7();
   }
   var retals_default = {
     name: "retals",
@@ -12507,7 +13586,12 @@ body.dark-mode .nfh-oc-plan__verdict--ok {
       const shitListEntryContainer = buildShitListEntryContainer();
       shitListProfileDiv.appendChild(headerDiv);
       shitListProfileDiv.appendChild(shitListEntryContainer);
-      injectPoint.parentNode.append(shitListProfileDiv);
+      const reputation = injectPoint.parentNode.querySelector(
+        ":scope > .nfh-reputation"
+      );
+      if (reputation)
+        reputation.insertAdjacentElement("beforebegin", shitListProfileDiv);
+      else injectPoint.parentNode.append(shitListProfileDiv);
       renderShitList();
       waitForElm(
         ".basic-information .info-table a[href^='/factions.php?step=profile&ID=']"

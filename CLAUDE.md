@@ -20,6 +20,10 @@ This script runs on torn.com, so Torn's Scripting Abuse rule covers every featur
 - For BSP or FF Scouter markup on the page, load `torn:torn-ffscouter`: `functionality.md` covers coexisting with the FF Scouter userscript and `developer-terms.md` covers its terms. Another script's stored keys belong to its user; never read them.
 - Never open torn.com with browser automation or the browser pane. Test against the fixtures (`npm test`). When a new page or state is needed, ask for a recorder capture (`fixtures/wanted.json`, see Automated UI tests); for a one-off value, give Justin a console snippet to run and paste back, or a dev build to paste into his userscript manager.
 
+## UI style guide (`STYLEGUIDE.md`)
+
+**Read `STYLEGUIDE.md` before adding or changing any UI the script draws.** It sets the look (Torn's own title bars, buttons and grey rows, each section in its own bordered block for readability), the theme tokens, the shared components in `src/styles.css` ("Shared UI components": panel, block, rows, fact row, message box, tag, meter, form fields), the page widths, the loading/empty/error states, and a checklist. Build new UI from those components; when a feature is reworked, move it onto them. A new component or token goes into the guide in the same change.
+
 ## Build System
 
 The source lives in `src/` as ES modules and is bundled by esbuild into the single userscript file users install: `nuke-family-helper.user.js` at the repo root. **Never edit `nuke-family-helper.user.js` directly** — edit `src/` and rebuild. CI (`.github/workflows/verify-build.yml`) fails if the committed file doesn't match a fresh production build.
@@ -106,6 +110,6 @@ Before releasing: run through `TESTING.md`, bump `version` in `package.json`, `n
 
 ### Conventions
 
-- All injected elements use the `nfh-` CSS class prefix; styles live in `src/styles.css` (theme-aware via CSS variables).
+- All injected elements use the `nfh-` CSS class prefix; styles live in `src/styles.css` (theme-aware via the `--nfh-*` tokens). How UI should look and which shared components to use: `STYLEGUIDE.md`.
 - `LogInfo()` (in `core/log.js`) for debug logging — it's a no-op in production builds; don't use bare `console.log` except for real errors.
 - localStorage keys are shared with the game's origin; GM storage (`GM_getValue`/`GM_setValue`) holds the API token.
