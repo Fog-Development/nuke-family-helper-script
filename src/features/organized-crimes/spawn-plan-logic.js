@@ -39,6 +39,16 @@ function forLevels(tier) {
   return ` <span class="nfh-oc-plan__for">for L${tier.for_levels.map((level) => escapeHtml(level)).join("/")}</span>`;
 }
 
+// The levels beside a tier's name. Omega's press gives a level 8 first stage and its 9 and 10 come only as later
+// stages of the chain, so it reads "8 → 9–10" (a site that doesn't say so gets "9–10").
+function levelsHtml(tier) {
+  const levels = escapeHtml((tier.levels || []).join("–"));
+  const later = Array.isArray(tier.later_stage_levels) ? tier.later_stage_levels : [];
+  if (!later.length || !Array.isArray(tier.gives) || !tier.gives.length) return levels;
+  const title = `A press gives a level ${tier.gives.join("–")} first stage; its level ${later.join("–")} stages open only as the stage before succeeds.`;
+  return `<span title="${escapeHtml(title)}">${escapeHtml(tier.gives.join("–"))} → ${escapeHtml(later.join("–"))}</span>`;
+}
+
 function tierHtml(tier) {
   const free = (tier.seeking || 0) + (tier.back_later || 0);
   const verdict =
@@ -55,7 +65,7 @@ function tierHtml(tier) {
     `<details class="nfh-oc-plan__row${quiet ? " nfh-oc-plan__row--quiet" : ""}" data-nfh-key="tier-${escapeHtml(tier.tier)}">` +
     "<summary>" +
     `<span class="nfh-oc-plan__symbol" aria-hidden="true">${SYMBOLS[tier.tier] || ""}</span>` +
-    `<span class="nfh-oc-plan__name">${escapeHtml(tier.label)} <span class="nfh-oc-plan__muted">${escapeHtml((tier.levels || []).join("–"))}</span></span>` +
+    `<span class="nfh-oc-plan__name">${escapeHtml(tier.label)} <span class="nfh-oc-plan__muted">${levelsHtml(tier)}</span></span>` +
     verdict +
     `<span class="nfh-oc-plan__summary">${summary.join(" · ")}</span>` +
     "</summary>" +

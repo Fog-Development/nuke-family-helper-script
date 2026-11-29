@@ -60,4 +60,12 @@ describe("OC spawn plan", () => {
     const below = spawnPanelHtml({ enabled: true, tiers: [{ ...waiting.tiers[0], tier: "phi", waiting: 0, below_minimum: true }] });
     assert.match(below, /nfh-oc-plan__row nfh-oc-plan__row--quiet/);
   });
+
+  it("shows Omega as a level 8 first stage leading to 9-10", () => {
+    const omega = { tier: "omega", label: "Omega", levels: [9, 10], gives: [8], later_stage_levels: [9, 10], scope_cost: 5, spawn: 1, seeking: 2, reasons: [] };
+    assert.match(spawnPanelHtml({ enabled: true, tiers: [omega] }), /Omega <span class="nfh-oc-plan__muted"><span title="A press gives a level 8 first stage[^"]*">8 → 9–10<\/span>/);
+    // A site that doesn't send what a press gives.
+    const { gives, later_stage_levels, ...older } = omega;
+    assert.match(spawnPanelHtml({ enabled: true, tiers: [older] }), /Omega <span class="nfh-oc-plan__muted">9–10<\/span>/);
+  });
 });
