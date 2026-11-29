@@ -33,6 +33,9 @@ const NOTE = {
   can_delete: false,
 };
 
+const ACTIVITY = { data: { since: "2026-10-30", as_of: 1900000000, days: 30.5, time_played_minutes_daily: 143, xanax_total: 1500, xanax_daily: 1.97 } };
+const ACTIVITY_ROWS = `${block("score")} .nfh-rs-activity .nfh-row`;
+
 const SCORE = {
   composite: 72,
   activity: 81,
@@ -98,11 +101,21 @@ describe("recruiting blocks in the profile panel", () => {
     });
 
     it(`checks the score and shows it as bars (${theme})`, async () => {
-      const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box() }, "GET /candidate-score/1234": SCORE };
-      const { page, errors, close } = await openTornPage(browser, { page: "profiles", theme, api });
+      const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box() }, "GET /candidate-score/1234": SCORE, "GET /candidate-score/1234/activity": ACTIVITY };
+      const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "profiles", theme, api });
       try {
         await page.click(`${block("score")} [data-rn="score"]`);
         await page.waitForSelector(`${block("score")} .nfh-meter`);
+        // The last 30 days come with the check, asked for after the score.
+        await page.waitForSelector(ACTIVITY_ROWS);
+        assert.deepEqual(
+          (await page.locator(ACTIVITY_ROWS).allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim()),
+          ["Time played 143 min / day (2h 23m)", "Xanax 1.97 / day · 1,500 total"],
+        );
+        const paths = apiCalls.map((call) => call.path).filter((path) => path.startsWith("/candidate-score/"));
+        assert.deepEqual(paths, ["/candidate-score/1234", "/candidate-score/1234/activity"]);
+        const { ratio } = await measureContrast(page, `${ACTIVITY_ROWS} .nfh-row__value`);
+        assert.ok(ratio >= 4.5, `activity contrast ${ratio.toFixed(2)} in ${theme}`);
         assert.equal(await page.locator(`${block("score")} .nfh-meter`).count(), 4);
         assert.match(await page.locator(`${block("score")} .nfh-rs-total`).innerText(), /72/);
         assert.equal(await page.locator(`${block("score")} .nfh-meter__fill--low`).count(), 1);
@@ -116,7 +129,7 @@ describe("recruiting blocks in the profile panel", () => {
     });
 
     it(`shows a score the script kept without asking again (${theme})`, async () => {
-      const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box() } };
+      const api = { ...PERMITTED, "GET /recruiting/players/1234": { data: box() }, "GET /candidate-score/1234/activity": ACTIVITY };
       const { page, apiCalls, close } = await openTornPage(browser, {
         page: "profiles",
         theme,
@@ -127,6 +140,12 @@ describe("recruiting blocks in the profile panel", () => {
         await page.waitForSelector(`${block("score")} .nfh-meter`);
         assert.equal(await page.locator(`${block("score")} [data-rn="score"]`).count(), 0);
         assert.ok(!apiCalls.some((call) => call.path.startsWith("/candidate-score/")));
+        // The last 30 days cost a Torn read, so a kept score only offers them.
+        await page.click(`${block("score")} [data-rs-activity="load"]`);
+        await page.waitForSelector(ACTIVITY_ROWS);
+        assert.deepEqual(apiCalls.filter((call) => call.path.startsWith("/candidate-score/")).map((call) => call.path), ["/candidate-score/1234/activity"]);
+        const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("nfh_rs_activity"))["1234"]?.r?.xanax_total);
+        assert.equal(kept, 1500, "kept 12 hours, like the score");
       } finally {
         await close();
       }

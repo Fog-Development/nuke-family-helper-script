@@ -893,6 +893,20 @@ textarea.nfh-input {
 }
 
 /* Recruiting score (profile panel and the score badges' reasons) */
+/* A score's last 30 days of activity, under its bars */
+.nfh-rs-activity {
+    margin-top: 8px;
+}
+
+.nfh-rs-activity:empty {
+    display: none;
+}
+
+.nfh-rs-activity__head {
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
 .nfh-rs-total {
     display: flex;
     align-items: baseline;
@@ -5733,9 +5747,9 @@ body.dark-mode .nfh-oc-hint--warn {
     if (phase && phase.kind === "waiting") {
       return `<span class="nfh-connect-text"><strong>Finish connecting on nuke.family.</strong> Approve there, then come back: this page picks it up by itself.</span><a class="torn-btn nfh-connect-link" href="${escapeHtml(phase.url)}" target="_blank" rel="noopener" data-nfh-connect-open>Open nuke.family</a>` + button3("data-nfh-connect-cancel", "Cancel");
     }
-    const failed = phase && phase.kind === "failed" ? ` <span class="nfh-connect-error">${escapeHtml(phase.message)}</span>` : "";
+    const failed2 = phase && phase.kind === "failed" ? ` <span class="nfh-connect-error">${escapeHtml(phase.message)}</span>` : "";
     const actions = canConnect(state10) ? button3("data-nfh-connect", state10 === Connection.Rejected ? "Reconnect" : "Connect") + '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>' : "";
-    return `<span class="nfh-connect-text">${STATE_TEXT[state10]}${failed}</span>${actions}${dismiss}`;
+    return `<span class="nfh-connect-text">${STATE_TEXT[state10]}${failed2}</span>${actions}${dismiss}`;
   }
   function renderBanner() {
     const state10 = connectionState();
@@ -6038,7 +6052,7 @@ body.dark-mode .nfh-oc-hint--warn {
       containerSelector: SIDEBAR,
       isPresent: () => document.getElementById(CHIP_ID) !== null,
       inject: (area) => {
-        const row2 = area.querySelector('[class*="areaRow"]') || area;
+        const row3 = area.querySelector('[class*="areaRow"]') || area;
         const chip = document.createElement("a");
         chip.id = CHIP_ID;
         chip.href = CRIMES_URL;
@@ -6046,7 +6060,7 @@ body.dark-mode .nfh-oc-hint--warn {
         chip.title = hint.title;
         chip.setAttribute("aria-label", hint.title);
         chip.innerHTML = `No OC<span class="nfh-oc-hint__age"> \xB7 ${escapeHtml(hint.age)}</span>`;
-        row2.appendChild(chip);
+        row3.appendChild(chip);
       }
     });
     if (hint.tone === "warn" && document.querySelector(MENU_BUTTON)) {
@@ -8211,9 +8225,9 @@ body.dark-mode .nfh-oc-hint--warn {
     const liveTabs = new Set(Object.keys(live || {}));
     const loans = (siteLoans || []).filter((loan2) => !liveTabs.has(loan2.tab));
     for (const [tab, rows2] of Object.entries(live || {})) {
-      for (const row2 of rows2) {
-        if (!row2.loanedTo) continue;
-        loans.push({ item_id: row2.itemId, item_name: row2.name, tab, player_id: row2.loanedTo, player_name: row2.loanedName || "", live: true });
+      for (const row3 of rows2) {
+        if (!row3.loanedTo) continue;
+        loans.push({ item_id: row3.itemId, item_name: row3.name, tab, player_id: row3.loanedTo, player_name: row3.loanedName || "", live: true });
       }
     }
     return loans;
@@ -8246,8 +8260,8 @@ body.dark-mode .nfh-oc-hint--warn {
     return byItem;
   }
   function availableCopy(rows2, itemId) {
-    const free = (rows2 || []).filter((row2) => row2.itemId === Number(itemId) && !row2.loanedTo && row2.canLoan);
-    return free.find((row2) => !row2.hasBonus) || free[0] || null;
+    const free = (rows2 || []).filter((row3) => row3.itemId === Number(itemId) && !row3.loanedTo && row3.canLoan);
+    return free.find((row3) => !row3.hasBonus) || free[0] || null;
   }
   function readLoanAnswer(text) {
     const raw = String(text || "");
@@ -8494,16 +8508,16 @@ body.dark-mode .nfh-oc-hint--warn {
     const rows2 = v.live[v.tab] || [];
     const needers = needersByItem(v.missing.filter((entry) => entry.tab === v.tab));
     const retrieve = new Map(v.unused.filter((loan2) => loan2.tab === v.tab).map((loan2) => [`${loan2.player_id}:${loan2.item_id}`, loan2]));
-    for (const row2 of rows2) {
+    for (const row3 of rows2) {
       let badge = null;
-      if (!row2.loanedTo && v.show.missingTags && needers.has(row2.itemId)) {
-        const who = needers.get(row2.itemId);
+      if (!row3.loanedTo && v.show.missingTags && needers.has(row3.itemId)) {
+        const who = needers.get(row3.itemId);
         badge = { kind: "need", text: `Need \xD7${who.length}`, title: `Needed by ${who.map((entry) => `${entry.player_name || entry.player_id} (${entry.position}, ${entry.crime})`).join(", ")}` };
-      } else if (row2.loanedTo && v.show.retrieveTags && retrieve.has(`${row2.loanedTo}:${row2.itemId}`)) {
-        const loan2 = retrieve.get(`${row2.loanedTo}:${row2.itemId}`);
+      } else if (row3.loanedTo && v.show.retrieveTags && retrieve.has(`${row3.loanedTo}:${row3.itemId}`)) {
+        const loan2 = retrieve.get(`${row3.loanedTo}:${row3.itemId}`);
         badge = { kind: "retrieve", text: "Retrieve", title: `${loan2.player_name || loan2.player_id}: ${loan2.reason}` };
       }
-      setBadge(row2.li, badge);
+      setBadge(row3.li, badge);
     }
     const box2 = openActionBox(v.tab);
     document.querySelectorAll(`.${FILL_CLASS}`).forEach((fill2) => {
@@ -10511,10 +10525,10 @@ body.dark-mode .nfh-oc-hint--warn {
     const text = tier === "low" ? "" : tier === "elevated" ? `${percent}%` : `Kick ${percent}%`;
     return { tier, text, title: `Kick risk ${percent}% (faction monitor)${member.kick_risk_note ? ` \xB7 ${member.kick_risk_note}` : ""}. Click for details.` };
   }
-  function decorateRow(row2) {
-    const member = row2.id ? memberById(row2.id) : null;
-    const host = row2.element.querySelector('[class*="userInfoBox___"]') || row2.element.querySelector('[class*="member___"]');
-    let badge = row2.element.querySelector(".nfh-kr-badge");
+  function decorateRow(row3) {
+    const member = row3.id ? memberById(row3.id) : null;
+    const host = row3.element.querySelector('[class*="userInfoBox___"]') || row3.element.querySelector('[class*="member___"]');
+    let badge = row3.element.querySelector(".nfh-kr-badge");
     if (!member || member.kick_risk === null || !host) {
       badge?.remove();
     } else {
@@ -10525,12 +10539,12 @@ body.dark-mode .nfh-oc-hint--warn {
         badge.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          state4.open.has(row2.id) ? state4.open.delete(row2.id) : state4.open.add(row2.id);
+          state4.open.has(row3.id) ? state4.open.delete(row3.id) : state4.open.add(row3.id);
           schedule(0);
         });
         host.appendChild(badge);
       }
-      badge.dataset.player = row2.id;
+      badge.dataset.player = row3.id;
       const className = `nfh-kr-badge nfh-kr-badge--${tier}`;
       if (badge.className !== className) badge.className = className;
       if (badge.textContent !== text) badge.textContent = text;
@@ -10539,7 +10553,7 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     const days = member ? daysSince(member.last_action_at) : null;
     const away = awayTier(days);
-    let chip = row2.element.querySelector(".nfh-kr-away");
+    let chip = row3.element.querySelector(".nfh-kr-away");
     if (!away || !host) {
       chip?.remove();
     } else {
@@ -10549,7 +10563,7 @@ body.dark-mode .nfh-oc-hint--warn {
         chip.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          state4.open.has(row2.id) ? state4.open.delete(row2.id) : state4.open.add(row2.id);
+          state4.open.has(row3.id) ? state4.open.delete(row3.id) : state4.open.add(row3.id);
           schedule(0);
         });
       }
@@ -10566,25 +10580,25 @@ body.dark-mode .nfh-oc-hint--warn {
       if (chip.title !== title) chip.title = title;
       chip.setAttribute("aria-label", title);
     }
-    let detail = row2.element.querySelector(":scope > .nfh-kr-detail");
-    if (member && state4.open.has(row2.id)) {
+    let detail = row3.element.querySelector(":scope > .nfh-kr-detail");
+    if (member && state4.open.has(row3.id)) {
       const html = detailHtml(member);
       if (!detail) {
         detail = document.createElement("div");
         detail.className = "nfh-cw nfh-kr-detail";
         detail.addEventListener("click", (event) => {
           if (event.target.closest('[data-kr="close"]')) {
-            state4.open.delete(row2.id);
+            state4.open.delete(row3.id);
             schedule(0);
           }
         });
-        row2.element.appendChild(detail);
+        row3.element.appendChild(detail);
       }
       if (detail.innerHTML !== html) detail.innerHTML = html;
     } else {
       detail?.remove();
     }
-    decorateConfirm(row2, member);
+    decorateConfirm(row3, member);
   }
   function statHtml(stat, change) {
     const extra = change !== void 0 && change !== null ? ` <span class="nfh-kr-change nfh-kr-change--${change < 0 ? "down" : "up"}">${escapeHtml(changeText(change))}</span>` : "";
@@ -10622,8 +10636,8 @@ body.dark-mode .nfh-oc-hint--warn {
       <span class="nfh-kr-detail-links">${monitor} <button type="button" class="nfh-cw-btn" data-kr="close" aria-label="Close">\u2715</button></span></div>
     <div class="nfh-kr-body"><div class="nfh-kr-block">${riskHtml(member)}<div class="nfh-kr-stats">${stats}</div>${missed}</div></div>`;
   }
-  function decorateConfirm(row2, member) {
-    const confirm2 = row2.element.querySelector('[class*="confirm___"]');
+  function decorateConfirm(row3, member) {
+    const confirm2 = row3.element.querySelector('[class*="confirm___"]');
     let area = confirm2?.querySelector(".nfh-kr-kick");
     if (!confirm2) return;
     const inOc = !!confirm2.querySelector('[class*="kickError___"]') && /organi[sz]ed crime/i.test(confirm2.textContent);
@@ -10653,7 +10667,7 @@ body.dark-mode .nfh-oc-hint--warn {
           setInputValue(input, area.dataset.reason || "");
           input?.focus();
         } else if (action === "to-crimes") {
-          writeJson(sessionStorage, RETURN_KEY, { id: row2.id, name: row2.name });
+          writeJson(sessionStorage, RETURN_KEY, { id: row3.id, name: row3.name });
         }
       });
       confirm2.appendChild(area);
@@ -10670,11 +10684,11 @@ body.dark-mode .nfh-oc-hint--warn {
         const button3 = event.target.closest('[class*="confirm___"] button');
         if (!event.isTrusted || !button3 || button3.disabled || button3.textContent.trim() !== "Yes") return;
         const element = button3.closest('[class*="rowWrapper___"]');
-        const row2 = rows(root4).find((candidate) => candidate.element === element);
-        if (!row2?.id) return;
+        const row3 = rows(root4).find((candidate) => candidate.element === element);
+        if (!row3?.id) return;
         const input = element.querySelector('input[class*="reasonInput___"]');
-        const member = memberById(row2.id);
-        state4.pendingKick = { id: row2.id, name: row2.name, reason: input?.value.trim() || (member ? kickReason(member) : ""), at: Date.now() };
+        const member = memberById(row3.id);
+        state4.pendingKick = { id: row3.id, name: row3.name, reason: input?.value.trim() || (member ? kickReason(member) : ""), at: Date.now() };
       },
       true
     );
@@ -10686,7 +10700,7 @@ body.dark-mode .nfh-oc-hint--warn {
       state4.pendingKick = null;
       return;
     }
-    if (rows(root4).some((row2) => row2.id === pending4.id)) return;
+    if (rows(root4).some((row3) => row3.id === pending4.id)) return;
     state4.pendingKick = null;
     state4.offer = { id: pending4.id, name: pending4.name, reason: pending4.reason, welcome: false, busy: false, done: false, error: null };
   }
@@ -10763,7 +10777,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const root4 = document.querySelector(ROOT);
     if (!root4) return;
     checkKick(root4);
-    if (state4.data) for (const row2 of rows(root4)) decorateRow(row2);
+    if (state4.data) for (const row3 of rows(root4)) decorateRow(row3);
     renderOffer(root4);
   }
   function crimeOf(playerId) {
@@ -11076,11 +11090,107 @@ body.dark-mode .nfh-oc-hint--warn {
   }
   function progressText(lookup, results) {
     if (!lookup) return "";
-    const failed = [...results.values()].filter((result) => result.state === "failed").length;
+    const failed2 = [...results.values()].filter((result) => result.state === "failed").length;
     if (!isFinished(lookup.status)) return `Scoring ${lookup.done} of ${lookup.total}\u2026`;
     if (lookup.status === "failed") return `Stopped after ${lookup.done} of ${lookup.total}.`;
     if (lookup.status === "cancelled") return `Stopped after ${lookup.done} of ${lookup.total}.`;
-    return failed ? `Scored ${lookup.total - failed} of ${lookup.total} (${failed} couldn't be read).` : `Scored ${lookup.total} ${lookup.total === 1 ? "player" : "players"}.`;
+    return failed2 ? `Scored ${lookup.total - failed2} of ${lookup.total} (${failed2} couldn't be read).` : `Scored ${lookup.total} ${lookup.total === 1 ? "player" : "players"}.`;
+  }
+
+  // src/features/recruiting-activity.js
+  var ACTIVITY_CACHE_KEY = "nfh_rs_activity";
+  var inflight = /* @__PURE__ */ new Map();
+  var failed = /* @__PURE__ */ new Map();
+  function readCache3() {
+    try {
+      return JSON.parse(localStorage.getItem(ACTIVITY_CACHE_KEY) || "{}") || {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function keptActivity(playerId) {
+    return cachedResult(readCache3(), Number(playerId), Date.now());
+  }
+  function keep(playerId, activity) {
+    try {
+      const now = Date.now();
+      const cache = readCache3();
+      cache[Number(playerId)] = { t: now, r: activity };
+      localStorage.setItem(ACTIVITY_CACHE_KEY, JSON.stringify(pruneScoreCache(cache, now)));
+    } catch (error) {
+      LogInfo("[recruiting-activity] couldn't keep it", error);
+    }
+  }
+  function errorText(error) {
+    if (error instanceof ApiError) {
+      if (error.status === 403) return "You don't have permission to see this.";
+      if (error.body?.error) return error.body.error;
+    }
+    return "Couldn't load the last 30 days.";
+  }
+  function loadRecentActivity(playerId) {
+    const id = Number(playerId);
+    const kept = keptActivity(id);
+    if (kept) return Promise.resolve(kept);
+    if (inflight.has(id)) return inflight.get(id);
+    failed.delete(id);
+    const request3 = api(`/candidate-score/${id}/activity`).then((answer) => {
+      keep(id, answer.data);
+      return answer.data;
+    }).catch((error) => {
+      LogInfo("[recruiting-activity] load", error);
+      failed.set(id, errorText(error));
+      return null;
+    }).finally(() => {
+      inflight.delete(id);
+      refresh(id);
+    });
+    inflight.set(id, request3);
+    refresh(id);
+    return request3;
+  }
+  var row = (label, value) => `<div class="nfh-row"><span class="nfh-row__label">${label}</span><span class="nfh-row__value">${value}</span></div>`;
+  function activityHtml(activity) {
+    const minutes = Math.max(0, Math.round(Number(activity.time_played_minutes_daily) || 0));
+    const hours = minutes >= 60 ? ` <span class="nfh-muted">(${Math.floor(minutes / 60)}h ${minutes % 60}m)</span>` : "";
+    const daily = (Number(activity.xanax_daily) || 0).toFixed(2);
+    const total = (Number(activity.xanax_total) || 0).toLocaleString("en-US");
+    const days = Math.max(1, Math.min(30, Math.floor(Number(activity.days) || 30)));
+    const since = activity.since ? ` title="Since ${escapeHtml(activity.since)}"` : "";
+    return `<div class="nfh-rs-activity__head"${since}>Last ${days} days</div>` + row("Time played", `<b>${minutes}</b> min / day${hours}`) + row("Xanax", `<b>${daily}</b> / day \xB7 ${total} total`);
+  }
+  function stateHtml(id, offer) {
+    const kept = keptActivity(id);
+    if (kept) return activityHtml(kept);
+    if (inflight.has(id)) return '<div class="nfh-muted">Loading the last 30 days\u2026</div>';
+    const retry = '<button type="button" class="nfh-link-btn" data-rs-activity="load">Try again</button>';
+    if (failed.has(id)) return `<div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__text">${escapeHtml(failed.get(id))} ${retry}</span></div>`;
+    return offer ? `<button type="button" class="nfh-link-btn" data-rs-activity="load">Show the last 30 days' activity</button>` : "";
+  }
+  function refresh(id) {
+    for (const element of document.querySelectorAll(`.nfh-rs-activity[data-player="${id}"]`)) {
+      element.innerHTML = stateHtml(id, element.dataset.offer === "1");
+    }
+  }
+  function showRecentActivity(container, playerId, { load: load8 = true } = {}) {
+    const id = Number(playerId);
+    if (!container || !id) return;
+    let element = container.querySelector(":scope > .nfh-rs-activity");
+    if (!element) {
+      element = document.createElement("div");
+      element.className = "nfh-rs-activity";
+      element.dataset.player = String(id);
+      element.addEventListener("click", (event) => {
+        if (!event.target.closest('[data-rs-activity="load"]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        loadRecentActivity(id);
+      });
+      container.appendChild(element);
+    }
+    element.dataset.offer = load8 ? "0" : "1";
+    if (load8 && !keptActivity(id) && !inflight.has(id) && !failed.has(id)) loadRecentActivity(id);
+    element.innerHTML = stateHtml(id, !load8);
   }
 
   // src/features/recruiting-scores/view.js
@@ -11104,8 +11214,8 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     return [...seen.values()].map(({ id, link }) => {
       const host = link.closest(".honorWrap, [class*='honorWrap']") || link;
-      const row2 = link.closest("li, tr, [class*='rowWrapper___'], [class*='row___']") || host.parentElement;
-      return { id, link, host, row: row2 };
+      const row3 = link.closest("li, tr, [class*='rowWrapper___'], [class*='row___']") || host.parentElement;
+      return { id, link, host, row: row3 };
     });
   }
   function badgeHtml2(data) {
@@ -11182,6 +11292,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const body = document.createElement("div");
     body.className = "nfh-rs-detail-body";
     renderRecruitingScore(body, data);
+    showRecentActivity(body, entry.id);
     const scored = data.scored_at ? ` \xB7 scored ${escapeHtml(data.scored_at.slice(0, 10))}` : "";
     panel2.innerHTML = `<button type="button" class="nfh-cw-btn nfh-rs-close" data-rs-action="close" aria-label="Close">\u2715</button>
     <div class="nfh-cw-muted nfh-rs-detail-note">\u25B2 raised the score \xB7 \u25BC lowered it${scored}</div>`;
@@ -11407,10 +11518,10 @@ body.dark-mode .nfh-oc-hint--warn {
   function paint(entry) {
     const attempt = known.get(entry.id)?.attempt;
     const tint = attempt ? attemptTint(attempt.days) : null;
-    const row2 = entry.row;
-    if (row2) {
+    const row3 = entry.row;
+    if (row3) {
       const wanted = tint ? ["nfh-rs-tried-row", `nfh-rs-tried-row--${tint}`] : [];
-      for (const name of TINT_CLASSES) row2.classList.toggle(name, wanted.includes(name));
+      for (const name of TINT_CLASSES) row3.classList.toggle(name, wanted.includes(name));
     }
     const container = entry.host.parentElement;
     let tag = container?.querySelector(`:scope > .nfh-rs-tried[data-player="${entry.id}"]`);
@@ -11472,7 +11583,7 @@ body.dark-mode .nfh-oc-hint--warn {
     return selector ? document.querySelector(selector) : contentRoot();
   }
   var entriesOnPage = () => playerEntries(listRoot());
-  function readCache3() {
+  function readCache4() {
     try {
       return JSON.parse(localStorage.getItem(CACHE_KEY3) || "{}") || {};
     } catch (error) {
@@ -11482,7 +11593,7 @@ body.dark-mode .nfh-oc-hint--warn {
   function keepScores(results) {
     if (!results?.some((result) => result?.state === "scored")) return;
     try {
-      localStorage.setItem(CACHE_KEY3, JSON.stringify(cacheResults(readCache3(), results, Date.now())));
+      localStorage.setItem(CACHE_KEY3, JSON.stringify(cacheResults(readCache4(), results, Date.now())));
     } catch (error) {
       LogInfo("[recruiting-scores] couldn't keep scores", error);
     }
@@ -11490,7 +11601,7 @@ body.dark-mode .nfh-oc-hint--warn {
   function fillFromCache(ids) {
     const missing = ids.filter((id) => !state6.results.has(id) && !state6.pending.has(id));
     if (!missing.length) return;
-    const cache = readCache3();
+    const cache = readCache4();
     const now = Date.now();
     for (const id of missing) {
       const result = cachedResult(cache, id, now);
@@ -11612,7 +11723,7 @@ body.dark-mode .nfh-oc-hint--warn {
       track(answer, 0);
     } catch (error) {
       LogInfo("[recruiting-scores] bulk", error);
-      state6.error = errorText(error);
+      state6.error = errorText2(error);
       if (state6.auto) {
         state6.auto = false;
         state6.error = `Auto-score turned off. ${state6.error}`;
@@ -11646,7 +11757,7 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     schedule3(0);
   }
-  function errorText(error) {
+  function errorText2(error) {
     if (error instanceof ApiError) {
       if (error.status === 403) return "You don't have permission to use recruiting scores.";
       if (error.status === 429 || error.status === 422) return error.body?.error || error.body?.message || "nuke.family turned that down.";
@@ -11772,7 +11883,7 @@ body.dark-mode .nfh-oc-hint--warn {
         state6.allowed = permissions.includes(RECRUITING_PERMISSION);
         if (state6.allowed) {
           try {
-            localStorage.setItem(CACHE_KEY3, JSON.stringify(pruneScoreCache(readCache3(), Date.now())));
+            localStorage.setItem(CACHE_KEY3, JSON.stringify(pruneScoreCache(readCache4(), Date.now())));
           } catch (error) {
           }
         }
@@ -11808,8 +11919,8 @@ body.dark-mode .nfh-oc-hint--warn {
   function signalsFor(data, stockId) {
     const out = [];
     for (const portfolio of data?.portfolios || []) {
-      const row2 = portfolio.stocks?.[stockId] ?? portfolio.stocks?.[String(stockId)];
-      if (row2 && row2.action) out.push({ bucket: portfolio.bucket, ...row2 });
+      const row3 = portfolio.stocks?.[stockId] ?? portfolio.stocks?.[String(stockId)];
+      if (row3 && row3.action) out.push({ bucket: portfolio.bucket, ...row3 });
     }
     return out;
   }
@@ -11818,8 +11929,8 @@ body.dark-mode .nfh-oc-hint--warn {
   }
   function matchTransactions(rows2, lots) {
     const left = [...lots || []];
-    return rows2.map((row2) => {
-      const index = left.findIndex((lot) => Number(lot.shares) === row2.shares && Math.abs(Number(lot.price) - row2.price) < 0.015);
+    return rows2.map((row3) => {
+      const index = left.findIndex((lot) => Number(lot.shares) === row3.shares && Math.abs(Number(lot.price) - row3.price) < 0.015);
       return index === -1 ? null : left.splice(index, 1)[0];
     });
   }
@@ -11906,10 +12017,10 @@ body.dark-mode .nfh-oc-hint--warn {
     if (bar2.innerHTML !== html) bar2.innerHTML = html;
   }
   function tagRows(root4) {
-    for (const row2 of root4.querySelectorAll('ul[id][class*="stock___"]')) {
-      const stockId = Number(row2.id);
+    for (const row3 of root4.querySelectorAll('ul[id][class*="stock___"]')) {
+      const stockId = Number(row3.id);
       const tags = rowTags(signalsFor(state7.data, stockId));
-      const host = row2.querySelector('[class*="nameContainer___"]') || row2.querySelector('[class*="stockName___"]');
+      const host = row3.querySelector('[class*="nameContainer___"]') || row3.querySelector('[class*="stockName___"]');
       if (!host) continue;
       let element = host.querySelector(".nfh-st-tags");
       if (!tags.length) {
@@ -11955,16 +12066,16 @@ body.dark-mode .nfh-oc-hint--warn {
       box2?.remove();
     }
     const rows2 = [...panel2.querySelectorAll('ul[class*="transaction___"]')];
-    const read2 = rows2.map((row2) => ({
-      shares: parseNumber(row2.querySelector('[class*="shares___"]')?.textContent),
-      price: parseNumber(row2.querySelector('[class*="bought___"]')?.textContent)
+    const read2 = rows2.map((row3) => ({
+      shares: parseNumber(row3.querySelector('[class*="shares___"]')?.textContent),
+      price: parseNumber(row3.querySelector('[class*="bought___"]')?.textContent)
     }));
     const matched = matchTransactions(read2, lots);
-    rows2.forEach((row2, index) => {
+    rows2.forEach((row3, index) => {
       const label = lotLabel(matched[index], both());
-      const next = row2.nextElementSibling;
+      const next = row3.nextElementSibling;
       let line = next?.classList.contains("nfh-st-lotline") ? next : null;
-      row2.classList.toggle("nfh-st-row--sell", label?.kind === "sell");
+      row3.classList.toggle("nfh-st-row--sell", label?.kind === "sell");
       if (!label) {
         line?.remove();
         return;
@@ -11973,7 +12084,7 @@ body.dark-mode .nfh-oc-hint--warn {
         line = document.createElement("div");
         line.className = "nfh-st-lotline";
         line.innerHTML = '<span class="nfh-st-lot"></span>';
-        row2.after(line);
+        row3.after(line);
       }
       const tag = line.firstElementChild;
       const className = `nfh-st-lot nfh-st-lot--${label.kind}`;
@@ -12347,13 +12458,13 @@ body.dark-mode .nfh-oc-hint--warn {
       element.setAttribute(name, value);
     }
   }
-  function playerIdOf(row2) {
-    const link = row2.querySelector("a[href*='profiles.php?XID=']");
+  function playerIdOf(row3) {
+    const link = row3.querySelector("a[href*='profiles.php?XID=']");
     const match = link && link.getAttribute("href").match(/XID=(\d+)/);
     return match ? match[1] : null;
   }
-  function cellOf(row2, name) {
-    return row2.querySelector(`.${name}`) || row2.querySelector(`[class*="${name}___"]`);
+  function cellOf(row3, name) {
+    return row3.querySelector(`.${name}`) || row3.querySelector(`[class*="${name}___"]`);
   }
   function pageKindOf(statusCell) {
     if (!statusCell) return "other";
@@ -12367,17 +12478,17 @@ body.dark-mode .nfh-oc-hint--warn {
     }
     return text === "Okay" ? "okay" : "other";
   }
-  function pageEstimatesOf(row2) {
+  function pageEstimatesOf(row3) {
     const found = {};
-    const scouter = Number(row2.dataset.estValue);
+    const scouter = Number(row3.dataset.estValue);
     if (scouter > 0) found[Source.FfScouter] = Math.round(scouter);
-    const box2 = row2.querySelector(BSP_BOX_SELECTOR);
+    const box2 = row3.querySelector(BSP_BOX_SELECTOR);
     const predicted = box2 && (Math.round(Number(box2.dataset.bspStats)) || parseStatText(box2.textContent));
     if (predicted > 0) found[Source.Bsp] = predicted;
     return found;
   }
-  function scoreOf(row2) {
-    const cell = cellOf(row2, "points");
+  function scoreOf(row3) {
+    const cell = cellOf(row3, "points");
     return cell && Number(cell.textContent.replace(/,/g, "")) || 0;
   }
   function noteForUpload(id, onPage2) {
@@ -12414,14 +12525,14 @@ body.dark-mode .nfh-oc-hint--warn {
       }
     }
   }
-  function clearRow(row2) {
-    setAttr(row2, ROW_ATTR, null);
-    const statusCell = cellOf(row2, "status");
+  function clearRow(row3) {
+    setAttr(row3, ROW_ATTR, null);
+    const statusCell = cellOf(row3, "status");
     if (statusCell) {
       setAttr(statusCell, STATUS_ATTR, null);
       setAttr(statusCell, TONE_ATTR, null);
     }
-    const memberCell = cellOf(row2, "member");
+    const memberCell = cellOf(row3, "member");
     if (memberCell) setAttr(memberCell, STATS_ATTR, null);
   }
   function clearAll3() {
@@ -12446,17 +12557,17 @@ body.dark-mode .nfh-oc-hint--warn {
     const sources = /* @__PURE__ */ new Set();
     for (const list of lists) {
       const entries = [];
-      for (const row2 of list.children) {
-        const id = playerIdOf(row2);
+      for (const row3 of list.children) {
+        const id = playerIdOf(row3);
         if (!id || !live) {
-          clearRow(row2);
+          clearRow(row3);
           continue;
         }
-        const statusCell = cellOf(row2, "status");
+        const statusCell = cellOf(row3, "status");
         const pageKind = pageKindOf(statusCell);
         const entry = classify(state8.members[id], pageKind, now, memos.get(id));
         memos.set(id, entry.memo);
-        const onPage2 = pageEstimatesOf(row2);
+        const onPage2 = pageEstimatesOf(row3);
         const held = { bsp: state8.held.bsp[id], ffscouter: state8.held.ffscouter[id] };
         const estimate = pickEstimate(onPage2, held, prefs4.source);
         noteForUpload(id, onPage2);
@@ -12464,18 +12575,18 @@ body.dark-mode .nfh-oc-hint--warn {
           if (onPage2[source] || held[source]) sources.add(source);
         }
         entry.stats = estimate.total;
-        entry.score = scoreOf(row2);
+        entry.score = scoreOf(row3);
         const badge = estimate.total > 0 && !estimate.fromPage;
         anyStats = anyStats || estimate.total > 0;
         heldShown = heldShown || badge;
-        entry.row = row2;
+        entry.row = row3;
         entries.push(entry);
         if (statusCell) {
           setAttr(statusCell, STATUS_ATTR, entry.label);
           setAttr(statusCell, TONE_ATTR, entry.label !== null && pageKind === "travel" ? "travel" : null);
         }
-        setAttr(row2, ROW_ATTR, entry.out ? "out" : entry.soon ? "soon" : null);
-        const memberCell = cellOf(row2, "member");
+        setAttr(row3, ROW_ATTR, entry.out ? "out" : entry.soon ? "soon" : null);
+        const memberCell = cellOf(row3, "member");
         if (memberCell) {
           setAttr(memberCell, STATS_ATTR, prefs4.showStats && badge ? formatStats(entry.stats) : null);
         }
@@ -12540,7 +12651,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const button3 = event.target.closest("[data-sort]");
     if (!button3) return;
     setPrefs2({ sort: button3.dataset.sort });
-    refresh();
+    refresh2();
   }
   function onChange2(event) {
     const pref = event.target.dataset.pref;
@@ -12554,9 +12665,9 @@ body.dark-mode .nfh-oc-hint--warn {
     } else {
       return;
     }
-    refresh();
+    refresh2();
   }
-  function refresh() {
+  function refresh2() {
     const lists = document.querySelectorAll(LIST_SELECTOR);
     if (lists.length > 0) {
       decorate2(lists);
@@ -12597,7 +12708,7 @@ body.dark-mode .nfh-oc-hint--warn {
       console.error("[NFH] Could not load the war board from nuke.family:", error);
     } finally {
       state8.loading = false;
-      refresh();
+      refresh2();
     }
   }
   function tick2() {
@@ -13333,8 +13444,8 @@ body.dark-mode .nfh-oc-hint--warn {
     }
   }
   function forgetTags(retals) {
-    const keep = new Set(retals.map((retal) => retal.enemy_id));
-    for (const id of copied.keys()) if (!keep.has(id)) copied.delete(id);
+    const keep2 = new Set(retals.map((retal) => retal.enemy_id));
+    for (const id of copied.keys()) if (!keep2.has(id)) copied.delete(id);
   }
 
   // src/features/retals/view.js
@@ -13363,7 +13474,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const attack2 = `<a class="nfh-cw-btn nfh-cw-btn--primary nfh-rt-attack" href="${attackUrl(retal.enemy_id)}" data-action="attack" data-enemy="${id}">Attack</a>`;
     return `<span class="nfh-rt-actions">${claim}${attack2}</span>`;
   }
-  function row(retal, now, ui) {
+  function row2(retal, now, ui) {
     const state10 = retalState(retal, now);
     const id = escapeHtml(retal.enemy_id);
     if (state10 === "done") {
@@ -13395,7 +13506,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const shown3 = visibleRetals(retals, now);
     const error = ui.error ? `<div class="nfh-rt-error">${escapeHtml(ui.error)}</div>` : "";
     if (!shown3.length) return error;
-    return `<ul class="nfh-rt-list">${shown3.map((retal) => row(retal, now, ui)).join("")}</ul>${error}`;
+    return `<ul class="nfh-rt-list">${shown3.map((retal) => row2(retal, now, ui)).join("")}</ul>${error}`;
   }
   var MIN_CHOICES = [0, 15, 30, 60, 90, 120, MAX_MIN_SECONDS];
   function check(pref, on, label, title = "", disabled = false) {
@@ -14160,7 +14271,7 @@ body.dark-mode .nfh-oc-hint--warn {
   var box = null;
   onSettingsChanged(() => updateRecruiting());
   onPermissionsRefreshed(() => updateRecruiting());
-  function errorText2(error) {
+  function errorText3(error) {
     if (error instanceof ApiError) {
       if (error.status === 403) return "You don't have permission to do that.";
       if (error.body?.message) return error.body.message;
@@ -14215,7 +14326,7 @@ body.dark-mode .nfh-oc-hint--warn {
       current.data = answer.data;
     } catch (error) {
       LogInfo("[recruiting-notes] load", error);
-      current.error = errorText2(error);
+      current.error = errorText3(error);
       current.errorAt = "load";
     } finally {
       current.loading = false;
@@ -14234,6 +14345,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const compact = [];
     if (box.score) {
       renderRecruitingScore(body, box.score);
+      showRecentActivity(body, box.playerId, { load: false });
       body.classList.add("nfh-block__body");
       meta = box.score.feature_set === "public" ? "public model" : "full model";
       const tone = scoreTone(box.score.composite);
@@ -14367,7 +14479,7 @@ body.dark-mode .nfh-oc-hint--warn {
       box.confirming = null;
     } catch (error) {
       LogInfo("[recruiting-notes]", error);
-      box.error = errorText2(error);
+      box.error = errorText3(error);
       box.errorAt = where;
     } finally {
       box.busy = false;
@@ -14400,6 +14512,7 @@ body.dark-mode .nfh-oc-hint--warn {
     try {
       current.score = await getRecruitingScoreForPlayer(current.playerId);
       keepScore(current.playerId, current.score);
+      loadRecentActivity(current.playerId);
       LogInfo(`Recruiting score for player ${current.playerId}: ${current.score.composite}`);
     } catch (error) {
       current.scoreError = error.message;

@@ -7,6 +7,7 @@ import { getPlayerId, getPlayerName } from "../core/torn-page.js";
 import { getOwnPermissions, onPermissionsRefreshed, RECRUITING_PERMISSION } from "../core/user.js";
 import { setSection } from "./profile-panel/panel.js";
 import { getRecruitingScoreForPlayer, renderRecruitingScore, scoreTone } from "./recruiting.js";
+import { loadRecentActivity, showRecentActivity } from "./recruiting-activity.js";
 import { attemptParts, daysSince, noteMeta, shortDate } from "./recruiting-notes-logic.js";
 import { agoText, cachedResult, cacheResults, SCORE_CACHE_KEY } from "./recruiting-scores/logic.js";
 
@@ -15,7 +16,9 @@ import { agoText, cachedResult, cacheResults, SCORE_CACHE_KEY } from "./recruiti
 //
 // - Recruiting score: the score as bars, straight away when the script kept
 //   one in the last 12 hours (from a list or an earlier check), else after
-//   "Check score" (each check is logged on nuke.family).
+//   "Check score" (each check is logged on nuke.family). Under it, the last
+//   30 days' time played and Xanax: fetched with "Check score", offered
+//   behind a link under a kept score (it costs nuke.family a Torn read).
 // - Recruiting attempts: who tried to recruit this player, when, from which
 //   faction and the score then; "Mark attempt" records the viewer's own, with
 //   an optional note. Not offered on family members.
@@ -113,6 +116,7 @@ function renderScore() {
   const compact = [];
   if (box.score) {
     renderRecruitingScore(body, box.score);
+    showRecentActivity(body, box.playerId, { load: false });
     body.classList.add("nfh-block__body");
     meta = box.score.feature_set === "public" ? "public model" : "full model";
     const tone = scoreTone(box.score.composite);
@@ -310,6 +314,8 @@ async function checkScore() {
   try {
     current.score = await getRecruitingScoreForPlayer(current.playerId);
     keepScore(current.playerId, current.score);
+    // After the score, so nuke.family reuses the score's own read of the player.
+    loadRecentActivity(current.playerId);
     LogInfo(`Recruiting score for player ${current.playerId}: ${current.score.composite}`);
   } catch (error) {
     current.scoreError = error.message;

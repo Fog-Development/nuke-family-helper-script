@@ -676,6 +676,20 @@ textarea.nfh-input {
 }
 
 /* Recruiting score (profile panel and the score badges' reasons) */
+/* A score's last 30 days of activity, under its bars */
+.nfh-rs-activity {
+    margin-top: 8px;
+}
+
+.nfh-rs-activity:empty {
+    display: none;
+}
+
+.nfh-rs-activity__head {
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
 .nfh-rs-total {
     display: flex;
     align-items: baseline;

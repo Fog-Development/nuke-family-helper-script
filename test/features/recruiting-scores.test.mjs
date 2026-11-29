@@ -136,6 +136,32 @@ describe("recruiting scores on the Applications page", () => {
     });
   }
 
+  it("shows the last 30 days' activity when a badge is opened, asking once", async () => {
+    const ids = applicantIds("controls-applications");
+    const activity = { data: { since: "2026-10-30", as_of: 1900000000, days: 30.5, time_played_minutes_daily: 40, xanax_total: 12, xanax_daily: 0.4 } };
+    const api = { ...applicantsApi(ids[0], ids[1]), [`GET /candidate-score/${ids[0]}/activity`]: activity };
+    const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "controls-applications", api });
+    const asked = () => apiCalls.filter((call) => call.path === `/candidate-score/${ids[0]}/activity`).length;
+    try {
+      await page.waitForSelector(`${slot(ids[0])} .nfh-rs-badge`);
+      assert.equal(asked(), 0, "nothing is asked until a score is opened");
+      const rows = `.nfh-rs-detail[data-player="${ids[0]}"] .nfh-rs-activity .nfh-row`;
+      await page.click(`${slot(ids[0])} .nfh-rs-badge`);
+      await page.waitForSelector(rows);
+      assert.match(await page.locator(`.nfh-rs-detail[data-player="${ids[0]}"] .nfh-rs-activity`).innerText(), /Last 30 days[\s\S]*40 min \/ day[\s\S]*0\.40 \/ day · 12 total/);
+
+      // Closed and opened again: the kept answer, no second request.
+      await page.click(`.nfh-rs-detail[data-player="${ids[0]}"] [data-rs-action="close"]`);
+      await page.click(`${slot(ids[0])} .nfh-rs-badge`);
+      await page.waitForSelector(rows);
+      assert.equal(asked(), 1);
+      assert.deepEqual(errors, []);
+      await screenshot(page.locator(`.nfh-rs-detail[data-player="${ids[0]}"]`), "recruiting-activity");
+    } finally {
+      await close();
+    }
+  });
+
   it("keeps its badges when Torn opens an application's details", async () => {
     const ids = applicantIds("controls-applications");
     const { page, apiCalls, close } = await openTornPage(browser, { page: "controls-applications", api: applicantsApi(ids[0], ids[1]) });
