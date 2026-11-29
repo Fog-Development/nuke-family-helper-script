@@ -1,4 +1,5 @@
 import { escapeHtml } from "../../core/dom.js";
+import { showRecentActivity } from "../recruiting-activity.js";
 import { renderRecruitingScore } from "../recruiting.js";
 import { badgeParts, badgeTitle, playerIdFromHref } from "./logic.js";
 
@@ -6,7 +7,8 @@ import { badgeParts, badgeTitle, playerIdFromHref } from "./logic.js";
 // this page". Every player gets one `.nfh-rs-slot` right after their name; it
 // holds the badge, a button, or a short note. Clicking a badge opens the
 // profile check's own breakdown (sub-scores with what raised and lowered each)
-// in a panel at the end of the player's row.
+// in a panel at the end of the player's row, with their last 30 days'
+// activity, fetched as the panel opens.
 
 // Torn's main content column (never the sidebar, header or chat).
 export function contentRoot() {
@@ -134,6 +136,7 @@ export function setDetail(entry, data, onClose) {
   const body = document.createElement("div");
   body.className = "nfh-rs-detail-body";
   renderRecruitingScore(body, data);
+  showRecentActivity(body, entry.id);
   const scored = data.scored_at ? ` · scored ${escapeHtml(data.scored_at.slice(0, 10))}` : "";
   panel.innerHTML = `<button type="button" class="nfh-cw-btn nfh-rs-close" data-rs-action="close" aria-label="Close">✕</button>
     <div class="nfh-cw-muted nfh-rs-detail-note">▲ raised the score · ▼ lowered it${scored}</div>`;
