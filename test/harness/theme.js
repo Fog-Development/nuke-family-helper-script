@@ -49,7 +49,20 @@ async function pixelExtremes(page, png) {
 // sampled from a screenshot taken with the element's text made transparent.
 // Contrast is the worst case across the sampled background (darkest and
 // lightest pixel). Returns { ratio, fg, bgDark, bgLight }.
+//
+// The page may draw the element anew while it is being measured (a countdown, a
+// list that arrived): then it is measured again. A wrong ratio is never retried.
 export async function measureContrast(page, selector) {
+  for (let attempt = 1; ; attempt += 1) {
+    const measured = await measureOnce(page, selector);
+    if (measured) return measured;
+    if (attempt === 5) throw new Error(`${selector} kept being redrawn while it was measured`);
+    await page.waitForTimeout(300);
+  }
+}
+
+// null when the element was replaced on the way.
+async function measureOnce(page, selector) {
   const target = page.locator(selector).first();
   const fg = await target.evaluate((el) => {
     const parse = (s) => (s.match(/[\d.]+/g) || []).map(Number);
@@ -65,8 +78,14 @@ export async function measureContrast(page, selector) {
   });
   // Sample only the inner area: rounded corners expose the page behind the
   // element, which is not what the text sits on.
-  await target.scrollIntoViewIfNeeded();
+  try {
+    await target.scrollIntoViewIfNeeded();
+  } catch (error) {
+    if (/not attached/.test(error.message)) return null;
+    throw error;
+  }
   const box = await target.boundingBox();
+  if (!box) return null;
   const inset = Math.min(4, box.width / 4, box.height / 4);
   const png = await page.screenshot({
     clip: {
@@ -76,11 +95,14 @@ export async function measureContrast(page, selector) {
       height: box.height - 2 * inset,
     },
   });
-  await target.evaluate((el) => {
+  const same = await target.evaluate((el) => {
+    if (el.dataset.nfhPrevStyle === undefined) return false;
     el.setAttribute("style", el.dataset.nfhPrevStyle);
     delete el.dataset.nfhPrevStyle;
     el.querySelectorAll("*").forEach((child) => child.style.removeProperty("color"));
+    return true;
   });
+  if (!same) return null;
   const { dark, light } = await pixelExtremes(page, png);
   const ratio = Math.min(contrastRatio(fg, dark), contrastRatio(fg, light));
   return { ratio, fg, bgDark: dark, bgLight: light };
