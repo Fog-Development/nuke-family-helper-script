@@ -29,7 +29,7 @@ jobs:
 
       - name: Verify committed userscript matches the build
         run: |
-          if ! git diff --exit-code -- nuke-family-helper.user.js; then
-            echo "::error::nuke-family-helper.user.js is out of date. Run 'npm run build' and commit the result."
+          if ! git diff --exit-code -- nuke-family-helper.user.js fhq-assistant.user.js; then
+            echo "::error::A built userscript is out of date. Run 'npm run build' and commit the result."
             exit 1
           fi

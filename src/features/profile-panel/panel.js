@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { waitForElm } from "../../core/dom.js";
 import { balanceFlow } from "../../core/flow.js";
 import { IsPage, PageType } from "../../core/pages.js";
@@ -149,10 +150,10 @@ function buildPanel() {
   const root = document.createElement("section");
   root.id = PANEL_ID;
   root.className = "nfh-panel nfh-pp";
-  root.setAttribute("aria-label", "Nuke Family");
+  root.setAttribute("aria-label", BRAND.panel);
   root.innerHTML = `
     <div class="nfh-panel__title title-black top-round">
-      <span>Nuke Family</span>
+      <span>${BRAND.panel}</span>
       <span class="nfh-panel__tools">
         <button type="button" class="nfh-icon-btn" data-pp="view" aria-pressed="false">Compact</button>
         <button type="button" class="nfh-icon-btn" data-pp="settings" aria-label="Panel settings" title="Panel settings">${COG}</button>

@@ -1,3 +1,5 @@
+import { BRAND } from "#brand";
+
 // Where the script keeps what must not be lost: the nuke.family key and the
 // member's own settings.
 //
@@ -30,18 +32,12 @@ const MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfh
 
 // Kept in localStorage, as the strings the script has always stored there.
 const LOCAL_KEYS = [
-  "hiddenShitlistCategories",
-  "nfhShowReputation",
-  "nfhShowActiveContract",
-  "nfhChainWatch",
-  "nfhRetals",
-  "nfhRankedWar",
+  ...BRAND.settingKeys,
   "nfhOcStaffPrefs",
   "nfhOcWeights",
   "nfhOcHint",
   "nfhOcItemShow",
   "nfhOcFinePanel",
-  "nfhRsAutoWarned",
   "nfhPanelPlacement",
   "nfhPanelView",
   "nfhPanelRemember",

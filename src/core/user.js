@@ -34,7 +34,7 @@ export async function refreshUserRole() {
         timestamp: Date.now(),
       }),
     );
-    LogInfo("Updated users role from nuke.family in local storage");
+    LogInfo("Updated users role in local storage");
     for (const listener of roleListeners) listener();
   } catch (error) {
     console.error("Error fetching user role:", error);

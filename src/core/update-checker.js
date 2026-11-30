@@ -1,4 +1,5 @@
-import { CURRENT_VERSION, GITHUB_URL } from "./config.js";
+import { BRAND } from "#brand";
+import { CURRENT_VERSION, UPDATE_URL } from "./config.js";
 import { request } from "./api.js";
 import { LogInfo } from "./log.js";
 
@@ -27,7 +28,7 @@ export async function checkForUpdates(force = false) {
 
   let response;
   try {
-    response = await request({ method: "GET", url: GITHUB_URL });
+    response = await request({ method: "GET", url: UPDATE_URL });
   } catch (error) {
     LogInfo("Update check failed:", error);
     return;
@@ -49,12 +50,12 @@ export async function checkForUpdates(force = false) {
     if (force || hasUpdateGracePeriodElapsed(githubVersion)) {
       if (
         confirm(
-          "A new version of the Nuclear Family Helper script is available (v" +
+          `A new version of the ${BRAND.updateName} is available (v` +
             githubVersion +
             "). Do you want to update now?",
         )
       ) {
-        window.location.href = GITHUB_URL;
+        window.location.href = UPDATE_URL;
       }
     } else {
       LogInfo(

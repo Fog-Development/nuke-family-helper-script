@@ -648,6 +648,7 @@ textarea.nfh-input {
     border-top: 1px solid var(--nfh-sep);
 }
 
+/* @nuke-only */
 /* Shitlist entries and the add form */
 .nfh-sl-entry + .nfh-sl-entry {
     border-top: 4px solid var(--nfh-gutter);
@@ -761,6 +762,7 @@ textarea.nfh-input {
 .nfh-rn-confirm {
     white-space: nowrap;
 }
+/* @end-nuke-only */
 
 /* Dialogs (the shitlist warning) */
 .nfh-overlay {
@@ -829,6 +831,7 @@ textarea.nfh-input {
     }
 }
 
+/* @nuke-only */
 /* Hospital row highlight styles */
 /* Hospital rows: the message tones, a mark on the left, and a word tag
    beside the name (hospital.js) */
@@ -851,6 +854,7 @@ textarea.nfh-input {
     margin-left: 6px;
     vertical-align: middle;
 }
+/* @end-nuke-only */
 
 /* Chain watch (own faction page), and the bar look retals, the war board,
    the OC Assistant and other bars share: a panel with Torn's title bar
@@ -1419,6 +1423,7 @@ textarea.nfh-input {
     50% { opacity: 0; }
 }
 
+/* @nuke-only */
 /* Territory war walls: who not to hit, and who to hit */
 body.nfh-mark-wall .faction-war .members-list .your .user.name {
     text-decoration: line-through !important;
@@ -1529,6 +1534,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     line-height: 15px;
     pointer-events: none;
 }
+/* @end-nuke-only */
 
 /* ---- OC Assistant (faction crimes page) ---- */
 
@@ -1986,6 +1992,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     padding: 7px 0;
 }
 
+/* @nuke-only */
 /* Retal list under Torn's recent attacks (shares the chain watch bar's look) */
 .nfh-rt {
     margin-top: 6px;
@@ -2401,6 +2408,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 .nfh-mt-foot {
     text-align: right;
 }
+/* @end-nuke-only */
 
 /* OC items panel (own faction's crimes and armoury pages) */
 .nfh-oci {
@@ -2704,6 +2712,7 @@ body.dark-mode .nfh-kr-away--gone {
     font-weight: bold;
 }
 
+/* @nuke-only */
 /* Stock signals on Torn's stock market */
 /* Stock tracker on Torn's stock market: a panel with Torn's title bar and a
    block of signal lines; the tags use the shared tones */
@@ -2796,6 +2805,7 @@ ul.nfh-st-row--sell,
 ul.nfh-st-row--sell + .nfh-st-lotline {
     box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
+/* @end-nuke-only */
 
 /* Torn's armoury sub-tab the OC items panel sent the member to */
 a.ui-tabs-anchor.nfh-oci-tab-hint {
@@ -3046,6 +3056,7 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     background-color: #b71c1c;
 }
 
+/* @nuke-only */
 /* Recruiting scores: Applications page and "Score this page" */
 .nfh-rs-slot {
     display: inline-flex;
@@ -3229,6 +3240,7 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 .nfh-rs-tried--half {
     border-style: dashed;
 }
+/* @end-nuke-only */
 
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */
 #nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {

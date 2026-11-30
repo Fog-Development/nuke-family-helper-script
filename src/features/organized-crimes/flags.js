@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { belowMemberLevel, countsProductiveDays, describeWait, PLANNING_HOURS, productiveFromLevel } from "./scoring.js";
 
 // Pure rules for what is wrong with a member's slot. Staff see these on every
@@ -130,8 +131,8 @@ export function idleBadge(member, nowMs = Date.now()) {
     level: level === null ? "L?" : `L${level}`,
     levelTitle:
       level === null
-        ? "OC level not known yet: nuke.family has too few of their CPRs."
-        : `OC level ${level} on nuke.family: the highest crime level where enough of their known CPRs meet your faction's minimums.`,
+        ? `OC level not known yet: ${BRAND.site} has too few of their CPRs.`
+        : `OC level ${level} on ${BRAND.site}: the highest crime level where enough of their known CPRs meet your faction's minimums.`,
     idle: seconds === null ? null : describeIdle(seconds),
     idleTitle: seconds === null ? null : `About ${describeIdle(seconds)} since their last OC.`,
     tone: hours >= IDLE_ALERT_HOURS ? "alert" : hours >= IDLE_WARN_HOURS ? "warn" : "ok",

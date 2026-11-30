@@ -28,7 +28,7 @@ export const PageType = {
   War: "War",
   ChainReport: "ChainReport",
   RWReport: "RWReport",
-  NukeFamily3rdParty: "NukeFamily3rdParty",
+  TokenPage: "TokenPage",
   Messages: "Messages",
   Stocks: "Stocks",
   FactionNewsletter: "Faction Newsletter",
@@ -60,7 +60,7 @@ const mapPageTypeAddress = {
   [PageType.War]: "https://www.torn.com/war.php",
   [PageType.ChainReport]: "https://www.torn.com/war.php?step=chainreport",
   [PageType.RWReport]: "https://www.torn.com/war.php?step=rankreport",
-  [PageType.NukeFamily3rdParty]: TOKEN_GENERATION_URL,
+  [PageType.TokenPage]: TOKEN_GENERATION_URL,
   [PageType.Messages]: "https://www.torn.com/messages.php",
   [PageType.Stocks]: "https://www.torn.com/page.php?sid=stocks",
 };
@@ -86,7 +86,7 @@ export function IsPage(pageType) {
   }
 
   const prefix = mapPageTypeAddress[pageType];
-  if (prefix !== undefined) {
+  if (prefix) {
     return window.location.href.startsWith(prefix);
   }
   return false;

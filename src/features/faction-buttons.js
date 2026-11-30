@@ -1,3 +1,5 @@
+import { BRAND } from "#brand";
+import { clearCaches, refreshNote } from "#extras";
 import { labelRequests } from "../core/api.js";
 import { refreshAllCaches } from "../core/cache-sync.js";
 import { CURRENT_VERSION } from "../core/config.js";
@@ -6,7 +8,6 @@ import { LogInfo } from "../core/log.js";
 import { PageType } from "../core/pages.js";
 import { checkForUpdates } from "../core/update-checker.js";
 import { refreshPermissions, refreshUserRole } from "../core/user.js";
-import { clearChainWatchCache } from "./chain-watch/data.js";
 import { enterKeyByHand } from "./connect.js";
 import { collectDebugInfo, showDebugInfo } from "./debug-info.js";
 
@@ -50,7 +51,7 @@ function buildCheckUpdatesButton() {
     // button doubles as a "fix my stale data" escape hatch, then check for a
     // script update.
     try {
-      clearChainWatchCache();
+      clearCaches();
       await labelRequests("check-updates", refreshAllCaches);
       LogInfo("All caches force-refreshed from the update button");
     } catch (error) {
@@ -95,14 +96,14 @@ function buildDebugInfoButton() {
 function buildPanel() {
   const panel = document.createElement("section");
   panel.className = "nfh-panel nfh-script-panel";
-  panel.setAttribute("aria-label", "Nuke Family helper");
-  panel.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>Nuke Family helper <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
+  panel.setAttribute("aria-label", BRAND.scriptPanel);
+  panel.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
     <div class="nfh-panel__body"><div class="nfh-facts">
-      <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">Also fetches the shitlist, contracts and your role again</span></div>
+      <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">${escapeHtml(refreshNote())}</span></div>
       <div class="nfh-fact nfh-fact--action nfh-script-panel__links"></div>
     </div></div>`;
   panel.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
-  panel.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), buildChangeKeyButton());
+  panel.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...(BRAND.manualKey ? [buildChangeKeyButton()] : []));
   return panel;
 }
 
@@ -112,7 +113,7 @@ function init() {
   // buttons while a "already inserted" flag would stay set.
   ensureInjected({
     containerSelector: CONTAINER_SELECTOR,
-    isPresent: () => !!document.getElementById(CHANGE_KEY_ID),
+    isPresent: () => !!document.getElementById(CHECK_UPDATES_ID),
     inject: (container) => {
       container.appendChild(buildPanel());
       LogInfo("Faction control buttons inserted");

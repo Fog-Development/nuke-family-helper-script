@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { api, ApiError, publicApi } from "../core/api.js";
 import { Connection, connectionState, onConnectionChange, setApiToken } from "../core/auth.js";
 import { escapeHtml } from "../core/dom.js";
@@ -33,8 +34,7 @@ const RELOAD_AFTER_MS = 1500;
 // know about this; a host that is not on the page is simply skipped.
 const NOTE_HOSTS = [
   { selector: "#faction-crimes-root", place: "beforebegin" },
-  { selector: "#nfh-chain-watch", place: "afterend" },
-  { selector: "#nfh-war-bar", place: "afterend" },
+  ...BRAND.noteHosts,
   { selector: "#nfh-profile-panel > .nfh-panel__body", place: "beforeend" },
 ];
 
@@ -48,17 +48,15 @@ let phase = null;
 let pollTimer = null;
 
 const STATE_TEXT = {
-  [Connection.Missing]: "<strong>Nuke Family Helper is not connected</strong> to nuke.family, so most of it is switched off.",
-  [Connection.Rejected]:
-    "<strong>Nuke Family Helper has been disconnected:</strong> nuke.family no longer accepts this device's key, so most of it is switched off.",
-  [Connection.Unreachable]:
-    "<strong>Nuke Family Helper cannot reach nuke.family</strong> right now, so what it shows may be missing or out of date.",
+  [Connection.Missing]: `<strong>${BRAND.script} is not connected</strong> to ${BRAND.site}, so most of it is switched off.`,
+  [Connection.Rejected]: `<strong>${BRAND.script} has been disconnected:</strong> ${BRAND.site} no longer accepts this device's key, so most of it is switched off.`,
+  [Connection.Unreachable]: `<strong>${BRAND.script} cannot reach ${BRAND.site}</strong> right now, so what it shows may be missing or out of date.`,
 };
 
 const NOTE_TEXT = {
-  [Connection.Missing]: "Nuke Family Helper is not connected to nuke.family, so this may be missing or out of date.",
-  [Connection.Rejected]: "Nuke Family Helper has been disconnected from nuke.family, so this may be missing or out of date.",
-  [Connection.Unreachable]: "Nuke Family Helper cannot reach nuke.family right now: this may be missing or out of date.",
+  [Connection.Missing]: `${BRAND.script} is not connected to ${BRAND.site}, so this may be missing or out of date.`,
+  [Connection.Rejected]: `${BRAND.script} has been disconnected from ${BRAND.site}, so this may be missing or out of date.`,
+  [Connection.Unreachable]: `${BRAND.script} cannot reach ${BRAND.site} right now: this may be missing or out of date.`,
 };
 
 const canConnect = (state) => state === Connection.Missing || state === Connection.Rejected;
@@ -84,16 +82,16 @@ function bannerHtml(state) {
 
   if (phase && phase.kind === "connected") {
     const who = phase.name ? ` as <strong>${escapeHtml(phase.name)}</strong>` : "";
-    return `<span class="nfh-connect-text">Nuke Family Helper is connected${who}. Reloading the page...</span>`;
+    return `<span class="nfh-connect-text">${BRAND.script} is connected${who}. Reloading the page...</span>`;
   }
   if (phase && phase.kind === "starting") {
-    return '<span class="nfh-connect-text">Asking nuke.family for a connection...</span>';
+    return `<span class="nfh-connect-text">Asking ${BRAND.site} for a connection...</span>`;
   }
   if (phase && phase.kind === "waiting") {
     return (
-      '<span class="nfh-connect-text"><strong>Finish connecting on nuke.family.</strong> ' +
+      `<span class="nfh-connect-text"><strong>Finish connecting on ${BRAND.site}.</strong> ` +
       "Approve there, then come back: this page picks it up by itself.</span>" +
-      `<a class="torn-btn nfh-connect-link" href="${escapeHtml(phase.url)}" target="_blank" rel="noopener" data-nfh-connect-open>Open nuke.family</a>` +
+      `<a class="torn-btn nfh-connect-link" href="${escapeHtml(phase.url)}" target="_blank" rel="noopener" data-nfh-connect-open>Open ${BRAND.site}</a>` +
       button("data-nfh-connect-cancel", "Cancel")
     );
   }
@@ -101,7 +99,7 @@ function bannerHtml(state) {
   const failed = phase && phase.kind === "failed" ? ` <span class="nfh-connect-error">${escapeHtml(phase.message)}</span>` : "";
   const actions = canConnect(state)
     ? button("data-nfh-connect", state === Connection.Rejected ? "Reconnect" : "Connect") +
-      '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>'
+      (BRAND.manualKey ? '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>' : "")
     : "";
   return `<span class="nfh-connect-text">${STATE_TEXT[state]}${failed}</span>${actions}${dismiss}`;
 }
@@ -267,7 +265,7 @@ async function startConnect() {
     fail(
       busy
         ? "Too many attempts from here. Wait a few minutes and try again."
-        : "Could not reach nuke.family to start. Check your connection and try again.",
+        : `Could not reach ${BRAND.site} to start. Check your connection and try again.`,
     );
   }
 }
@@ -276,7 +274,7 @@ async function startConnect() {
 // usual way does not work somewhere. Resolves true when a key was saved.
 export async function enterKeyByHand() {
   const typed = prompt(
-    "Paste your Nuke Family key (about 50 characters, made on nuke.family under your user settings).\n\n" +
+    `Paste your ${BRAND.keyName} (about 50 characters, made on ${BRAND.site} under your user settings).\n\n` +
       "This is NOT your Torn API key.",
   );
   const key = (typed || "").trim();
@@ -284,8 +282,8 @@ export async function enterKeyByHand() {
 
   if (/^[A-Za-z0-9]{16}$/.test(key)) {
     alert(
-      "That looks like a Torn API key. The script needs a Nuke Family key here, which is much longer.\n\n" +
-        "The easy way: press Connect instead. nuke.family will ask for your Torn key there and connect the script for you.",
+      `That looks like a Torn API key. The script needs a ${BRAND.keyName} here, which is much longer.\n\n` +
+        `The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key there and connect the script for you.`,
     );
     return false;
   }
@@ -294,16 +292,16 @@ export async function enterKeyByHand() {
     await api("/user/get-own-roles", { token: key, feature: "connect" });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      alert("nuke.family did not accept that key, so it was not saved. Check you copied all of it, or press Connect instead.");
+      alert(`${BRAND.site} did not accept that key, so it was not saved. Check you copied all of it, or press Connect instead.`);
       return false;
     }
-    alert("nuke.family could not be reached to check that key. It has been saved; if things still do not load, press Connect instead.");
+    alert(`${BRAND.site} could not be reached to check that key. It has been saved; if things still do not load, press Connect instead.`);
     setApiToken(key);
     return true;
   }
 
   setApiToken(key);
-  alert("Nuke Family key saved. Reload the page to load everything with it.");
+  alert(`${BRAND.keyName} saved. Reload the page to load everything with it.`);
   return true;
 }
 

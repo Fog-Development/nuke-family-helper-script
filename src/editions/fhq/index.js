@@ -1,0 +1,26 @@
+// FHQ Assistant: the modules whose feature has been opened to customers on the
+// site (`families.ported`), and nothing else. What is not imported from here is
+// not in the public file; test/unit/editions.test.mjs holds the list to that.
+// `requires` is the site's feature key: a module stays off until the member's
+// plan has it (core/capabilities.js).
+import factionButtons from "../../features/faction-buttons.js";
+import kickRisk from "../../features/kick-risk/index.js";
+import ocFines from "../../features/oc-fines/index.js";
+import ocItems from "../../features/oc-items/index.js";
+import organizedCrimes from "../../features/organized-crimes/index.js";
+import { ocConfigStore } from "../../features/organized-crimes/data.js";
+import profilePanel from "../../features/profile-panel/index.js";
+
+// No token page of its own: the script connects through the site.
+export const initTokenCapture = null;
+
+export const features = [
+  profilePanel,
+  factionButtons,
+  { ...ocFines, requires: "oc.fines" },
+  { ...organizedCrimes, requires: "oc.assistant" },
+  { ...ocItems, requires: "oc.assistant" },
+  { ...kickRisk, requires: "faction.monitor" },
+];
+
+export const stores = [ocConfigStore];

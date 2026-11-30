@@ -14,7 +14,7 @@ This script runs on torn.com, so Torn's Scripting Abuse rule covers every featur
 
 - Only use what Torn already shows on the page the member loaded and is viewing. No extra requests to torn.com pages or endpoints, and no scraping pages that aren't being viewed.
 - The one exception: a button whose label says what it does may make **one** non-API request to Torn **per click**, inside that click handler (Torn's rule allows requests "directly and manually initiated by the user"). Never from a timer, an observer, a page load or a retry loop. Go through `core/torn-action.js` (`postTornAction()`), which makes it from the page with the member's own session. Today only the OC items "Loan to <name>" button does this. Filling a Torn field on a click (`setInputValue()` in `core/torn-editor.js`, the mail editor, a kick reason, a loan recipient) is not a request and is fine; pressing Torn's own send/kick/loan buttons for the member is not.
-- Alerts (toasts, sounds, title or tab changes) must not come from data watched on an unfocused page; Torn tightened the rule to name exactly this. Alerts driven by nuke.family or Torn API data are fine. Check new alerts, and changes to the retal alerts in `retals/`, against it.
+- Alerts (toasts, sounds, title or tab changes) must not come from data watched on an unfocused page; Torn tightened the rule to name exactly this. Nor may what was read off an unfocused page be sent anywhere: check `document.hidden` before sending (`organized-crimes/remote.js` waits for the member to be back on the page). Alerts driven by nuke.family or Torn API data are fine. Check new alerts, and changes to the retal alerts in `retals/`, against it.
 - Torn API data comes through nuke.family; the script itself doesn't call Torn's API (as in `ranked-war/`).
 - Torn has three fixed page widths (976 / 784 / 386px). Read the skill's `page-layout.md` before sizing injected UI, and check the 386px (TornPDA) layout.
 - For BSP or FF Scouter markup on the page, load `torn:torn-ffscouter`: `functionality.md` covers coexisting with the FF Scouter userscript and `developer-terms.md` covers its terms. Another script's stored keys belong to its user; never read them.
@@ -24,9 +24,23 @@ This script runs on torn.com, so Torn's Scripting Abuse rule covers every featur
 
 **Read `STYLEGUIDE.md` before adding or changing any UI the script draws.** It sets the look (Torn's own title bars, buttons and grey rows, each section in its own bordered block for readability), the theme tokens, the shared components in `src/styles.css` ("Shared UI components": panel, block, rows, fact row, message box, tag, meter, form fields), the page widths, the loading/empty/error states, and a checklist. Build new UI from those components; when a feature is reworked, move it onto them. A new component or token goes into the guide in the same change.
 
+## Two editions
+
+One source builds two userscripts: **Nuke Assistant** (`nuke-family-helper.user.js`, every module) and **FHQ Assistant** (`fhq-assistant.user.js`, the public one for other factions, on fhqapp.com). An edition is a directory in `src/editions/` and the build resolves four names to its files:
+
+- `#brand` (`brand.js`): what it calls things and which site it talks to. **A shared module never writes "Nuke", "nuke.family" or an address itself**; it uses `BRAND`.
+- `#edition` (`index.js`): its modules and synced stores. What an edition doesn't import is not in its file. A public module has `requires`, the site's feature key.
+- `#extras` (`extras.js`): what it adds to shared modules (profile panel settings, the controls panel's line). `#settings` (`settings.js`): its own part of `SettingsManager`.
+
+A shared module must not import a Nuke-only one: go through `#extras`, or a DOM event (`nfh:oc-fine-issued` is how the mail bar hears of a fine). Styles of Nuke-only modules sit between `/* @nuke-only */` and `/* @end-nuke-only */` in `src/styles.css`, and the public build drops them and every comment. `test/unit/editions.test.mjs` fails on a module, word, address or missing style that shouldn't be so; `test/features/fhq-edition.test.mjs` runs the public edition (`openTornPage({ edition: "fhq" })`).
+
+`core/capabilities.js`: in the public edition (`BRAND.gated`) modules wait for `GET /capabilities`, kept 15 minutes per account; `allowed(feature)` is always true in the Nuke one, which never asks. `localStorage` in the public build is its own corner (`fhq:` keys, `src/editions/fhq/storage.js`), put in by the build, so write `localStorage` as usual; another script's keys are read with `window.localStorage`.
+
+To add a module to the public edition: the site has opened the feature to customers (`families.ported`), nothing in the module is Nuke's, then list it in `src/editions/fhq/index.js` with `requires`, add its pages to `src/header-fhq.txt`, move its styles out of the nuke-only marks, and add its directory to `PUBLIC_MODULES` in the test. Dev build against another site: `npm run build:fhq-dev -- --site=https://host` (gitignored `fhq-assistant.dev.user.js`, which doesn't update itself).
+
 ## Build System
 
-The source lives in `src/` as ES modules and is bundled by esbuild into the single userscript file users install: `nuke-family-helper.user.js` at the repo root. **Never edit `nuke-family-helper.user.js` directly** — edit `src/` and rebuild. CI (`.github/workflows/verify-build.yml`) fails if the committed file doesn't match a fresh production build.
+The source lives in `src/` as ES modules and is bundled by esbuild into the userscript files users install: `nuke-family-helper.user.js` and `fhq-assistant.user.js` at the repo root. **Never edit the built files directly** — edit `src/` and rebuild. CI (`.github/workflows/verify-build.yml`) fails if the committed file doesn't match a fresh production build.
 
 ```bash
 npm install               # once
@@ -67,7 +81,7 @@ Before releasing: run through `TESTING.md`, bump `version` in `package.json`, `n
 
 `init()` must be idempotent, and **must guard on DOM presence, not a module-level boolean**. Torn rebuilds whole tab panels when you navigate away and back, so a "already injected" flag stays set while the injected elements are gone — this was a real bug where faction-page buttons disappeared until a full reload. For containers the page may rebuild asynchronously, use `ensureInjected()` from `core/dom.js`, which re-checks on a short bounded schedule and repairs a wiped injection.
 
-**To add a new feature:** create a module in `src/features/` exporting the descriptor, register it in the `features` array in `main.js`, and add a `@match` line in `src/header.txt` if it targets a URL not already matched.
+**To add a new feature:** create a module in `src/features/` exporting the descriptor, register it in the edition's `features` (`src/editions/nuke/index.js`; see Two editions), and add a `@match` line in `src/header.txt` if it targets a URL not already matched.
 
 ### Core modules (`src/core/`)
 

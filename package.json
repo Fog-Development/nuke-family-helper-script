@@ -4,9 +4,16 @@
   "description": "Userscript making things easier for the Nuke Family faction on Torn.com",
   "private": true,
   "type": "module",
+  "imports": {
+    "#brand": "./src/editions/nuke/brand.js",
+    "#edition": "./src/editions/nuke/index.js",
+    "#extras": "./src/editions/nuke/extras.js",
+    "#settings": "./src/editions/nuke/settings.js"
+  },
   "scripts": {
     "build": "node build.mjs",
     "build:dev": "node build.mjs --debug",
+    "build:fhq-dev": "node build.mjs --edition=fhq --debug",
     "watch": "node build.mjs --watch",
     "watch:debug": "node build.mjs --watch --debug",
     "watch:debug-site": "node build.mjs --watch --debug-site",

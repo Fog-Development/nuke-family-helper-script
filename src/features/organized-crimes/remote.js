@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { api } from "../../core/api.js";
 import { LogInfo } from "../../core/log.js";
 import { keyFor } from "./catalog.js";
@@ -38,6 +39,12 @@ let pending = new Map(); // "crimekey|rolekey" -> { crime, role, cpr }
 let uploadTimer = null;
 
 async function upload() {
+  // Never from a page nobody is looking at: Torn's rules forbid sending what
+  // was read off an unfocused page. It goes when the member is back on it.
+  if (document.hidden) {
+    document.addEventListener("visibilitychange", upload, { once: true });
+    return;
+  }
   uploadTimer = null;
   const batch = [...pending.entries()];
   pending = new Map();
@@ -51,7 +58,7 @@ async function upload() {
     LogInfo(`OC Assistant sent ${batch.length} CPRs`);
   } catch (error) {
     // Not marked as sent, so the next page view tries again.
-    console.error("[NFH] Could not send CPRs to nuke.family:", error);
+    console.error("[NFH] Could not send CPRs:", error);
   }
 }
 
@@ -113,7 +120,7 @@ export async function requestSpawn() {
       // Already asked (perhaps from another device): stop offering for a while.
       localStorage.setItem(SPAWN_KEY, JSON.stringify({ until: Date.now() + 30 * 60 * 1000 }));
     }
-    return { ok: false, message: reason || "Could not reach nuke.family. Try again in a minute." };
+    return { ok: false, message: reason || `Could not reach ${BRAND.site}. Try again in a minute.` };
   }
 }
 
@@ -142,7 +149,7 @@ export function refreshBoard(force = false) {
       return true;
     })
     .catch((error) => {
-      console.error("[NFH] Could not load the OC board from nuke.family:", error);
+      console.error("[NFH] Could not load the OC board:", error);
       return false;
     })
     .finally(() => {

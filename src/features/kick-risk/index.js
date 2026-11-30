@@ -1,4 +1,6 @@
+import { BRAND } from "#brand";
 import { api, ApiError } from "../../core/api.js";
+import { allowed } from "../../core/capabilities.js";
 import { escapeHtml } from "../../core/dom.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
@@ -105,7 +107,16 @@ function rows(root) {
   });
 }
 
+// A faction whose monitor has no kick-risk model (a customer's) still gets its
+// figures: how many are under the faction's targets, or a dot to open the rest.
+const hasModel = () => state.data?.has_kick_risk !== false;
+const belowTarget = (member) => [...member.stats, ...member.missed].filter((stat) => stat.below_target).length;
+
 function badgeHtml(member) {
+  if (!hasModel()) {
+    const below = belowTarget(member);
+    return { tier: below > 0 ? "elevated" : "low", text: below > 0 ? `${below} below` : "", title: `${below > 0 ? `${below} below target` : "Nothing below target"} (faction monitor). Click for details.` };
+  }
   const tier = riskTier(member.kick_risk);
   const percent = Math.round(member.kick_risk);
   const text = tier === "low" ? "" : tier === "elevated" ? `${percent}%` : `Kick ${percent}%`;
@@ -116,7 +127,7 @@ function decorateRow(row) {
   const member = row.id ? memberById(row.id) : null;
   const host = row.element.querySelector('[class*="userInfoBox___"]') || row.element.querySelector('[class*="member___"]');
   let badge = row.element.querySelector(".nfh-kr-badge");
-  if (!member || member.kick_risk === null || !host) {
+  if (!member || (member.kick_risk === null && hasModel()) || !host) {
     badge?.remove();
   } else {
     const { tier, text, title } = badgeHtml(member);
@@ -231,7 +242,7 @@ function detailHtml(member) {
   const stats = member.stats.map((stat) => statHtml(stat, stat.key === "avg_daily_energy_spend_7" ? member.energy_change_pct : undefined)).join("");
   const missed = member.missed.length ? `<div class="nfh-kr-missed"><span class="nfh-cw-muted">Below target:</span> ${member.missed.map((stat) => statHtml(stat)).join("")}</div>` : "";
   const monitor = state.data?.monitor_url ? `<a href="${escapeHtml(state.data.monitor_url)}" target="_blank" rel="noopener">Full monitor ↗</a>` : "";
-  const kick = member.kick_risk === null || member.kick_risk === undefined ? "No kick risk score" : `Kick risk ${Math.round(member.kick_risk)}%`;
+  const kick = !hasModel() ? "Faction monitor" : member.kick_risk === null || member.kick_risk === undefined ? "No kick risk score" : `Kick risk ${Math.round(member.kick_risk)}%`;
   // Torn's title bar, then one block of rows (STYLEGUIDE.md).
   return `<div class="nfh-cw-bar nfh-kr-detail-head"><span class="nfh-cw-toggle">${kick}</span>
       <span class="nfh-cw-status">${member.kick_risk_note && member.departure_risk === undefined ? escapeHtml(member.kick_risk_note) : ""}</span>
@@ -310,6 +321,7 @@ function checkKick(root) {
   }
   if (rows(root).some((row) => row.id === pending.id)) return;
   state.pendingKick = null;
+  if (!allowed("faction.blacklist")) return;
   state.offer = { id: pending.id, name: pending.name, reason: pending.reason, welcome: false, busy: false, done: false, error: null };
 }
 
@@ -345,7 +357,7 @@ function renderOffer(root) {
     <div class="nfh-kr-body"><div class="nfh-kr-block nfh-kr-offer-body">
       <div><strong>${name} was kicked.</strong> Add them to the faction blacklist?</div>
       <label class="nfh-kr-field"><span>Reason</span><textarea class="nfh-cw-input" data-kr="reason" rows="2" maxlength="1000">${escapeHtml(offer.reason)}</textarea></label>
-      <label><input type="checkbox" data-kr="welcome"${offer.welcome ? " checked" : ""}> Welcome back in Nuke later</label>
+      <label><input type="checkbox" data-kr="welcome"${offer.welcome ? " checked" : ""}> Welcome back in ${BRAND.family} later</label>
       ${offer.error ? `<div class="nfh-cw-error">${escapeHtml(offer.error)}</div>` : ""}
       <div class="nfh-cw-actions"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="blacklist"${offer.busy ? " disabled" : ""}>Add to blacklist</button>
       <button type="button" class="nfh-link-btn" data-kr="dismiss">No thanks</button></div>
@@ -375,7 +387,7 @@ async function onOfferClick(event) {
       await api("/script/faction-blacklist", { method: "POST", data });
       offer.done = true;
     } catch (error) {
-      offer.error = error instanceof ApiError && error.status === 403 ? "You can't add to the blacklist." : "nuke.family could not be reached. Try again, or add it on the site.";
+      offer.error = error instanceof ApiError && error.status === 403 ? "You can't add to the blacklist." : `${BRAND.site} could not be reached. Try again, or add it on the site.`;
     } finally {
       offer.busy = false;
       offer.refresh = true;

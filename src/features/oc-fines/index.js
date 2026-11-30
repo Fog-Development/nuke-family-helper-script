@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { api } from "../../core/api.js";
 import { getApiToken } from "../../core/auth.js";
 import { escapeHtml, waitForElm } from "../../core/dom.js";
@@ -131,7 +132,7 @@ async function showBanner() {
   banner.setAttribute("role", "status");
   banner.innerHTML = `<span class="nfh-msg__mark" aria-hidden="true">!</span>
     <span class="nfh-msg__text"><b>${escapeHtml(text)}</b>${mine.deposit_instructions ? `<span class="nfh-ocf-banner__how">${escapeHtml(mine.deposit_instructions)}</span>` : ""}</span>
-    <span class="nfh-ocf-banner__end"><a href="${escapeHtml((mine.links && mine.links.mine) || "https://nuke.family/my-oc-fines")}" target="_blank" rel="noopener">My OC fines ↗</a>
+    <span class="nfh-ocf-banner__end"><a href="${escapeHtml((mine.links && mine.links.mine) || `${BRAND.url}/my-oc-fines`)}" target="_blank" rel="noopener">My OC fines ↗</a>
     <button type="button" aria-label="Hide until next session">✕</button></span>`;
   banner.querySelector("button").addEventListener("click", () => {
     sessionStorage.setItem(BANNER_HIDDEN_KEY, "1");
