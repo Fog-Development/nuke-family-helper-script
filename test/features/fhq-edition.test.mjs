@@ -321,3 +321,80 @@ describe("FHQ Assistant: parts the plan may lack", () => {
     }
   });
 });
+
+describe("FHQ Assistant: chain watch", () => {
+  const WATCH = ["chain.watch"];
+  const HOUR = 3600 * 1000;
+  const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
+  const now = Math.floor(Date.now() / HOUR) * HOUR;
+  const slot = { slot_start_iso: iso(now), hour: new Date(now).getUTCHours(), rate: 1, cap: 2, is_premium: false, range_label: null, signups: [], paid_count: 0, total_count: 0 };
+  const board = {
+    id: 7, title: "Weekend chain", faction_id: 1, status: "active", is_finished: false, start_time: iso(now - HOUR), end_time: null, signup_horizon_hours: 24,
+    default_rate: 1, default_slot_cap: 2, pays: true, discord: false, window: { from: iso(now), to: iso(now) }, ranges: [], slots: [slot],
+    signup_url: "https://fhqapp.com/chain-watch/7", attendance_url: "https://fhqapp.com/chain-watch/7/attendance", checkins: [], can_manage_attendance: false,
+  };
+  const api = (features, more = {}) => ({ ...plan(features), "GET /chain-watch": { data: [{ id: 7, title: "Weekend chain", start_time: iso(now - HOUR).replace("T", " ").replace("Z", ""), end_time: null }] }, "GET /chain-watch/7": { data: { ...board, ...more } }, "POST /chain-watch/7/signups": { data: board } });
+  const lowChain = (page) =>
+    page.evaluate(() => {
+      document.querySelector(".chain-box-title").textContent = "Chain active";
+      document.querySelector(".chain-box-timeleft").textContent = "01:10";
+      document.querySelector(".chain-box-center-stat").textContent = "1,250";
+    });
+
+  it("is on only with the plan", async () => {
+    const { page, apiCalls, close } = await open("factions-faction", { api: api(ALL) });
+    try {
+      await page.waitForTimeout(2000);
+      assert.equal(await page.locator("#nfh-chain-watch").count(), 0);
+      assert.equal(asked(apiCalls, "/chain-watch").length, 0);
+    } finally {
+      await close();
+    }
+  });
+
+  it("names its own site and offers no Discord reminders the site can't send", async () => {
+    for (const [discord, offered] of [[false, 0], [true, 1]]) {
+      const { page, apiCalls, close } = await open("factions-faction", { api: api(WATCH, { discord }), localStorage: { "fhq:nfhChainWatch": { expanded: true } } });
+      try {
+        await page.waitForSelector("#nfh-chain-watch .nfh-cw-footer");
+        assert.equal(await page.locator('[data-pref="dmReminder"]').count(), offered);
+        assert.equal(await page.locator('[data-action="test-dm"]').count(), offered);
+        await page.click('#nfh-chain-watch [data-action="settings"]');
+        const text = await page.locator("#nfh-chain-watch").innerText();
+        assert.match(text, /Open on FHQ/);
+        assert.doesNotMatch(text, /nuke/i);
+        await page.click('#nfh-chain-watch [data-action="slot"]');
+        await page.click('#nfh-chain-watch [data-action="signup"]');
+        await page.waitForTimeout(400);
+        assert.equal(JSON.parse(asked(apiCalls, "/chain-watch/7/signups")[0].data).want_dm_reminder, discord);
+      } finally {
+        await close();
+      }
+    }
+  });
+
+  it("alerts only while the page is being viewed", async () => {
+    const { page, close } = await open("factions-faction", { api: api(WATCH) });
+    try {
+      await page.waitForSelector("#nfh-chain-watch .nfh-cw-status");
+      const set = (what, value) => page.evaluate(([name, answer]) => {
+        Object.defineProperty(document, name, { configurable: true, ...(name === "hasFocus" ? { value: () => answer } : { get: () => answer }) });
+      }, [what, value]);
+      const flash = (state) => page.waitForSelector("#nfh-chain-flash", { state });
+      await set("hasFocus", true);
+      await set("visibilityState", "visible");
+      await lowChain(page);
+      await flash("attached");
+      await set("hasFocus", false);
+      await flash("detached");
+      await set("hasFocus", true);
+      await flash("attached");
+      await set("visibilityState", "hidden");
+      await flash("detached");
+      await page.waitForTimeout(1500);
+      assert.equal(await page.locator("#nfh-chain-flash").count(), 0);
+    } finally {
+      await close();
+    }
+  });
+});

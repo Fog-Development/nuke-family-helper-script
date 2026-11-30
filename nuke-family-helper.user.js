@@ -236,6 +236,8 @@ ${text}`) && onclick?.();
     keyName: "Nuke Family key",
     // A key may be typed in by hand when connecting does not work.
     manualKey: true,
+    // The chain timer alert goes on while another window or tab is in front.
+    alertsUnfocused: true,
     // Whether modules wait for /capabilities to say they are in the plan.
     gated: false,
     // Where else a "not connected" note goes (features/connect.js).
@@ -824,9 +826,10 @@ ${text}`) && onclick?.();
     } catch (e) {
     }
   }
+  var viewed = () => document.visibilityState === "visible" && document.hasFocus();
   function updateAlert({ timer: timer4, armed, test = false }) {
     const prefs4 = getPrefs();
-    const low = armed && !!timer4 && timer4.active && // An unreadable hit count must not silence the alert.
+    const low = armed && (BRAND.alertsUnfocused || viewed()) && !!timer4 && timer4.active && // An unreadable hit count must not silence the alert.
     (timer4.hits === null || timer4.hits >= MIN_CHAIN_HITS) && timer4.seconds !== null && timer4.seconds > 0 && timer4.seconds < prefs4.alertSeconds;
     const alerting = low || test;
     setFlashing(alerting);
@@ -1230,7 +1233,7 @@ ${text}`) && onclick?.();
   }
   function errorMessage(error, fallback) {
     if (error && error.status === 401) {
-      return "nuke.family no longer accepts this device's key. Press Connect in the bar at the top of the page.";
+      return `${BRAND.site} no longer accepts this device's key. Press Connect in the bar at the top of the page.`;
     }
     if (error && error.body && typeof error.body.error === "string") {
       return error.body.error;
@@ -1379,10 +1382,11 @@ ${text}`) && onclick?.();
       label = "Alert off";
       title = "Chain timer alert is off. Click for settings.";
     } else if (!armed) {
-      title = prefs4.alertMode === AlertMode.Watch ? "Chain timer alert is waiting: your faction has no chain watch set up on nuke.family. Click for settings." : "Chain timer alert is waiting: you are not checked in to a chain watch. Click for settings.";
+      title = prefs4.alertMode === AlertMode.Watch ? `Chain timer alert is waiting: your faction has no chain watch set up on ${BRAND.site}. Click for settings.` : "Chain timer alert is waiting: you are not checked in to a chain watch. Click for settings.";
     }
     return `<button type="button" class="nfh-cw-chip${armed ? " is-armed" : ""}" data-action="settings" title="${escapeHtml(title)}">${escapeHtml(label)}</button>`;
   }
+  var hasDms = (board) => !board || board.discord !== false;
   function renderBar({ board, watches, prefs: prefs4, armed, chainActive, flash, busy: busy2, now }) {
     const summary = board ? summarize(board, now) : null;
     const state10 = summary ? barState(board, summary, now) : { tone: "", text: '<span class="nfh-cw-muted">No chain watch scheduled</span>', actions: "" };
@@ -1509,12 +1513,12 @@ ${text}`) && onclick?.();
     return '<div class="nfh-cw-cols">' + section("On watch", rosterSection(summary, board, now)) + section(`Checked in <span class="nfh-cw-muted">${summary.checkins.length}</span>`, checkinSection(summary, board, ui, now)) + "</div>" + section(
       `Slots <span class="nfh-cw-muted">TCT \xB7 ${pay}</span>`,
       slotsSection(summary, ui, busy2)
-    ) + `<div class="nfh-cw-footer"><label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs4.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` + button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) + button("refresh", "Refresh") + (/^https?:\/\//.test(board.signup_url || "") ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on nuke.family</a>` : "") + "</div>";
+    ) + '<div class="nfh-cw-footer">' + (hasDms(board) ? `<label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs4.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` + button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) : "") + button("refresh", "Refresh") + (/^https?:\/\//.test(board.signup_url || "") ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on ${BRAND.site}</a>` : "") + "</div>";
   }
   var ALERT_MODE_HELP = {
-    [AlertMode.Always]: "You are alerted whenever your faction has an active chain in Torn and its timer gets low, whether or not a chain watch exists on nuke.family.",
-    [AlertMode.Watch]: "You are alerted only when both are true: your faction has an active chain in Torn, and it has a chain watch set up on nuke.family. Other chains never alert.",
-    [AlertMode.CheckedIn]: "You are alerted only when all three are true: your faction has an active chain in Torn, it has a chain watch set up on nuke.family, and you are checked in to it.",
+    [AlertMode.Always]: `You are alerted whenever your faction has an active chain in Torn and its timer gets low, whether or not a chain watch exists on ${BRAND.site}.`,
+    [AlertMode.Watch]: `You are alerted only when both are true: your faction has an active chain in Torn, and it has a chain watch set up on ${BRAND.site}. Other chains never alert.`,
+    [AlertMode.CheckedIn]: `You are alerted only when all three are true: your faction has an active chain in Torn, it has a chain watch set up on ${BRAND.site}, and you are checked in to it.`,
     [AlertMode.Off]: "You are never alerted about the chain timer."
   };
   function renderSettings({ prefs: prefs4, legacyScript }) {
@@ -1825,7 +1829,7 @@ ${text}`) && onclick?.();
       case "signup": {
         const { slot } = target.dataset;
         act(
-          (id) => claimSlot(id, slot, getPrefs().dmReminder),
+          (id) => claimSlot(id, slot, getPrefs().dmReminder && hasDms(state.board)),
           `Signed up for ${slotLabel(Date.parse(slot))} TCT.`,
           "Could not sign you up."
         );
@@ -12694,7 +12698,6 @@ textarea.nfh-input {
     50% { opacity: 0; }
 }
 
-/* @nuke-only */
 /* Territory war walls: who not to hit, and who to hit */
 body.nfh-mark-wall .faction-war .members-list .your .user.name {
     text-decoration: line-through !important;
@@ -12729,6 +12732,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     }
 }
 
+/* @nuke-only */
 /* ---- Ranked war board (own faction's ranked war view) ---- */
 
 .nfh-war-bar {

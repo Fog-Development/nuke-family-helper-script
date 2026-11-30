@@ -10,7 +10,7 @@ const LEGACY_KEY = "chainWarcher";
 
 // When the chain timer alert is armed. Always is the default because that is
 // what the old script did: people rely on it for chains that have no chain
-// watch on nuke.family at all.
+// watch on the site at all.
 export const AlertMode = {
   Always: "always", // any active chain
   Watch: "watch", // only while the faction has a chain watch set up

@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { escapeHtml } from "../../core/dom.js";
 import { MIN_CHAIN_HITS } from "./alert.js";
 import { AlertMode, formatAlertTime } from "./prefs.js";
@@ -177,7 +178,7 @@ function alertChip(prefs, armed) {
   } else if (!armed) {
     title =
       prefs.alertMode === AlertMode.Watch
-        ? "Chain timer alert is waiting: your faction has no chain watch set up on nuke.family. Click for settings."
+        ? `Chain timer alert is waiting: your faction has no chain watch set up on ${BRAND.site}. Click for settings.`
         : "Chain timer alert is waiting: you are not checked in to a chain watch. Click for settings.";
   }
   return (
@@ -185,6 +186,10 @@ function alertChip(prefs, armed) {
     ` title="${escapeHtml(title)}">${escapeHtml(label)}</button>`
   );
 }
+
+// Reminders come by Discord DM only where the site says so (an older site does
+// not say, and always sent them).
+export const hasDms = (board) => !board || board.discord !== false;
 
 // The always-visible bar. `flash` is a transient { text, error } message that
 // temporarily replaces the status line.
@@ -469,11 +474,13 @@ export function renderPanel({ board, prefs, ui, busy, now }) {
       slotsSection(summary, ui, busy),
     ) +
     '<div class="nfh-cw-footer">' +
-    `<label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` +
-    button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) +
+    (hasDms(board)
+      ? `<label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` +
+        button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" })
+      : "") +
     button("refresh", "Refresh") +
     (/^https?:\/\//.test(board.signup_url || "")
-      ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on nuke.family</a>`
+      ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on ${BRAND.site}</a>`
       : "") +
     "</div>"
   );
@@ -482,11 +489,11 @@ export function renderPanel({ board, prefs, ui, busy, now }) {
 // What each alert mode means for the person choosing it.
 const ALERT_MODE_HELP = {
   [AlertMode.Always]:
-    "You are alerted whenever your faction has an active chain in Torn and its timer gets low, whether or not a chain watch exists on nuke.family.",
+    `You are alerted whenever your faction has an active chain in Torn and its timer gets low, whether or not a chain watch exists on ${BRAND.site}.`,
   [AlertMode.Watch]:
-    "You are alerted only when both are true: your faction has an active chain in Torn, and it has a chain watch set up on nuke.family. Other chains never alert.",
+    `You are alerted only when both are true: your faction has an active chain in Torn, and it has a chain watch set up on ${BRAND.site}. Other chains never alert.`,
   [AlertMode.CheckedIn]:
-    "You are alerted only when all three are true: your faction has an active chain in Torn, it has a chain watch set up on nuke.family, and you are checked in to it.",
+    `You are alerted only when all three are true: your faction has an active chain in Torn, it has a chain watch set up on ${BRAND.site}, and you are checked in to it.`,
   [AlertMode.Off]: "You are never alerted about the chain timer.",
 };
 

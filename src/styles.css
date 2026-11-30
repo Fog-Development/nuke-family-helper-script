@@ -1423,7 +1423,6 @@ textarea.nfh-input {
     50% { opacity: 0; }
 }
 
-/* @nuke-only */
 /* Territory war walls: who not to hit, and who to hit */
 body.nfh-mark-wall .faction-war .members-list .your .user.name {
     text-decoration: line-through !important;
@@ -1458,6 +1457,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     }
 }
 
+/* @nuke-only */
 /* ---- Ranked war board (own faction's ranked war view) ---- */
 
 .nfh-war-bar {

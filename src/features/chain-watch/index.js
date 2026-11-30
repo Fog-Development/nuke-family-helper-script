@@ -20,10 +20,10 @@ import {
   sendTestDm,
 } from "./data.js";
 import { AlertMode, formatAlertTime, getPrefs, parseAlertTime, setPrefs } from "./prefs.js";
-import { renderBar, renderPanel, renderSettings, slotLabel } from "./view.js";
+import { hasDms, renderBar, renderPanel, renderSettings, slotLabel } from "./view.js";
 
 // Chain watch bar on your own faction's main page, under Torn's war/chain
-// list. Collapsed it is a single line: what the nuke.family chain watch needs
+// list. Collapsed it is a single line: what the site's chain watch needs
 // from you right now (check in, your next slot, "still watching?") plus the
 // chain timer alert switch. Expanding it shows the roster, who is checked in
 // (staff can check members in and out) and the hourly slots to sign up for.
@@ -404,7 +404,7 @@ function onClick(event) {
     case "signup": {
       const { slot } = target.dataset;
       act(
-        (id) => claimSlot(id, slot, getPrefs().dmReminder),
+        (id) => claimSlot(id, slot, getPrefs().dmReminder && hasDms(state.board)),
         `Signed up for ${slotLabel(Date.parse(slot))} TCT.`,
         "Could not sign you up.",
       );

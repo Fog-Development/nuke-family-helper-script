@@ -23,6 +23,8 @@ export const BRAND = {
   keyName: "Nuke Family key",
   // A key may be typed in by hand when connecting does not work.
   manualKey: true,
+  // The chain timer alert goes on while another window or tab is in front.
+  alertsUnfocused: true,
   // Whether modules wait for /capabilities to say they are in the plan.
   gated: false,
   // Where else a "not connected" note goes (features/connect.js).

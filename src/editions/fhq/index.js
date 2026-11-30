@@ -3,6 +3,7 @@
 // not in the public file; test/unit/editions.test.mjs holds the list to that.
 // `requires` is the site's feature key: a module stays off until the member's
 // plan has it (core/capabilities.js).
+import chainWatch from "../../features/chain-watch/index.js";
 import factionButtons from "../../features/faction-buttons.js";
 import kickRisk from "../../features/kick-risk/index.js";
 import ocFines from "../../features/oc-fines/index.js";
@@ -17,6 +18,7 @@ export const initTokenCapture = null;
 export const features = [
   profilePanel,
   factionButtons,
+  { ...chainWatch, requires: "chain.watch" },
   { ...ocFines, requires: "oc.fines" },
   { ...organizedCrimes, requires: "oc.assistant" },
   { ...ocItems, requires: "oc.assistant" },

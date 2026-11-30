@@ -1,5 +1,6 @@
 // FHQ Assistant's additions to the shared modules (see ../nuke/extras.js).
 import { capabilities } from "../../core/capabilities.js";
+import { clearChainWatchCache } from "../../features/chain-watch/data.js";
 
 const ON = ["active", "trial", "past_due"];
 
@@ -12,7 +13,7 @@ export function refreshNote() {
   return features.length === 0 ? `${family.name}: the plan has nothing for this script yet` : `${family.name}: also fetches your role and what your plan includes`;
 }
 
-export function clearCaches() {}
+export const clearCaches = clearChainWatchCache;
 export const viewHint = "Compact is read-only";
 export const panelSections = () => [];
 export const panelFamilySettings = () => "";

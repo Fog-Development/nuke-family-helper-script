@@ -15,7 +15,8 @@ export const BRAND = {
   family: "the family",
   keyName: "FHQ key",
   manualKey: false,
+  alertsUnfocused: false,
   gated: true,
-  noteHosts: [],
-  settingKeys: [],
+  noteHosts: [{ selector: "#nfh-chain-watch", place: "afterend" }],
+  settingKeys: ["nfhChainWatch"],
 };
