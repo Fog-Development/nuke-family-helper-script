@@ -238,6 +238,10 @@ ${text}`) && onclick?.();
     manualKey: true,
     // The chain timer alert goes on while another window or tab is in front.
     alertsUnfocused: true,
+    // BSP and FF Scouter estimates are passed on to members who run neither.
+    sharesEstimates: true,
+    // Keeps the editions' readings of the chain feed apart on one page.
+    feedSuffix: "",
     // Whether modules wait for /capabilities to say they are in the plan.
     gated: false,
     // Where else a "not connected" note goes (features/connect.js).
@@ -500,6 +504,10 @@ ${text}`) && onclick?.();
   function isOwnFactionMainTab() {
     return window.location.search.includes("step=your") && !window.location.hash.includes("tab=");
   }
+
+  // src/core/viewed.js
+  var viewed = () => document.visibilityState === "visible" && document.hasFocus();
+  var pageInUse = () => BRAND.alertsUnfocused || viewed();
 
   // src/core/storage.js
   var MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfhConnectPending"];
@@ -826,10 +834,9 @@ ${text}`) && onclick?.();
     } catch (e) {
     }
   }
-  var viewed = () => document.visibilityState === "visible" && document.hasFocus();
   function updateAlert({ timer: timer4, armed, test = false }) {
     const prefs4 = getPrefs();
-    const low = armed && (BRAND.alertsUnfocused || viewed()) && !!timer4 && timer4.active && // An unreadable hit count must not silence the alert.
+    const low = armed && pageInUse() && !!timer4 && timer4.active && // An unreadable hit count must not silence the alert.
     (timer4.hits === null || timer4.hits >= MIN_CHAIN_HITS) && timer4.seconds !== null && timer4.seconds > 0 && timer4.seconds < prefs4.alertSeconds;
     const alerting = low || test;
     setFlashing(alerting);
@@ -8166,7 +8173,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return cell && Number(cell.textContent.replace(/,/g, "")) || 0;
   }
   function noteForUpload(id, onPage2) {
-    if (state5.statsAt === 0 || Date.now() < state5.uploadAfter) return;
+    if (!BRAND.sharesEstimates || state5.statsAt === 0 || Date.now() < state5.uploadAfter) return;
     for (const source of SOURCES) {
       if (!onPage2[source] || state5.fresh[source].has(id) || pending3[source].has(id)) continue;
       pending3[source].set(id, onPage2[source]);
@@ -8195,7 +8202,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         LogInfo(`War board sent ${batch.length} ${source} estimates`);
       } catch (error) {
         state5.uploadAfter = Date.now() + UPLOAD_RETRY_MS;
-        console.error("[NFH] Could not send stat estimates to nuke.family:", error);
+        console.error(`[NFH] Could not send stat estimates to ${BRAND.site}:`, error);
       }
     }
   }
@@ -8280,9 +8287,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function statusText() {
     if (state5.war === null) {
-      return state5.target ? "nuke.family found no ranked war on for this faction." : "nuke.family has no ranked war on for your faction yet.";
+      return state5.target ? `${BRAND.site} found no ranked war on for this faction.` : `${BRAND.site} has no ranked war on for your faction yet.`;
     }
-    if (state5.error && !hasData()) return "Could not reach nuke.family. Trying again shortly.";
+    if (state5.error && !hasData()) return `Could not reach ${BRAND.site}. Trying again shortly.`;
     if (!hasData()) return "Loading statuses\u2026";
     const age = Math.round((Date.now() - state5.fetchedAt) / 1e3);
     return age < 15 ? "Live" : `Updated ${age}s ago`;
@@ -8300,7 +8307,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function renderBar4() {
     const prefs4 = getPrefs2();
     const chip = (mode, label, title) => `<button type="button" class="nfh-cw-chip${prefs4.sort === mode ? " is-armed" : ""}" data-sort="${mode}" title="${title}">${label}</button>`;
-    return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state5.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state5.anyStats ? chip(SortMode.StatsAsc, "Stats \u25B2", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats \u25BC", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state5.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state5.heldShown || state5.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to nuke.family, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
+    return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state5.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state5.anyStats ? chip(SortMode.StatsAsc, "Stats \u25B2", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats \u25BC", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state5.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state5.heldShown || state5.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
   }
   function ensureBar() {
     let bar2 = document.getElementById(BAR_ID3);
@@ -8349,7 +8356,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function poll2() {
-    const wantStats = Date.now() - state5.statsAt > STATS_REFRESH_MS;
+    const wantStats = BRAND.sharesEstimates && Date.now() - state5.statsAt > STATS_REFRESH_MS;
     const target = state5.target;
     const query = [target ? `faction_id=${target}` : "", wantStats ? "stats=1" : ""].filter(Boolean).join("&");
     state5.loading = true;
@@ -8379,7 +8386,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (state5.target !== target) return;
       state5.error = true;
       state5.nextPollAt = Date.now() + ERROR_RETRY_MS;
-      console.error("[NFH] Could not load the war board from nuke.family:", error);
+      console.error(`[NFH] Could not load the war board from ${BRAND.site}:`, error);
     } finally {
       state5.loading = false;
       refresh();
@@ -9784,11 +9791,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   };
 
   // src/features/retals/capture.js
-  var EVENT = "nfh:chain-feed";
+  var EVENT = `nfh:chain-feed${BRAND.feedSuffix}`;
+  var FLAG = `__nfhChainFeedTap${BRAND.feedSuffix}`;
   var started2 = false;
-  function pageTap(eventName) {
-    if (window.__nfhChainFeedTap) return;
-    window.__nfhChainFeedTap = true;
+  function pageTap(eventName, flag, onlyViewed) {
+    if (window[flag]) return;
+    window[flag] = true;
+    const mayRead = () => !onlyViewed || document.visibilityState === "visible" && document.hasFocus();
     const pick = (feed, factionId) => {
       const attacks = feed.recentAttacks;
       const users = {};
@@ -9816,6 +9825,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       return null;
     };
     const fromBody = (source, body) => {
+      if (!mayRead()) return;
       try {
         if (typeof body === "string") body = JSON.parse(body);
         const feed = findFeed(body, 0);
@@ -9867,7 +9877,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let lastSeen = "";
     let lastList = null;
     setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !mayRead()) return;
       const list = document.querySelector(".chain-attacks-list.recent-attacks");
       if (!list) return;
       if (list !== lastList) {
@@ -9971,7 +9981,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       onFeed2(detail.feed, detail.source, detail.keys);
     });
     try {
-      runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)});`);
+      runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, ${JSON.stringify(!BRAND.alertsUnfocused)});`);
     } catch (e) {
       LogInfo("[retals] could not add the page script", e);
     }
@@ -9981,7 +9991,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let lastSeen = "";
     let lastList = null;
     setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || !pageInUse()) return;
       const list = document.querySelector(".chain-attacks-list.recent-attacks");
       if (list !== lastList) {
         lastList = list;
@@ -10205,7 +10215,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function desktopSupported() {
-    return !isPda && typeof window.Notification === "function";
+    return BRAND.alertsUnfocused && !isPda && typeof window.Notification === "function";
   }
   function desktopPermission() {
     return desktopSupported() ? window.Notification.permission : "unsupported";
@@ -10351,7 +10361,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function bspCached(enemyId) {
     try {
-      const stored = JSON.parse(localStorage.getItem(`tdup.battleStatsPredictor.cache.prediction.${enemyId}`) || "null");
+      const stored = JSON.parse(window.localStorage.getItem(`tdup.battleStatsPredictor.cache.prediction.${enemyId}`) || "null");
       const total = Number(stored && stored.TBS);
       return total > 0 ? total : null;
     } catch (e) {
@@ -10460,7 +10470,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     ).join("");
     const desktopRow = desktop === "unsupported" ? "" : `<div class="nfh-cw-settings-row">${check2("desktop", prefs4.desktop && desktop === "granted", "Desktop notification", "Also show a notification outside the page", quiet || desktop === "denied")}${desktop === "denied" ? ` <span class="nfh-rt-muted">Blocked by the browser for torn.com</span>` : ""}</div>`;
     return `<div class="nfh-cw-settings nfh-rt-settings">
-    <div class="nfh-cw-settings-row">${check2("show", prefs4.show, "Show retals", "List who can be hit back here, and pass on what your page sees to nuke.family")}</div>
+    <div class="nfh-cw-settings-row">${check2("show", prefs4.show, "Show retals", `List who can be hit back here, and pass on what your page sees to ${BRAND.site}`)}</div>
     <div class="nfh-cw-settings-row">${check2("notify", prefs4.notify, "Notify me of new retals", "A short notice on the page, once per retal", off)}
       <label>with at least <select data-pref="minSeconds"${quiet ? " disabled" : ""}>${minutes}</select> left</label></div>
     <div class="nfh-cw-settings-row">${check2("sound", prefs4.sound, "Sound", "One short chime with the notice", quiet)}
@@ -10503,11 +10513,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (answer.server_now) state8.offset = answer.server_now - Math.floor(Date.now() / 1e3);
     state8.lastAnswerAt = Date.now();
     forgetTags(state8.retals);
-    if (getPrefs3().show) announce(state8.retals, serverNow(), attack);
+    if (getPrefs3().show && pageInUse()) announce(state8.retals, serverNow(), attack);
     render8();
   }
   function isRefusal(error) {
-    return error instanceof ApiError && (error.status === 403 || error.status === 404 && !(error.body && error.body.retals));
+    return error instanceof ApiError && (error.status === 403 || error.status === 423 || error.status === 404 && !(error.body && error.body.retals));
   }
   function showError(text) {
     state8.ui.error = text;
@@ -10700,7 +10710,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       render8();
       return;
     }
-    if (result.failed) showError("Could not claim it on nuke.family; attacking anyway.");
+    if (result.failed) showError(`Could not claim it on ${BRAND.site}; attacking anyway.`);
     openAttack(enemyId, tab);
   }
   function onClick6(event) {
@@ -10715,11 +10725,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (result.takenBy) {
           state8.ui.warn = { enemyId, name: result.takenBy.name };
           render8();
-        } else if (result.failed) showError("Could not reach nuke.family to claim it.");
+        } else if (result.failed) showError(`Could not reach ${BRAND.site} to claim it.`);
       });
     } else if (action === "unclaim") {
       changeClaim(enemyId, unclaimRetal).then((result) => {
-        if (result.failed) showError("Could not reach nuke.family to unclaim it.");
+        if (result.failed) showError(`Could not reach ${BRAND.site} to unclaim it.`);
       });
     } else if (action === "attack") {
       attack(enemyId);
@@ -12732,7 +12742,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     }
 }
 
-/* @nuke-only */
 /* ---- Ranked war board (own faction's ranked war view) ---- */
 
 .nfh-war-bar {
@@ -12809,7 +12818,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     line-height: 15px;
     pointer-events: none;
 }
-/* @end-nuke-only */
 
 /* ---- OC Assistant (faction crimes page) ---- */
 
@@ -13267,7 +13275,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     padding: 7px 0;
 }
 
-/* @nuke-only */
 /* Retal list under Torn's recent attacks (shares the chain watch bar's look) */
 .nfh-rt {
     margin-top: 6px;
@@ -13500,6 +13507,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     margin-top: 6px;
 }
 
+/* @nuke-only */
 /* Mail templates bar (compose page and faction newsletter) */
 /* The mail template bar: Torn's title bar with the pinned templates and the
    buttons, then each open part as a block (STYLEGUIDE.md) */

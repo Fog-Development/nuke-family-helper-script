@@ -34,6 +34,8 @@ One source builds two userscripts: **Nuke Assistant** (`nuke-family-helper.user.
 
 A shared module must not import a Nuke-only one: go through `#extras`, or a DOM event (`nfh:oc-fine-issued` is how the mail bar hears of a fine). Styles of Nuke-only modules sit between `/* @nuke-only */` and `/* @end-nuke-only */` in `src/styles.css`, and the public build drops them and every comment. `test/unit/editions.test.mjs` fails on a module, word, address or missing style that shouldn't be so; `test/features/fhq-edition.test.mjs` runs the public edition (`openTornPage({ edition: "fhq" })`).
 
+`core/viewed.js`: the public edition reads, sends and announces nothing from a page that isn't being viewed (`pageInUse()`; `BRAND.alertsUnfocused`), and shares no BSP or FF Scouter estimates (`BRAND.sharesEstimates`).
+
 `core/capabilities.js`: in the public edition (`BRAND.gated`) modules wait for `GET /capabilities`, kept 15 minutes per account; `allowed(feature)` is always true in the Nuke one, which never asks. `localStorage` in the public build is its own corner (`fhq:` keys, `src/editions/fhq/storage.js`), put in by the build, so write `localStorage` as usual; another script's keys are read with `window.localStorage`.
 
 To add a module to the public edition: the site has opened the feature to customers (`families.ported`), nothing in the module is Nuke's, then list it in `src/editions/fhq/index.js` with `requires`, add its pages to `src/header-fhq.txt`, move its styles out of the nuke-only marks, and add its directory to `PUBLIC_MODULES` in the test. Dev build against another site: `npm run build:fhq-dev -- --site=https://host` (gitignored `fhq-assistant.dev.user.js`, which doesn't update itself).

@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { api } from "../../core/api.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
@@ -26,7 +27,8 @@ import { getPrefs, setPrefs } from "./prefs.js";
 // Stat estimates are BSP's or FF Scouter's. A member who runs either has them
 // on the page already: they are read from there, used for sorting, and passed
 // on to nuke.family (once a day per player is enough), which hands them to the
-// members who run neither.
+// members who run neither. The public edition does neither (`sharesEstimates`):
+// FF Scouter's terms don't let a paid tool pass its figures between users.
 //
 // Nothing here runs unless the ranked war view is open: init() returns at once
 // on any other faction tab. While it is open there is one 1s timer, which
@@ -184,7 +186,7 @@ function scoreOf(row) {
 // Queue what the page shows and nuke.family lacks. Nothing is queued before
 // the site has said what it holds, so most page views send nothing at all.
 function noteForUpload(id, onPage) {
-  if (state.statsAt === 0 || Date.now() < state.uploadAfter) return;
+  if (!BRAND.sharesEstimates || state.statsAt === 0 || Date.now() < state.uploadAfter) return;
   for (const source of SOURCES) {
     if (!onPage[source] || state.fresh[source].has(id) || pending[source].has(id)) continue;
     pending[source].set(id, onPage[source]);
@@ -216,7 +218,7 @@ async function upload() {
     } catch (error) {
       // Not marked as held, so they are tried again later in this page view.
       state.uploadAfter = Date.now() + UPLOAD_RETRY_MS;
-      console.error("[NFH] Could not send stat estimates to nuke.family:", error);
+      console.error(`[NFH] Could not send stat estimates to ${BRAND.site}:`, error);
     }
   }
 }
@@ -319,10 +321,10 @@ function reorder(list, entries, compare) {
 function statusText() {
   if (state.war === null) {
     return state.target
-      ? "nuke.family found no ranked war on for this faction."
-      : "nuke.family has no ranked war on for your faction yet.";
+      ? `${BRAND.site} found no ranked war on for this faction.`
+      : `${BRAND.site} has no ranked war on for your faction yet.`;
   }
-  if (state.error && !hasData()) return "Could not reach nuke.family. Trying again shortly.";
+  if (state.error && !hasData()) return `Could not reach ${BRAND.site}. Trying again shortly.`;
   if (!hasData()) return "Loading statuses…";
   const age = Math.round((Date.now() - state.fetchedAt) / 1000);
   return age < 15 ? "Live" : `Updated ${age}s ago`;
@@ -373,7 +375,7 @@ function renderBar() {
             "</select></label>"
           : "") +
         (state.heldShown || (state.anyStats && !prefs.showStats)
-          ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to nuke.family, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs.showStats ? " checked" : ""}> Show stats</label>`
+          ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs.showStats ? " checked" : ""}> Show stats</label>`
           : "")
       : "") +
     `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span>` +
@@ -433,7 +435,7 @@ function refresh() {
 }
 
 async function poll() {
-  const wantStats = Date.now() - state.statsAt > STATS_REFRESH_MS;
+  const wantStats = BRAND.sharesEstimates && Date.now() - state.statsAt > STATS_REFRESH_MS;
   const target = state.target;
   const query = [target ? `faction_id=${target}` : "", wantStats ? "stats=1" : ""].filter(Boolean).join("&");
   state.loading = true;
@@ -468,7 +470,7 @@ async function poll() {
     // The last statuses stay up until they go stale; the bar says so.
     state.error = true;
     state.nextPollAt = Date.now() + ERROR_RETRY_MS;
-    console.error("[NFH] Could not load the war board from nuke.family:", error);
+    console.error(`[NFH] Could not load the war board from ${BRAND.site}:`, error);
   } finally {
     state.loading = false;
     refresh();

@@ -25,6 +25,10 @@ export const BRAND = {
   manualKey: true,
   // The chain timer alert goes on while another window or tab is in front.
   alertsUnfocused: true,
+  // BSP and FF Scouter estimates are passed on to members who run neither.
+  sharesEstimates: true,
+  // Keeps the editions' readings of the chain feed apart on one page.
+  feedSuffix: "",
   // Whether modules wait for /capabilities to say they are in the plan.
   gated: false,
   // Where else a "not connected" note goes (features/connect.js).

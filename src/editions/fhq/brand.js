@@ -16,7 +16,12 @@ export const BRAND = {
   keyName: "FHQ key",
   manualKey: false,
   alertsUnfocused: false,
+  sharesEstimates: false,
+  feedSuffix: "-fhq",
   gated: true,
-  noteHosts: [{ selector: "#nfh-chain-watch", place: "afterend" }],
-  settingKeys: ["nfhChainWatch"],
+  noteHosts: [
+    { selector: "#nfh-chain-watch", place: "afterend" },
+    { selector: "#nfh-war-bar", place: "afterend" },
+  ],
+  settingKeys: ["nfhChainWatch", "nfhRetals", "nfhRankedWar"],
 };

@@ -11,10 +11,10 @@ const PUBLIC_MODULES = [
   /^src\/core\//,
   /^src\/editions\/fhq\//,
   /^src\/features\/(connect|debug-info|faction-buttons)\.js$/,
-  /^src\/features\/(chain-watch|kick-risk|oc-fines|oc-hint|oc-items|organized-crimes|profile-panel)\//,
+  /^src\/features\/(chain-watch|kick-risk|oc-fines|oc-hint|oc-items|organized-crimes|profile-panel|ranked-war|retals)\//,
 ];
 // Words of what stays Nuke's. (Hidden modules' names would show up here too.)
-const NEVER = [/nuke/i, /nuclear/i, /shit-?list/i, /contract/i, /reputation/i, /candidate-score/i, /\/war\/board/i, /nfhRetals/, /stock signal/i, /mail-templates/];
+const NEVER = [/nuke/i, /nuclear/i, /shit-?list/i, /contract/i, /reputation/i, /candidate-score/i, /stock signal/i, /mail-templates/];
 
 const css = readFileSync("src/styles.css", "utf8").replace(/\r\n/g, "\n");
 const classesIn = (text) => new Set(text.match(/nfh-[a-z0-9_-]+/g) || []);

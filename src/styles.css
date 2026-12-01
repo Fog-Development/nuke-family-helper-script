@@ -1457,7 +1457,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     }
 }
 
-/* @nuke-only */
 /* ---- Ranked war board (own faction's ranked war view) ---- */
 
 .nfh-war-bar {
@@ -1534,7 +1533,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     line-height: 15px;
     pointer-events: none;
 }
-/* @end-nuke-only */
 
 /* ---- OC Assistant (faction crimes page) ---- */
 
@@ -1992,7 +1990,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     padding: 7px 0;
 }
 
-/* @nuke-only */
 /* Retal list under Torn's recent attacks (shares the chain watch bar's look) */
 .nfh-rt {
     margin-top: 6px;
@@ -2225,6 +2222,7 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     margin-top: 6px;
 }
 
+/* @nuke-only */
 /* Mail templates bar (compose page and faction newsletter) */
 /* The mail template bar: Torn's title bar with the pinned templates and the
    buttons, then each open part as a block (STYLEGUIDE.md) */

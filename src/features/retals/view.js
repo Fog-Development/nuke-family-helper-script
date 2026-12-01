@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { escapeHtml } from "../../core/dom.js";
 import { formatLeft, retalState, visibleRetals } from "./logic.js";
 import { MAX_MIN_SECONDS, POSITIONS } from "./prefs.js";
@@ -115,7 +116,7 @@ export function renderSettings(prefs, desktop) {
         }</div>`;
 
   return `<div class="nfh-cw-settings nfh-rt-settings">
-    <div class="nfh-cw-settings-row">${check("show", prefs.show, "Show retals", "List who can be hit back here, and pass on what your page sees to nuke.family")}</div>
+    <div class="nfh-cw-settings-row">${check("show", prefs.show, "Show retals", `List who can be hit back here, and pass on what your page sees to ${BRAND.site}`)}</div>
     <div class="nfh-cw-settings-row">${check("notify", prefs.notify, "Notify me of new retals", "A short notice on the page, once per retal", off)}
       <label>with at least <select data-pref="minSeconds"${quiet ? " disabled" : ""}>${minutes}</select> left</label></div>
     <div class="nfh-cw-settings-row">${check("sound", prefs.sound, "Sound", "One short chime with the notice", quiet)}

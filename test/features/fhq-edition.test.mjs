@@ -398,3 +398,182 @@ describe("FHQ Assistant: chain watch", () => {
     }
   });
 });
+
+// Whether the page is being looked at, as the browser would say.
+async function beViewed(page, focused, state = "visible") {
+  await page.evaluate(([focus, visibility]) => {
+    Object.defineProperty(document, "hasFocus", { configurable: true, value: () => focus });
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => visibility !== "visible" });
+  }, [focused, state]);
+}
+
+describe("FHQ Assistant: retals", () => {
+  const WAR = ["war.reports"];
+  const ENEMY = 501;
+  const hit = (publicID) => ({ publicID, attackerID: ENEMY, defenderID: 7001, firstUserID: ENEMY, respect: -0.6, finishTimestamp: Date.now() - 20_000, result: "Hospitalized", stealthAttack: 0, retal: 0 });
+  const feed = (...attacks) => ({ warDesc: { recentAttacks: attacks, users: { [ENEMY]: { userID: ENEMY, factionID: 4242, playername: "Enemy", factiontag: "FOE" }, 7001: { userID: 7001, factionID: 1, playername: "Ours", factiontag: "US" } } }, userFactionID: 1 });
+  const answer = (retals = []) => () => ({ server_now: Math.floor(Date.now() / 1000), retals });
+  const retal = () => {
+    const now = Math.floor(Date.now() / 1000);
+    return { enemy_id: ENEMY, enemy_name: "Enemy", enemy_faction_id: 4242, enemy_faction_tag: "FOE", victims: [{ id: 7001, name: "Ours", at: now - 20 }], first_hit_at: now - 20, last_hit_at: now - 20, expires_at: now + 280, claimed_by: null, claimed_until: null, claimed_by_me: false, done_by: null, done_at: null };
+  };
+  const api = (features, retals = []) => ({ ...plan(features), "GET /retals": answer(retals), "POST /retals/report": answer(retals) });
+  // Torn's list as React draws it, and Torn's own request for the feed.
+  const draw = (page, data) => page.evaluate((body) => {
+    let element = document.querySelector(".chain-attacks-list.recent-attacks");
+    if (!element) {
+      element = document.createElement("div");
+      element.className = "chain-attacks-list recent-attacks";
+      document.body.appendChild(element);
+    }
+    element["__reactFiber$test"] = { memoizedProps: {}, return: { memoizedProps: body } };
+  }, data);
+  const tornAsks = async (page, body) => {
+    await page.route("**/faction_wars.php*", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(body) }));
+    await page.evaluate(() => new Promise((resolve) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", "/faction_wars.php?step=getwardata&wardescid=chain");
+      request.addEventListener("load", resolve);
+      request.send("");
+    }));
+  };
+  const sent = (apiCalls) => asked(apiCalls, "/retals/report").flatMap((call) => JSON.parse(call.data).attacks.map((attack) => attack.id));
+  const opened = (options) => open("factions-faction", { before: (page) => beViewed(page, true), ...options });
+
+  it("is on only with the plan", async () => {
+    const { page, apiCalls, close } = await opened({ api: api(ALL) });
+    try {
+      await draw(page, feed(hit("a1")));
+      await page.waitForTimeout(3000);
+      assert.equal(apiCalls.filter((call) => /retals/.test(call.path)).length, 0);
+      assert.equal(await page.locator("#nfh-retals").count(), 0);
+    } finally {
+      await close();
+    }
+  });
+
+  for (const theme of THEMES) {
+    it(`lists and announces, in its own words and with no desktop notices (${theme})`, async () => {
+      const { page, close } = await opened({ theme, api: api(WAR, [retal()]) });
+      try {
+        await draw(page, feed());
+        await page.waitForSelector("#nfh-retals .nfh-rt-row");
+        await page.waitForSelector("#nfh-retal-toast");
+        await page.click('#nfh-retals [data-action="settings"]');
+        const text = (await page.locator("#nfh-retals").innerText()) + (await page.locator("#nfh-retals").innerHTML());
+        assert.match(text, /pass on what your page sees to FHQ/);
+        assert.doesNotMatch(text, /nuke/i);
+        assert.equal(await page.locator('#nfh-retals [data-pref="desktop"]').count(), 0);
+        await screenshot(page.locator("#nfh-retals"), `fhq-retals-${theme}`);
+      } finally {
+        await close();
+      }
+    });
+  }
+
+  for (const [name, focused, state] of [["unfocused", false, "visible"], ["hidden", true, "hidden"]]) {
+    it(`sends and announces nothing from a page that is ${name}, and catches up after`, async () => {
+      const { page, apiCalls, close } = await opened({ api: api(WAR, [retal()]), before: (p) => beViewed(p, focused, state) });
+      try {
+        await tornAsks(page, feed(hit("a1")));
+        await draw(page, feed(hit("a1")));
+        await page.waitForTimeout(6500);
+        assert.deepEqual(sent(apiCalls), []);
+        assert.equal(await page.locator("#nfh-retal-toast").count(), 0);
+
+        await beViewed(page, true);
+        await page.waitForSelector("#nfh-retal-toast");
+        for (let i = 0; i < 40 && sent(apiCalls).length === 0; i++) await page.waitForTimeout(100);
+        assert.deepEqual(sent(apiCalls), ["a1"], "What is still on the page once it is viewed counts.");
+
+        await beViewed(page, focused, state);
+        await tornAsks(page, feed(hit("a2")));
+        await page.waitForTimeout(1000);
+        assert.deepEqual(sent(apiCalls), ["a1"]);
+        await beViewed(page, true);
+        await tornAsks(page, feed(hit("a3")));
+        for (let i = 0; i < 30 && sent(apiCalls).length < 2; i++) await page.waitForTimeout(100);
+        assert.deepEqual(sent(apiCalls), ["a1", "a3"]);
+      } finally {
+        await close();
+      }
+    });
+  }
+
+  it("reads BSP's own prediction where BSP keeps it", async () => {
+    const { page, close } = await opened({ api: api(WAR, [retal()]), localStorage: { [`tdup.battleStatsPredictor.cache.prediction.${ENEMY}`]: { TBS: 4_200_000_000 } } });
+    try {
+      await draw(page, feed());
+      await page.waitForSelector("#nfh-retals .nfh-rt-bsp");
+    } finally {
+      await close();
+    }
+  });
+
+  it("stops asking once the family is locked", async () => {
+    const { page, apiCalls, close } = await opened({ api: { ...plan(WAR), "GET /retals": respond(423, { message: "locked" }), "POST /retals/report": respond(423, { message: "locked" }) } });
+    try {
+      await draw(page, feed());
+      await page.waitForTimeout(8000);
+      assert.equal(asked(apiCalls, "/retals").length, 1);
+      assert.equal(await page.locator("#nfh-retals").count(), 0);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("FHQ Assistant: the war board", () => {
+  const url = "https://www.torn.com/factions.php?step=your#/war/rank";
+  const now = () => Math.floor(Date.now() / 1000);
+  const board = () => ({ data: { war: { faction_id: 1, opponent_id: 4242 }, server_time: now(), poll_seconds: 5, fetched_at: { 1: now(), 4242: now() }, members: { 501: { s: "Hospital", u: now() + 125, d: "In hospital" }, 502: { s: "Okay", u: 0, d: "" } } } });
+  const addWar = (page) => page.evaluate(() => {
+    const row = (id, status, text, est) => `<li class="enemy" data-est-value="${est}"><div class="member left"><a href="/profiles.php?XID=${id}">Foe${id}</a></div><div class="points left">0.00</div><div class="status left ${status}">${text}</div></li>`;
+    const holder = document.createElement("li");
+    holder.innerHTML = `<div class="faction-war"><div class="enemy-faction"><ul class="members-list">${row(501, "hospital", "Hospital", 900)}${row(502, "okay", "Okay", 4200000)}</ul></div></div>`;
+    document.querySelector("#faction_war_list_id").appendChild(holder);
+  });
+  const opened = (options) => open("factions-faction", { url, before: addWar, ...options });
+
+  it("is on only with the plan", async () => {
+    const { page, apiCalls, close } = await opened({ api: { ...plan(ALL), "GET /war/board": board() } });
+    try {
+      await page.waitForTimeout(2500);
+      assert.equal(apiCalls.filter((call) => /war\//.test(call.path)).length, 0);
+      assert.equal(await page.locator("#nfh-war-bar").count(), 0);
+    } finally {
+      await close();
+    }
+  });
+
+  for (const theme of THEMES) {
+    it(`labels and sorts, and neither asks for estimates nor passes them on (${theme})`, async () => {
+      const { page, apiCalls, close } = await opened({ theme, api: { ...plan(["war.reports"]), "GET /war/board": board } });
+      try {
+        await page.waitForSelector(".faction-war [data-nfh-war]");
+        assert.deepEqual(await page.locator(".faction-war .members-list a").allInnerTexts(), ["Foe502", "Foe501"]);
+        // Their own FF Scouter's figures still sort their own page.
+        await page.click('#nfh-war-bar [data-sort="statsAsc"], #nfh-war-bar [title^="Lowest battle"]');
+        assert.deepEqual(await page.locator(".faction-war .members-list a").allInnerTexts(), ["Foe501", "Foe502"]);
+        await page.waitForTimeout(6500);
+        const calls = apiCalls.map((call) => call.path).filter((path) => /war\//.test(path));
+        assert.ok(calls.length >= 2);
+        assert.ok(calls.every((path) => path === "/war/board"), calls.join());
+        assert.doesNotMatch(await page.locator("#nfh-war-bar").innerHTML(), /nuke/i);
+        await screenshot(page.locator("#nfh-war-bar"), `fhq-war-board-${theme}`);
+      } finally {
+        await close();
+      }
+    });
+  }
+
+  it("says FHQ has no war on", async () => {
+    const { page, close } = await opened({ api: { ...plan(["war.reports"]), "GET /war/board": { data: { war: null, recheck_seconds: 600 } } } });
+    try {
+      await page.waitForFunction(() => /FHQ has no ranked war on/.test(document.querySelector("#nfh-war-bar")?.textContent || ""));
+    } finally {
+      await close();
+    }
+  });
+});

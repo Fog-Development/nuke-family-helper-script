@@ -1,4 +1,4 @@
-import { BRAND } from "#brand";
+import { pageInUse } from "../../core/viewed.js";
 import { getPrefs, PACES } from "./prefs.js";
 
 // Chain timer alert: flash the page (and optionally beep) while the faction's
@@ -86,9 +86,6 @@ function beep(volume) {
   }
 }
 
-// Torn does not allow alerts drawn from a page that isn't being viewed.
-const viewed = () => document.visibilityState === "visible" && document.hasFocus();
-
 // Run once a second with the current readChainTimer() result. `armed` is
 // whether the alert should react to the chain timer right now; `test` forces
 // the alert on (the settings "Test" button). Returns whether the chain is low.
@@ -96,7 +93,7 @@ export function updateAlert({ timer, armed, test = false }) {
   const prefs = getPrefs();
   const low =
     armed &&
-    (BRAND.alertsUnfocused || viewed()) &&
+    pageInUse() &&
     !!timer &&
     timer.active &&
     // An unreadable hit count must not silence the alert.

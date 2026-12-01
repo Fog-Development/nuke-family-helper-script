@@ -1,9 +1,11 @@
+import { BRAND } from "#brand";
 import { ApiError } from "../../core/api.js";
 import { getApiToken } from "../../core/auth.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
 import { isPda } from "../../core/pda-polyfill.js";
 import { isOwnFactionMainTab } from "../../core/torn-page.js";
+import { pageInUse } from "../../core/viewed.js";
 import { startCapture } from "./capture.js";
 import { claimRetal, fetchRetals, markSent, report, sentIds, unclaimRetal } from "./data.js";
 import { attacksToReport, feedFactionId, retalState } from "./logic.js";
@@ -64,14 +66,16 @@ function take(answer) {
   if (answer.server_now) state.offset = answer.server_now - Math.floor(Date.now() / 1000);
   state.lastAnswerAt = Date.now();
   forgetTags(state.retals);
-  if (getPrefs().show) announce(state.retals, serverNow(), attack);
+  // One not announced now is, at the next answer once the page is viewed again.
+  if (getPrefs().show && pageInUse()) announce(state.retals, serverNow(), attack);
   render();
 }
 
-// Not a Nuke faction member (403), or a site that has no retals yet (a 404
-// that is not the list's own "no longer open"): stop for this page.
+// Not in one of the site's factions or its plan (403), unpaid (423), or a site
+// that has no retals yet (a 404 that is not the list's own "no longer open"):
+// stop for this page.
 function isRefusal(error) {
-  return error instanceof ApiError && (error.status === 403 || (error.status === 404 && !(error.body && error.body.retals)));
+  return error instanceof ApiError && (error.status === 403 || error.status === 423 || (error.status === 404 && !(error.body && error.body.retals)));
 }
 
 function showError(text) {
@@ -311,7 +315,7 @@ async function attack(enemyId) {
     render();
     return;
   }
-  if (result.failed) showError("Could not claim it on nuke.family; attacking anyway.");
+  if (result.failed) showError(`Could not claim it on ${BRAND.site}; attacking anyway.`);
   openAttack(enemyId, tab);
 }
 
@@ -330,11 +334,11 @@ function onClick(event) {
       if (result.takenBy) {
         state.ui.warn = { enemyId, name: result.takenBy.name };
         render();
-      } else if (result.failed) showError("Could not reach nuke.family to claim it.");
+      } else if (result.failed) showError(`Could not reach ${BRAND.site} to claim it.`);
     });
   } else if (action === "unclaim") {
     changeClaim(enemyId, unclaimRetal).then((result) => {
-      if (result.failed) showError("Could not reach nuke.family to unclaim it.");
+      if (result.failed) showError(`Could not reach ${BRAND.site} to unclaim it.`);
     });
   } else if (action === "attack") {
     attack(enemyId);
