@@ -780,11 +780,11 @@ ${text}`) && onclick?.();
   var BEEP_HZ = 440;
   var MIN_CHAIN_HITS = 25;
   function readChainTimer() {
-    const box2 = document.querySelector(".chain-box");
-    if (!box2) return null;
-    const title = box2.querySelector(".chain-box-title");
-    const timeLeft = box2.querySelector(".chain-box-timeleft");
-    const count = box2.querySelector(".chain-box-center-stat");
+    const box3 = document.querySelector(".chain-box");
+    if (!box3) return null;
+    const title = box3.querySelector(".chain-box-title");
+    const timeLeft = box3.querySelector(".chain-box-timeleft");
+    const count = box3.querySelector(".chain-box-center-stat");
     const match = timeLeft && timeLeft.textContent.trim().match(/^(\d+):(\d{2})$/);
     const hits = count ? count.textContent.replace(/[,\s]/g, "") : "";
     return {
@@ -5776,7 +5776,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       issued: null
     };
     state10.crime = state10.reason ? defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null) : null;
-    const render9 = () => {
+    const render10 = () => {
       if (state10.issued) {
         const fine = state10.issued;
         container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-done">
@@ -5817,7 +5817,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const issue = async (force = false) => {
       state10.busy = true;
       state10.error = null;
-      render9();
+      render10();
       try {
         const payload = {
           player_id: Number(opts.playerId),
@@ -5843,7 +5843,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
       }
       state10.busy = false;
-      render9();
+      render10();
     };
     container.onchange = (event) => {
       const field = event.target.getAttribute("data-ocf");
@@ -5851,7 +5851,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         state10.reason = event.target.value;
         state10.crime = defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null);
         state10.forceNext = false;
-        render9();
+        render10();
       } else if (field === "crime") {
         state10.crime = event.target.value || null;
       }
@@ -5869,7 +5869,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (opts.onClose) opts.onClose();
       }
     };
-    render9();
+    render10();
   }
   function recordHtml(record) {
     return `<details class="nfh-ocf-record"><summary>Their OC record (${record.length})</summary><ul>${record.map(
@@ -5924,11 +5924,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     setSection("ocFines", { order: 70, block: { title: "OC fines", meta: "your faction", body: profileBox.body } });
   }
   function buildProfileBox(playerId) {
-    const box2 = document.createElement("div");
-    box2.className = BOX_CLASS;
-    box2.innerHTML = `<div class="nfh-block__actions"><button type="button" class="torn-btn nfh-ocf-open">Give OC fine</button></div><div class="nfh-ocf-slot"></div>`;
-    const openButton = box2.querySelector(".nfh-ocf-open");
-    const slot = box2.querySelector(".nfh-ocf-slot");
+    const box3 = document.createElement("div");
+    box3.className = BOX_CLASS;
+    box3.innerHTML = `<div class="nfh-block__actions"><button type="button" class="torn-btn nfh-ocf-open">Give OC fine</button></div><div class="nfh-ocf-slot"></div>`;
+    const openButton = box3.querySelector(".nfh-ocf-open");
+    const slot = box3.querySelector(".nfh-ocf-slot");
     openButton.addEventListener("click", () => {
       openButton.parentElement.hidden = true;
       openFineForm(slot, {
@@ -5938,7 +5938,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
       });
     });
-    return box2;
+    return box3;
   }
   async function loadMine() {
     try {
@@ -6160,10 +6160,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const li = container.querySelector("li.item-loan-act, li.item-give-act");
     if (!li) return null;
     const kind2 = li.classList.contains("item-loan-act") ? "loan" : "give";
-    const box2 = li.querySelector(`.${kind2}-cont.action-cont`);
-    const input = box2?.querySelector('input[name="user"]');
-    if (!box2 || !input) return null;
-    return { li, kind: kind2, box: box2, input, itemId: Number(box2.dataset.itemid || li.querySelector(".img-wrap")?.dataset.itemid) };
+    const box3 = li.querySelector(`.${kind2}-cont.action-cont`);
+    const input = box3?.querySelector('input[name="user"]');
+    if (!box3 || !input) return null;
+    return { li, kind: kind2, box: box3, input, itemId: Number(box3.dataset.itemid || li.querySelector(".img-wrap")?.dataset.itemid) };
   }
 
   // src/features/oc-items/prefs.js
@@ -6519,14 +6519,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       }
       setBadge(row3.li, badge);
     }
-    const box2 = openActionBox(v.tab);
+    const box3 = openActionBox(v.tab);
     document.querySelectorAll(`.${FILL_CLASS}`).forEach((fill2) => {
-      if (!box2 || !box2.box.contains(fill2)) fill2.remove();
+      if (!box3 || !box3.box.contains(fill2)) fill2.remove();
     });
-    if (box2 && needers.has(box2.itemId)) {
-      const who = needers.get(box2.itemId);
+    if (box3 && needers.has(box3.itemId)) {
+      const who = needers.get(box3.itemId);
       const html = `<span class="nfh-cw-muted">Fill in:</span> ${who.map((entry) => `<button type="button" class="nfh-cw-chip" data-fill="${escapeHtml(`${entry.player_name} [${entry.player_id}]`)}">${escapeHtml(entry.player_name || entry.player_id)}</button>`).join(" ")}`;
-      let fill2 = box2.box.querySelector(`.${FILL_CLASS}`);
+      let fill2 = box3.box.querySelector(`.${FILL_CLASS}`);
       if (!fill2) {
         fill2 = document.createElement("div");
         fill2.className = `nfh-cw ${FILL_CLASS}`;
@@ -6534,10 +6534,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
           const chip = event.target.closest("[data-fill]");
           if (!chip) return;
           event.preventDefault();
-          setInputValue(box2.input, chip.dataset.fill);
-          box2.input.focus();
+          setInputValue(box3.input, chip.dataset.fill);
+          box3.input.focus();
         });
-        box2.box.appendChild(fill2);
+        box3.box.appendChild(fill2);
       }
       if (fill2.innerHTML !== html) fill2.innerHTML = html;
     }
@@ -8163,8 +8163,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const found = {};
     const scouter = Number(row3.dataset.estValue);
     if (scouter > 0) found[Source.FfScouter] = Math.round(scouter);
-    const box2 = row3.querySelector(BSP_BOX_SELECTOR);
-    const predicted = box2 && (Math.round(Number(box2.dataset.bspStats)) || parseStatText(box2.textContent));
+    const box3 = row3.querySelector(BSP_BOX_SELECTOR);
+    const predicted = box3 && (Math.round(Number(box3.dataset.bspStats)) || parseStatText(box3.textContent));
     if (predicted > 0) found[Source.Bsp] = predicted;
     return found;
   }
@@ -8496,6 +8496,52 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     container.innerHTML = html;
   }
 
+  // src/features/recruiting-box/logic.js
+  var DAY_MS = 24 * 60 * 60 * 1e3;
+  function agoText(days) {
+    const n = Math.max(0, Math.floor(Number(days)));
+    if (n === 0) return "today";
+    if (n < 31) return `${n}d ago`;
+    return `${Math.floor(n / 30)}mo ago`;
+  }
+  function shortDate(iso2) {
+    const date = new Date(iso2);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+  }
+  function daysSince2(iso2, now) {
+    const at = new Date(iso2).getTime();
+    if (Number.isNaN(at)) return null;
+    return Math.max(0, Math.floor((now - at) / DAY_MS));
+  }
+  function whenText(iso2, now) {
+    const days = daysSince2(iso2, now);
+    return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
+  }
+  function attemptParts(attempt, now) {
+    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
+    return {
+      when: whenText(attempt.at, now),
+      who,
+      faction: attempt.faction?.name || null,
+      score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite)))
+    };
+  }
+  function noteMeta(note, attempts = []) {
+    const author = note.author?.name || "Someone";
+    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
+    if (note.at) parts.push(shortDate(note.at));
+    const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
+    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
+    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
+    return parts.join(" \xB7 ");
+  }
+
   // src/features/recruiting-scores/logic.js
   var SUB_SCORES = [
     { key: "activity", label: "Activity", short: "A" },
@@ -8601,12 +8647,6 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (n <= 30) return "month";
     if (n <= 90) return "quarter";
     return "half";
-  }
-  function agoText(days) {
-    const n = Math.max(0, Math.floor(Number(days)));
-    if (n === 0) return "today";
-    if (n < 31) return `${n}d ago`;
-    return `${Math.floor(n / 30)}mo ago`;
   }
   function attemptTag(attempt) {
     const count = attempt.count > 1 ? `, ${attempt.count} attempts in 6 months` : "";
@@ -9176,9 +9216,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function onBarChange(event) {
-    const box2 = event.target.closest('[data-rs-bar="auto"]');
-    if (!box2) return;
-    if (!box2.checked) {
+    const box3 = event.target.closest('[data-rs-bar="auto"]');
+    if (!box3) return;
+    if (!box3.checked) {
       setAuto(false);
       return;
     }
@@ -9190,7 +9230,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (warned === "true") {
       setAuto(true);
     } else {
-      box2.checked = false;
+      box3.checked = false;
       state7.confirmingAuto = true;
       schedule3(0);
     }
@@ -9429,48 +9469,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   };
 
-  // src/features/recruiting-notes-logic.js
-  var DAY_MS = 24 * 60 * 60 * 1e3;
-  function shortDate(iso2) {
-    const date = new Date(iso2);
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC"
-    });
-  }
-  function daysSince2(iso2, now) {
-    const at = new Date(iso2).getTime();
-    if (Number.isNaN(at)) return null;
-    return Math.max(0, Math.floor((now - at) / DAY_MS));
-  }
-  function whenText(iso2, now) {
-    const days = daysSince2(iso2, now);
-    return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
-  }
-  function attemptParts(attempt, now) {
-    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
-    return {
-      when: whenText(attempt.at, now),
-      who,
-      faction: attempt.faction?.name || null,
-      score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite)))
-    };
-  }
-  function noteMeta(note, attempts = []) {
-    const author = note.author?.name || "Someone";
-    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
-    if (note.at) parts.push(shortDate(note.at));
-    const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
-    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
-    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
-    return parts.join(" \xB7 ");
-  }
-
-  // src/features/recruiting-notes.js
-  var SECTIONS = ["score", "attempts", "notes"];
+  // src/features/recruiting-box/index.js
+  var FEATURE = "recruiting";
+  var SCORES = "recruiting.scores";
+  var SECTIONS = ["attempts", "notes"];
   var box = null;
   onSettingsChanged(() => updateRecruiting());
   onPermissionsRefreshed(() => updateRecruiting());
@@ -9479,7 +9481,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (error.status === 403) return "You don't have permission to do that.";
       if (error.body?.message) return error.body.message;
     }
-    return "Couldn't reach nuke.family. Try again in a moment.";
+    return `Couldn't reach ${BRAND.site}. Try again in a moment.`;
   }
   function errorHtml(text) {
     return text ? `<div class="nfh-msg nfh-msg--danger nfh-rn-error"><span class="nfh-msg__text">${escapeHtml(text)}</span></div>` : "";
@@ -9501,11 +9503,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       busy: false,
       error: null,
       errorAt: null,
-      // A score kept from a list or an earlier check (12 hours) shows straight away.
-      score: keptScore(playerId),
-      scoreBusy: false,
-      scoreError: null,
-      bodies: { score: element("score"), attempts: element("attempts"), notes: element("notes") }
+      bodies: { attempts: element("attempts"), notes: element("notes") }
     };
   }
   async function updateRecruiting() {
@@ -9513,7 +9511,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const playerId = getPlayerId();
     if (!playerId) return;
     const permissions = await getOwnPermissions();
-    if (!permissions.includes(RECRUITING_PERMISSION) || !SettingsManager.isSectionOn("recruiting")) {
+    if (!allowed(FEATURE) || !permissions.includes(RECRUITING_PERMISSION) || !SettingsManager.isSectionOn("recruiting")) {
       for (const key of SECTIONS) setSection(key, null);
       return;
     }
@@ -9528,7 +9526,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const answer = await api(`/recruiting/players/${current2.playerId}`);
       current2.data = answer.data;
     } catch (error) {
-      LogInfo("[recruiting-notes] load", error);
+      LogInfo("[recruiting-box] load", error);
       current2.error = errorText3(error);
       current2.errorAt = "load";
     } finally {
@@ -9538,28 +9536,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function render7() {
     if (!box) return;
-    renderScore();
     renderAttempts();
     renderNotes2();
-  }
-  function renderScore() {
-    const body = box.bodies.score;
-    let meta = "staff only";
-    const compact = [];
-    if (box.score) {
-      renderRecruitingScore(body, box.score);
-      showRecentActivity(body, box.playerId, { load: false });
-      body.classList.add("nfh-block__body");
-      meta = box.score.feature_set === "public" ? "public model" : "full model";
-      const tone = scoreTone(box.score.composite);
-      compact.push({ html: `Score <b${tone ? ` class="nfh-${tone}"` : ""}>${escapeHtml(box.score.composite)}</b>` });
-    } else {
-      body.classList.remove("nfh-block__body");
-      body.innerHTML = `${errorHtml(box.scoreError)}<div class="nfh-block__actions">
-      <button type="button" class="torn-btn" data-rn="score"${box.scoreBusy ? " disabled" : ""}>${box.scoreBusy ? "Checking\u2026" : "Check score"}</button>
-    </div>`;
-    }
-    setSection("score", { order: 40, block: { title: "Recruiting score", meta, body }, compact });
   }
   function attemptRow(attempt, now) {
     const parts = attemptParts(attempt, now);
@@ -9569,7 +9547,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     <span title="${escapeHtml(days === null ? "" : agoText(days))}">${escapeHtml(shortDate(attempt.at))}</span>
     <span>${escapeHtml(parts.who)}</span>
     <span class="nfh-muted">${escapeHtml(parts.faction || "")}</span>
-    <span class="nfh-num">${escapeHtml(parts.score || "\u2013")}</span>
+    ${allowed(SCORES) ? `<span class="nfh-num">${escapeHtml(parts.score || "\u2013")}</span>` : ""}
     <span class="nfh-num">${remove}</span>
   </div>`;
   }
@@ -9598,13 +9576,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const now = Date.now();
     let html = "";
     if (data.attempts.length) {
-      html += `<div class="nfh-rn-attempts">
-      <div class="nfh-rn-attempt nfh-rn-attempt--head"><span>Date</span><span>Recruiter</span><span>Faction</span><span class="nfh-num">Score</span><span></span></div>
+      const scored = allowed(SCORES);
+      html += `<div class="nfh-rn-attempts${scored ? "" : " nfh-rn-attempts--unscored"}">
+      <div class="nfh-rn-attempt nfh-rn-attempt--head"><span>Date</span><span>Recruiter</span><span>Faction</span>${scored ? '<span class="nfh-num">Score</span>' : ""}<span></span></div>
       ${data.attempts.map((attempt) => attemptRow(attempt, now)).join("")}
     </div>`;
     }
     if (data.can_mark) {
-      html += box.mode === "attempt" ? textForm("attempt", "Note for other recruiters (optional)", "Save attempt") : `<div class="nfh-block__actions"><button type="button" class="torn-btn" data-rn="mark">Mark attempt</button><span class="nfh-muted">Saved with your faction and today's score</span></div>`;
+      html += box.mode === "attempt" ? textForm("attempt", "Note for other recruiters (optional)", "Save attempt") : `<div class="nfh-block__actions"><button type="button" class="torn-btn" data-rn="mark">Mark attempt</button><span class="nfh-muted">Saved with your faction${allowed(SCORES) ? " and today's score" : ""}</span></div>`;
     }
     if (box.errorAt === "attempts") html += `<div class="nfh-block__body">${errorHtml(box.error)}</div>`;
     body.innerHTML = html;
@@ -9681,47 +9660,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       box.editing = null;
       box.confirming = null;
     } catch (error) {
-      LogInfo("[recruiting-notes]", error);
+      LogInfo("[recruiting-box]", error);
       box.error = errorText3(error);
       box.errorAt = where;
     } finally {
       box.busy = false;
       render7();
-    }
-  }
-  function readScoreCache() {
-    try {
-      return JSON.parse(localStorage.getItem(SCORE_CACHE_KEY) || "{}") || {};
-    } catch (error) {
-      return {};
-    }
-  }
-  function keptScore(playerId) {
-    return cachedResult(readScoreCache(), playerId, Date.now());
-  }
-  function keepScore(playerId, score) {
-    try {
-      const result = { ...score, state: "scored", player_id: Number(playerId) };
-      localStorage.setItem(SCORE_CACHE_KEY, JSON.stringify(cacheResults(readScoreCache(), [result], Date.now())));
-    } catch (error) {
-      LogInfo("[recruiting-notes] couldn't keep the score", error);
-    }
-  }
-  async function checkScore() {
-    box.scoreBusy = true;
-    box.scoreError = null;
-    render7();
-    const current2 = box;
-    try {
-      current2.score = await getRecruitingScoreForPlayer(current2.playerId);
-      keepScore(current2.playerId, current2.score);
-      loadRecentActivity(current2.playerId);
-      LogInfo(`Recruiting score for player ${current2.playerId}: ${current2.score.composite}`);
-    } catch (error) {
-      current2.scoreError = error.message;
-    } finally {
-      current2.scoreBusy = false;
-      if (current2 === box) render7();
     }
   }
   function onClick5(event) {
@@ -9735,9 +9679,6 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       box.errorAt = null;
     };
     switch (control.dataset.rn) {
-      case "score":
-        if (!box.scoreBusy) checkScore();
-        break;
       case "mark":
       case "add-note":
         box.mode = control.dataset.rn === "mark" ? "attempt" : "note";
@@ -9784,10 +9725,100 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         break;
     }
   }
-  var recruiting_notes_default = {
+  var recruiting_box_default = {
     name: "recruiting-profile",
     pages: [PageType.Profile],
     init: updateRecruiting
+  };
+
+  // src/features/recruiting-scores/profile.js
+  var box2 = null;
+  onSettingsChanged(() => updateScore());
+  onPermissionsRefreshed(() => updateScore());
+  function errorHtml2(text) {
+    return text ? `<div class="nfh-msg nfh-msg--danger nfh-rn-error"><span class="nfh-msg__text">${escapeHtml(text)}</span></div>` : "";
+  }
+  function newBox2(playerId) {
+    const body = document.createElement("div");
+    body.className = "nfh-rn nfh-rn--score";
+    body.addEventListener("click", (event) => {
+      if (!event.target.closest('[data-rn="score"]') || !box2 || box2.busy) return;
+      event.preventDefault();
+      checkScore();
+    });
+    return { playerId, score: keptScore(playerId), busy: false, error: null, body };
+  }
+  async function updateScore() {
+    if (!IsPage(PageType.Profile)) return;
+    const playerId = getPlayerId();
+    if (!playerId) return;
+    const permissions = await getOwnPermissions();
+    if (!permissions.includes(RECRUITING_PERMISSION) || !SettingsManager.isSectionOn("recruiting")) {
+      setSection("score", null);
+      return;
+    }
+    if (playerId !== getPlayerId()) return;
+    if (!box2 || box2.playerId !== playerId) box2 = newBox2(playerId);
+    render8();
+  }
+  function render8() {
+    const body = box2.body;
+    let meta = "staff only";
+    const compact = [];
+    if (box2.score) {
+      renderRecruitingScore(body, box2.score);
+      showRecentActivity(body, box2.playerId, { load: false });
+      body.classList.add("nfh-block__body");
+      meta = box2.score.feature_set === "public" ? "public model" : "full model";
+      const tone = scoreTone(box2.score.composite);
+      compact.push({ html: `Score <b${tone ? ` class="nfh-${tone}"` : ""}>${escapeHtml(box2.score.composite)}</b>` });
+    } else {
+      body.classList.remove("nfh-block__body");
+      body.innerHTML = `${errorHtml2(box2.error)}<div class="nfh-block__actions">
+      <button type="button" class="torn-btn" data-rn="score"${box2.busy ? " disabled" : ""}>${box2.busy ? "Checking\u2026" : "Check score"}</button>
+    </div>`;
+    }
+    setSection("score", { order: 40, block: { title: "Recruiting score", meta, body }, compact });
+  }
+  function readScoreCache() {
+    try {
+      return JSON.parse(localStorage.getItem(SCORE_CACHE_KEY) || "{}") || {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function keptScore(playerId) {
+    return cachedResult(readScoreCache(), playerId, Date.now());
+  }
+  function keepScore(playerId, score) {
+    try {
+      const result = { ...score, state: "scored", player_id: Number(playerId) };
+      localStorage.setItem(SCORE_CACHE_KEY, JSON.stringify(cacheResults(readScoreCache(), [result], Date.now())));
+    } catch (error) {
+      LogInfo("[recruiting-score] couldn't keep the score", error);
+    }
+  }
+  async function checkScore() {
+    box2.busy = true;
+    box2.error = null;
+    render8();
+    const current2 = box2;
+    try {
+      current2.score = await getRecruitingScoreForPlayer(current2.playerId);
+      keepScore(current2.playerId, current2.score);
+      loadRecentActivity(current2.playerId);
+      LogInfo(`Recruiting score for player ${current2.playerId}: ${current2.score.composite}`);
+    } catch (error) {
+      current2.error = error.message;
+    } finally {
+      current2.busy = false;
+      if (current2 === box2) render8();
+    }
+  }
+  var profile_default = {
+    name: "recruiting-score",
+    pages: [PageType.Profile],
+    init: updateScore
   };
 
   // src/features/retals/capture.js
@@ -10335,23 +10366,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const links = document.querySelectorAll(`.chain-attacks-list a[href*="XID=${enemyId}"]`);
     for (const link of links) {
       if (new URL(link.href, location.href).searchParams.get("XID") !== String(enemyId)) continue;
-      const box2 = link.closest('[class*="userInfoBox"]');
-      if (box2 && !box2.closest("#nfh-retals")) return box2;
+      const box3 = link.closest('[class*="userInfoBox"]');
+      if (box3 && !box3.closest("#nfh-retals")) return box3;
     }
     return null;
   }
   function captureTags(retals) {
     for (const retal of retals) {
       const id = retal.enemy_id;
-      const box2 = tornNameBox(id);
-      if (!box2) continue;
+      const box3 = tornNameBox(id);
+      if (!box3) continue;
       const had = copied.get(id) || { bsp: null, ffs: null };
-      const bsp = box2.querySelector(BSP_TAG);
-      const ffs = box2.classList.contains(FFS_GAUGE) ? {
-        percent: box2.style.getPropertyValue("--band-percent"),
-        side: box2.dataset.ffscouterBandSide || "",
-        mode: box2.dataset.ffscouterAttachMode || "",
-        marker: box2.querySelector(FFS_MARKER)
+      const bsp = box3.querySelector(BSP_TAG);
+      const ffs = box3.classList.contains(FFS_GAUGE) ? {
+        percent: box3.style.getPropertyValue("--band-percent"),
+        side: box3.dataset.ffscouterBandSide || "",
+        mode: box3.dataset.ffscouterAttachMode || "",
+        marker: box3.querySelector(FFS_MARKER)
       } : null;
       copied.set(id, {
         bsp: bsp ? bsp.cloneNode(true) : had.bsp,
@@ -10514,7 +10545,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     state8.lastAnswerAt = Date.now();
     forgetTags(state8.retals);
     if (getPrefs3().show && pageInUse()) announce(state8.retals, serverNow(), attack);
-    render8();
+    render9();
   }
   function isRefusal(error) {
     return error instanceof ApiError && (error.status === 403 || error.status === 423 || error.status === 404 && !(error.body && error.body.retals));
@@ -10522,7 +10553,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function showError(text) {
     state8.ui.error = text;
     state8.errorUntil = Date.now() + ERROR_MS;
-    render8();
+    render9();
   }
   function unmount() {
     if (root3) root3.remove();
@@ -10589,7 +10620,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     regions2[name].hidden = html === "";
     return true;
   }
-  function render8() {
+  function render9() {
     if (!root3) return;
     if (state8.ui.error && Date.now() > state8.errorUntil) state8.ui.error = null;
     const prefs4 = getPrefs3();
@@ -10620,7 +10651,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       root3.addEventListener("input", onChange4);
       anchor.insertAdjacentElement("afterend", root3);
     }
-    render8();
+    render9();
     return true;
   }
   function start2() {
@@ -10656,7 +10687,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function changeClaim(enemyId, change) {
     state8.ui.busy = enemyId;
-    render8();
+    render9();
     try {
       take(await change(enemyId));
       return { ok: true };
@@ -10668,7 +10699,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       return { ok: false, failed: true };
     } finally {
       state8.ui.busy = null;
-      render8();
+      render9();
     }
   }
   function openAttack(enemyId, tab = null) {
@@ -10694,7 +10725,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const current2 = retal ? retalState(retal, now) : "free";
     if (current2 === "taken") {
       state8.ui.warn = { enemyId, name: retal.claimed_by.name };
-      render8();
+      render9();
       return;
     }
     if (current2 === "mine" || current2 === "done") {
@@ -10707,7 +10738,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (result.takenBy) {
       if (tab) tab.close();
       state8.ui.warn = { enemyId, name: result.takenBy.name };
-      render8();
+      render9();
       return;
     }
     if (result.failed) showError(`Could not claim it on ${BRAND.site}; attacking anyway.`);
@@ -10724,7 +10755,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       changeClaim(enemyId, claimRetal).then((result) => {
         if (result.takenBy) {
           state8.ui.warn = { enemyId, name: result.takenBy.name };
-          render8();
+          render9();
         } else if (result.failed) showError(`Could not reach ${BRAND.site} to claim it.`);
       });
     } else if (action === "unclaim") {
@@ -10735,14 +10766,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       attack(enemyId);
     } else if (action === "attack-anyway") {
       state8.ui.warn = null;
-      render8();
+      render9();
       openAttack(enemyId);
     } else if (action === "dismiss") {
       state8.ui.warn = null;
-      render8();
+      render9();
     } else if (action === "settings") {
       state8.ui.settingsOpen = !state8.ui.settingsOpen;
-      render8();
+      render9();
     } else if (action === "test-sound") {
       chime(getPrefs3().volume);
     }
@@ -10766,7 +10797,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       setPrefs3({ [pref]: Number(input.value) });
     }
     if (pref === "show" && input.checked) state8.lastAnswerAt = 0;
-    if (pref !== "volume") render8();
+    if (pref !== "volume") render9();
   }
   var retals_default = {
     name: "retals",
@@ -10993,7 +11024,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     updateShitlist();
     waitForElm(FACTION_LINK2).then(() => updateShitlist());
   }
-  var profile_default = {
+  var profile_default2 = {
     name: "shitlist-profile",
     pages: [PageType.Profile],
     init: init7
@@ -11151,17 +11182,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       else if (signal.note) lines.push(`<div class="nfh-cw-muted">${escapeHtml(who)}${escapeHtml(signal.note)}</div>`);
     }
     const anchor = panel2.querySelector('[class*="transactionsContainer___"]') || panel2.querySelector('[class*="manageTab___"]');
-    let box2 = panel2.querySelector(".nfh-st-advice");
+    let box3 = panel2.querySelector(".nfh-st-advice");
     if (lines.length && anchor) {
-      if (!box2) {
-        box2 = document.createElement("div");
-        box2.className = "nfh-cw nfh-st-advice";
-        anchor.parentElement.insertBefore(box2, anchor);
+      if (!box3) {
+        box3 = document.createElement("div");
+        box3.className = "nfh-cw nfh-st-advice";
+        anchor.parentElement.insertBefore(box3, anchor);
       }
       const html = lines.join("");
-      if (box2.innerHTML !== html) box2.innerHTML = html;
+      if (box3.innerHTML !== html) box3.innerHTML = html;
     } else {
-      box2?.remove();
+      box3?.remove();
     }
     const rows2 = [...panel2.querySelectorAll('ul[class*="transaction___"]')];
     const read2 = rows2.map((row3) => ({
@@ -11262,10 +11293,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   // src/editions/nuke/index.js
   var features = [
     profile_panel_default,
-    profile_default,
+    profile_default2,
     contracts_default,
     reputation_default,
-    recruiting_notes_default,
+    profile_default,
+    recruiting_box_default,
     oc_fines_default,
     hospital_default,
     faction_buttons_default,
@@ -11954,7 +11986,6 @@ textarea.nfh-input {
 }
 
 .nfh-shitlist-add-actions,
-.nfh-rn-actions,
 .nfh-dialog__actions {
     display: flex;
     align-items: center;
@@ -11995,10 +12026,17 @@ textarea.nfh-input {
     overflow-wrap: anywhere;
 }
 
+/* @end-nuke-only */
+
 /* Recruiting attempts and staff notes */
 .nfh-rn-attempts {
     display: grid;
     grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;
+}
+
+/* Without recruiting scores in the plan: no Score column */
+.nfh-rn-attempts--unscored {
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;
 }
 
 .nfh-rn-attempt {
@@ -12039,6 +12077,12 @@ textarea.nfh-input {
     color: var(--nfh-muted);
 }
 
+.nfh-rn-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
 .nfh-rn-note .nfh-rn-actions,
 .nfh-rn-form .nfh-rn-actions {
     margin-top: 8px;
@@ -12047,7 +12091,6 @@ textarea.nfh-input {
 .nfh-rn-confirm {
     white-space: nowrap;
 }
-/* @end-nuke-only */
 
 /* Dialogs (the shitlist warning) */
 .nfh-overlay {
@@ -12105,6 +12148,10 @@ textarea.nfh-input {
 
     .nfh-rn-attempts {
         grid-template-columns: 84px minmax(0, 1fr) 34px auto;
+    }
+
+    .nfh-rn-attempts--unscored {
+        grid-template-columns: 84px minmax(0, 1fr) auto;
     }
 
     .nfh-rn-attempt > :nth-child(3) {

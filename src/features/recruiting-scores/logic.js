@@ -1,5 +1,9 @@
 // Recruiting score badges: the pure rules (no DOM, no build defines), unit tested.
 
+import { agoText } from "../recruiting-box/logic.js";
+
+export { agoText };
+
 // The four sub-scores, in the order the profile check lists them. Kick safety
 // is the one the badge highlights: the model's best signal on real joiners.
 export const SUB_SCORES = [
@@ -151,12 +155,6 @@ export function attemptTint(days) {
   return "half";
 }
 
-export function agoText(days) {
-  const n = Math.max(0, Math.floor(Number(days)));
-  if (n === 0) return "today";
-  if (n < 31) return `${n}d ago`;
-  return `${Math.floor(n / 30)}mo ago`;
-}
 
 // The row's tag, and its tooltip.
 export function attemptTag(attempt) {

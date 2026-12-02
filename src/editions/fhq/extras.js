@@ -1,5 +1,7 @@
 // FHQ Assistant's additions to the shared modules (see ../nuke/extras.js).
-import { capabilities } from "../../core/capabilities.js";
+import { allowed, capabilities } from "../../core/capabilities.js";
+import { SettingsManager } from "../../core/settings.js";
+import { cachedPermissions, RECRUITING_PERMISSION } from "../../core/user.js";
 import { clearChainWatchCache } from "../../features/chain-watch/data.js";
 
 const ON = ["active", "trial", "past_due"];
@@ -15,7 +17,16 @@ export function refreshNote() {
 
 export const clearCaches = clearChainWatchCache;
 export const viewHint = "Compact is read-only";
-export const panelSections = () => [];
+// The profile panel's settings. `check` draws one tick box.
+export function panelSections(check) {
+  const sections = [];
+  if (allowed("recruiting") && (cachedPermissions() || []).includes(RECRUITING_PERMISSION)) {
+    sections.push(
+      check({ key: "section:recruiting", label: "Recruiting attempts and staff notes", hint: "Staff only", checked: SettingsManager.isSectionOn("recruiting") }),
+    );
+  }
+  return sections;
+}
 export const panelFamilySettings = () => "";
 export const panelExtraSettings = () => "";
 export const onPanelSetting = () => false;

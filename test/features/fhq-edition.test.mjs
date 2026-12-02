@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { launch, loadPageFixture, openTornPage, respond, screenshot } from "../harness/torn.js";
+import { block, PANEL } from "../harness/profile.js";
 import { THEMES } from "../harness/theme.js";
 
 // FHQ Assistant, the public edition, on Torn's pages: what the member's plan
@@ -572,6 +573,45 @@ describe("FHQ Assistant: the war board", () => {
     const { page, close } = await opened({ api: { ...plan(["war.reports"]), "GET /war/board": { data: { war: null, recheck_seconds: 600 } } } });
     try {
       await page.waitForFunction(() => /FHQ has no ranked war on/.test(document.querySelector("#nfh-war-bar")?.textContent || ""));
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("FHQ Assistant: the recruiting box on a profile", () => {
+  const PERMITTED = { "GET /user/get-own-permissions": { permissions: ["recruiting.predict"] } };
+  const ATTEMPT = { id: 5, at: "2026-11-20T10:00:00Z", recruiter: { id: 77, name: "Recruiter One" }, faction: { id: 9, name: "Blast Radius" }, composite: null, can_remove: false };
+  const BOX = { player_id: 1234, family_member: false, can_mark: true, attempts: [ATTEMPT], notes: [], note_max: 2000 };
+
+  for (const theme of THEMES) {
+    it(`keeps attempts and notes with no score (${theme})`, async () => {
+      const { page, apiCalls, errors, close } = await open("profiles", { theme, api: { ...plan(["recruiting"]), ...PERMITTED, "GET /recruiting/players/1234": { data: BOX } } });
+      try {
+        const rows = `${block("attempts")} .nfh-rn-attempt:not(.nfh-rn-attempt--head)`;
+        await page.waitForSelector(rows);
+        assert.match(await page.locator(rows).first().innerText(), /20 Nov 2026\s+Recruiter One\s+Blast Radius/);
+        assert.doesNotMatch(await page.locator(`${block("attempts")} .nfh-rn-attempt--head`).innerText(), /Score/);
+        assert.match(await page.locator(`${block("attempts")} .nfh-block__actions`).innerText(), /Saved with your faction$/);
+        assert.equal(await page.locator(block("notes")).count(), 1);
+        assert.equal(await page.locator(block("score")).count(), 0);
+        assert.ok(!apiCalls.some((call) => call.path.startsWith("/candidate-score")));
+        await screenshot(page.locator(PANEL), `fhq-recruiting-box-${theme}`);
+        assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+  }
+
+  it("needs the recruiting tools in the plan", async () => {
+    const { page, apiCalls, close } = await open("profiles", { api: { ...plan(["oc.fines"]), ...PERMITTED, "GET /recruiting/players/1234": { data: BOX } } });
+    try {
+      await page.waitForFunction(() => document.readyState === "complete");
+      await page.waitForTimeout(800);
+      assert.equal(asked(apiCalls, "/capabilities").length, 1);
+      assert.equal(asked(apiCalls, "/recruiting/players/1234").length, 0);
+      assert.equal(await page.locator(block("attempts")).count(), 0);
     } finally {
       await close();
     }

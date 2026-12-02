@@ -1,9 +1,15 @@
 // The recruiting box's attempts and staff notes: the pure wording (no DOM),
 // unit tested.
 
-import { agoText } from "./recruiting-scores/logic.js";
-
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "today", "3d ago", "5mo ago".
+export function agoText(days) {
+  const n = Math.max(0, Math.floor(Number(days)));
+  if (n === 0) return "today";
+  if (n < 31) return `${n}d ago`;
+  return `${Math.floor(n / 30)}mo ago`;
+}
 
 // "12 Nov 2026", in Torn's own time (UTC).
 export function shortDate(iso) {
@@ -41,7 +47,7 @@ export function attemptParts(attempt, now) {
   };
 }
 
-// "Fog (Nuclear Blast) · 12 Nov 2026 · edited by Ash, 13 Nov 2026"
+// "Fog (Blast Radius) · 12 Nov 2026 · edited by Ash, 13 Nov 2026"
 export function noteMeta(note, attempts = []) {
   const author = note.author?.name || "Someone";
   const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];

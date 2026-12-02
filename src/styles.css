@@ -669,7 +669,6 @@ textarea.nfh-input {
 }
 
 .nfh-shitlist-add-actions,
-.nfh-rn-actions,
 .nfh-dialog__actions {
     display: flex;
     align-items: center;
@@ -710,10 +709,17 @@ textarea.nfh-input {
     overflow-wrap: anywhere;
 }
 
+/* @end-nuke-only */
+
 /* Recruiting attempts and staff notes */
 .nfh-rn-attempts {
     display: grid;
     grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;
+}
+
+/* Without recruiting scores in the plan: no Score column */
+.nfh-rn-attempts--unscored {
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;
 }
 
 .nfh-rn-attempt {
@@ -754,6 +760,12 @@ textarea.nfh-input {
     color: var(--nfh-muted);
 }
 
+.nfh-rn-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
 .nfh-rn-note .nfh-rn-actions,
 .nfh-rn-form .nfh-rn-actions {
     margin-top: 8px;
@@ -762,7 +774,6 @@ textarea.nfh-input {
 .nfh-rn-confirm {
     white-space: nowrap;
 }
-/* @end-nuke-only */
 
 /* Dialogs (the shitlist warning) */
 .nfh-overlay {
@@ -820,6 +831,10 @@ textarea.nfh-input {
 
     .nfh-rn-attempts {
         grid-template-columns: 84px minmax(0, 1fr) 34px auto;
+    }
+
+    .nfh-rn-attempts--unscored {
+        grid-template-columns: 84px minmax(0, 1fr) auto;
     }
 
     .nfh-rn-attempt > :nth-child(3) {

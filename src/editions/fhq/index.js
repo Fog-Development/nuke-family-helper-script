@@ -14,6 +14,7 @@ import { ocConfigStore } from "../../features/organized-crimes/data.js";
 import rankedWar from "../../features/ranked-war/index.js";
 import retals from "../../features/retals/index.js";
 import profilePanel from "../../features/profile-panel/index.js";
+import recruitingBox from "../../features/recruiting-box/index.js";
 
 // No token page of its own: the script connects through the site.
 export const initTokenCapture = null;
@@ -29,6 +30,7 @@ export const features = [
   { ...ocItems, requires: "oc.assistant" },
   { ...kickRisk, requires: "faction.monitor" },
   { ...mailTemplates, requires: "faction.mail" },
+  { ...recruitingBox, requires: "recruiting" },
 ];
 
 export const stores = [ocConfigStore];

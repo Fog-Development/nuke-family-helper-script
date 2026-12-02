@@ -13,7 +13,8 @@ import profilePanel from "../../features/profile-panel/index.js";
 import rankedWar from "../../features/ranked-war/index.js";
 import recruitingApplications from "../../features/recruiting-scores/applications.js";
 import recruitingBulk from "../../features/recruiting-scores/bulk.js";
-import recruitingProfile from "../../features/recruiting-notes.js";
+import recruitingProfile from "../../features/recruiting-box/index.js";
+import recruitingScore from "../../features/recruiting-scores/profile.js";
 import reputation from "../../features/reputation.js";
 import retals from "../../features/retals/index.js";
 import { categoriesStore, shitlistStore } from "../../features/shitlist/data.js";
@@ -33,6 +34,7 @@ export const features = [
   shitlistProfile,
   contracts,
   reputation,
+  recruitingScore,
   recruitingProfile,
   ocFines,
   hospital,
