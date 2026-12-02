@@ -293,6 +293,64 @@ describe("stalled crimes", () => {
   });
 });
 
+describe("stall fill (the faction's \"Prefer filling stalled crimes even if lower level\")", () => {
+  const productiveFrom7 = { ...config, settings: { ...config.settings, productive_from_level: 7 } };
+  const stalledSeven = crime(7, "Blast from the Past", 7, [filled("Hacker", 1), open("Muscle", 80)]);
+  const freshEight = crime(8, "Break the Bank", 8, [open("Muscle #3", 80), open("Muscle #1", 80)]);
+  const fill = (crimeId, roles, extra = {}) => ({ crime_id: crimeId, roles, below_level: true, stalled: true, ...extra });
+  const member = (stallFill) => ({ level: 8, canAsk: true, stallFill });
+
+  it("puts a stalled crime below the member's level first when the site lists it", () => {
+    const without = rateCrimes([stalledSeven, freshEight], productiveFrom7, member([])).suggestions;
+    assert.equal(without[0].crime.id, 8, "held to level 8 otherwise");
+
+    const [best] = rateCrimes([stalledSeven, freshEight], productiveFrom7, member([fill(7, ["muscle"])])).suggestions;
+    assert.equal(best.crime.id, 7);
+    assert.equal(best.rated.slot.name, "Muscle");
+    assert.equal(best.fillsStall, true);
+    assert.equal(best.fillsBelow, true);
+    assert.equal(best.belowLevel, false, "the faction waived the level, so it is not flagged as below it");
+  });
+
+  it("puts a crime about to stall first too", () => {
+    const stallingSeven = crime(9, "Blast from the Past", 7, [filled("Hacker", 0.95), open("Muscle", 80)]);
+    const [best] = rateCrimes([freshEight, stallingSeven], productiveFrom7, member([fill(9, ["muscle"], { stalled: false })])).suggestions;
+    assert.equal(best.crime.id, 9);
+    assert.equal(best.stalled, false);
+    assert.equal(best.fillsStall, true);
+  });
+
+  it("only offers the roles the site listed", () => {
+    const twoOpen = crime(7, "Blast from the Past", 7, [filled("Bomber", 1), open("Muscle", 80), open("Hacker", 80)]);
+    const [best] = rateCrimes([twoOpen, freshEight], productiveFrom7, member([fill(7, ["hacker"])])).suggestions;
+    assert.equal(best.rated.slot.name, "Hacker", "Muscle is heavier, but a level 7 is expected to take it");
+  });
+
+  it("falls back to the usual ranking when the member qualifies for none of the listed roles", () => {
+    const weak = crime(7, "Blast from the Past", 7, [filled("Hacker", 1), open("Muscle", 40)]);
+    const [best] = rateCrimes([weak, freshEight], productiveFrom7, member([fill(7, ["muscle"])])).suggestions;
+    assert.equal(best.crime.id, 8);
+  });
+
+  it("still sends the member to a stalled crime at their own level first", () => {
+    const stalledEight = crime(10, "Break the Bank", 8, [filled("Thief #1", 1), open("Muscle #1", 80)]);
+    const ids = rateCrimes([stalledSeven, freshEight, stalledEight], productiveFrom7, member([fill(7, ["muscle"])])).suggestions.map((s) => s.crime.id);
+    assert.deepEqual(ids.slice(0, 2), [10, 7]);
+  });
+
+  it("counts as a decent slot, so no crime request is offered", () => {
+    const withRequests = { ...productiveFrom7, settings: { ...productiveFrom7.settings, spawn_requests_enabled: true } };
+    const { suggestions } = rateCrimes([stalledSeven], withRequests, member([fill(7, ["muscle"])]));
+    assert.equal(spawnTierToRequest(suggestions, 8, withRequests), null);
+  });
+
+  it("is counted further down when the member's CPR for a listed role is not known", () => {
+    const offPage = { ...crime(7, "Blast from the Past", 7, [filled("Hacker", 1), open("Muscle", null)]), offPage: true };
+    assert.equal(rateCrimes([offPage, freshEight], productiveFrom7, member([fill(7, ["muscle"])])).hiddenStalled, 1);
+    assert.equal(rateCrimes([offPage, freshEight], productiveFrom7, member([])).hiddenStalled, 0, "below their level without the setting");
+  });
+});
+
 describe("the level productive days count from", () => {
   const from = (level) => ({ ...config, settings: { ...config.settings, productive_from_level: level } });
 

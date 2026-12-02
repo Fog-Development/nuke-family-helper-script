@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nuke Assistant
 // @namespace    https://nuke.family/
-// @version      2.24.0
+// @version      2.25.0
 // @description  Making things easier for the Nuke Family. This application will only function properly if you are a Nuke Member who has a site API key generated from https://nuke.family/user
 // @author       Fogest <nuke@jhvisser.com>
 // @match        https://www.torn.com/factions.php*
@@ -3956,7 +3956,7 @@ body.dark-mode .nfh-oc-hint--warn {
   // src/core/config.js
   var DEBUG = false;
   var DEBUG_SITE = false;
-  var DEFAULT_VERSION = "2.24.0";
+  var DEFAULT_VERSION = "2.25.0";
   var CURRENT_VERSION = typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version ? GM_info.script.version : DEFAULT_VERSION;
   var API_URL = DEBUG_SITE ? "http://nuke.test/api" : "https://nuke.family/api";
   var TOKEN_GENERATION_URL = DEBUG_SITE ? "http://nuke.test/auth/token-generation" : "https://nuke.family/auth/token-generation";
@@ -6956,6 +6956,10 @@ body.dark-mode .nfh-oc-hint--warn {
     if (memberLevel === null || memberLevel === void 0) return false;
     return memberLevel >= (settings.spawn_request_min_level ?? 6);
   }
+  function pickFillSlot(ratedSlots, fill2) {
+    const roles = new Set(fill2.roles || []);
+    return pickSlot(ratedSlots.filter((rated) => roles.has(keyFor(rated.slot.name))));
+  }
   function rateCrimes(crimes, config, member = null) {
     const settings = config && config.settings || {};
     const threshold = settings.productive_threshold_hours ?? 12;
@@ -6963,6 +6967,9 @@ body.dark-mode .nfh-oc-hint--warn {
     const fromLevel = productiveFromLevel(config);
     const memberLevel = member ? member.level : null;
     const holdBack = Boolean(member && member.canAsk);
+    const fills = new Map(
+      (member && Array.isArray(member.stallFill) ? member.stallFill : []).map((fill2) => [String(fill2.crime_id), fill2])
+    );
     const rated = crimes.map((crime) => {
       const waitHours = hoursUntilPlanning(crime);
       const pooled = countsProductiveDays(crime, fromLevel);
@@ -6976,18 +6983,25 @@ body.dark-mode .nfh-oc-hint--warn {
         slots: crime.slots.map((slot) => rateSlot(slot, crime, config))
       };
     });
-    const qualifying = rated.map((entry) => ({
-      ...entry,
-      pick: pickSlot(entry.slots),
-      thresholdHours: threshold,
-      memberLevel,
-      belowLevel: belowOwnLevel(entry.crime, memberLevel, config),
-      tooLow: belowMemberLevel(entry.crime, memberLevel, levelGap)
-    })).filter((entry) => entry.pick);
+    const qualifying = rated.map((entry) => {
+      const fill2 = fills.get(String(entry.crime.id));
+      const fillPick = fill2 ? pickFillSlot(entry.slots, fill2) : null;
+      return {
+        ...entry,
+        pick: fillPick || pickSlot(entry.slots),
+        thresholdHours: threshold,
+        memberLevel,
+        fillsStall: Boolean(fillPick),
+        fillBelow: Boolean(fillPick && fill2.below_level),
+        // The faction has waived the member's level to keep this crime going.
+        belowLevel: !fillPick && belowOwnLevel(entry.crime, memberLevel, config),
+        tooLow: !fillPick && belowMemberLevel(entry.crime, memberLevel, levelGap)
+      };
+    }).filter((entry) => entry.pick);
     const withheld = holdBack ? qualifying.filter((entry) => entry.tooLow).length : 0;
-    const unstalls = (entry) => entry.stalled && !entry.belowLevel;
+    const unstalls = (entry) => entry.fillsStall || entry.stalled && !entry.belowLevel;
     const candidates = qualifying.filter((entry) => !holdBack || !entry.tooLow).sort(
-      (a, b) => Number(unstalls(b)) - Number(unstalls(a)) || Number(b.productive) - Number(a.productive) || (b.crime.level ?? 0) - (a.crime.level ?? 0) || (unstalls(a) && unstalls(b) ? a.openSlots - b.openSlots : 0) || Number(b.pick.weight !== null) - Number(a.pick.weight !== null) || (a.pooled || b.pooled ? 0 : a.openSlots - b.openSlots) || a.waitHours - b.waitHours || (b.pick.weight ?? -1) - (a.pick.weight ?? -1)
+      (a, b) => Number(unstalls(b)) - Number(unstalls(a)) || Number(b.productive) - Number(a.productive) || (b.crime.level ?? 0) - (a.crime.level ?? 0) || (unstalls(a) && unstalls(b) ? Number(b.stalled) - Number(a.stalled) || a.openSlots - b.openSlots : 0) || Number(b.pick.weight !== null) - Number(a.pick.weight !== null) || (a.pooled || b.pooled ? 0 : a.openSlots - b.openSlots) || a.waitHours - b.waitHours || (b.pick.weight ?? -1) - (a.pick.weight ?? -1)
     );
     const ownLevelsSuit = memberLevel > HIGHEST_SPAWNABLE_LEVEL && candidates.some((entry) => entry.productive && (entry.crime.level ?? 0) > HIGHEST_SPAWNABLE_LEVEL);
     const suggestions = [];
@@ -7004,9 +7018,15 @@ body.dark-mode .nfh-oc-hint--warn {
         suggestions.push(suggestion(Rank.Good, candidate));
       }
     }
-    const hiddenStalled = rated.filter(
-      (entry) => entry.crime.offPage && entry.stalled && !belowOwnLevel(entry.crime, memberLevel, config) && !pickSlot(entry.slots) && entry.slots.some((slot) => slot.status === SlotStatus.Unrated)
-    ).length;
+    const hiddenStalled = rated.filter((entry) => {
+      if (!entry.crime.offPage) return false;
+      const fill2 = fills.get(String(entry.crime.id));
+      if (fill2) {
+        const roles = new Set(fill2.roles || []);
+        return !pickFillSlot(entry.slots, fill2) && entry.slots.some((slot) => slot.status === SlotStatus.Unrated && roles.has(keyFor(slot.slot.name)));
+      }
+      return entry.stalled && !belowOwnLevel(entry.crime, memberLevel, config) && !pickSlot(entry.slots) && entry.slots.some((slot) => slot.status === SlotStatus.Unrated);
+    }).length;
     return { crimes: rated, suggestions, withheld, hiddenStalled };
   }
   function suggestion(rank, candidate) {
@@ -7018,6 +7038,9 @@ body.dark-mode .nfh-oc-hint--warn {
       pooled: candidate.pooled,
       productive: candidate.productive,
       stalled: candidate.stalled,
+      fillsStall: candidate.fillsStall,
+      // Below the member's level, suggested only because the faction would rather it ran.
+      fillsBelow: candidate.fillsStall && candidate.fillBelow,
       thresholdHours: candidate.thresholdHours,
       belowLevel: candidate.belowLevel,
       memberLevel: candidate.memberLevel
@@ -7032,7 +7055,7 @@ body.dark-mode .nfh-oc-hint--warn {
   function spawnTierToRequest(suggestions, memberLevel, config) {
     if (!canAskForCrime(memberLevel, config)) return null;
     const best = suggestions[0];
-    const decent = best && best.productive && !belowOwnLevel(best.crime, memberLevel, config);
+    const decent = best && best.productive && (best.fillsStall || !belowOwnLevel(best.crime, memberLevel, config));
     return decent ? null : tierFor(memberLevel);
   }
   function describeWait(hours) {
@@ -9383,12 +9406,17 @@ body.dark-mode .nfh-oc-hint--warn {
     if (suggestion2.stalled) {
       return "Everyone in it has finished planning, so it is stalled until its open slots are filled. Your planning would start now.";
     }
+    if (suggestion2.fillsStall) {
+      return `It stalls ${describeWait(suggestion2.waitHours)} unless someone joins, and your planning would start then.`;
+    }
     return `Your planning would start ${describeWait(suggestion2.waitHours)}.`;
   }
+  var FILL_BELOW_TEXT = "It is below your level, but your faction would rather you fill it than leave it stalled: nobody at its level is expected to be free soon.";
   function tagTitle(suggestion2) {
     const caveats = suggestionCaveats(suggestion2);
     if (caveats.length > 0) return caveats.map((caveat) => caveat.title).join(" ");
-    if (suggestion2.stalled) return waitSentence(suggestion2);
+    if (suggestion2.fillsBelow) return `${waitSentence(suggestion2)} ${FILL_BELOW_TEXT}`;
+    if (suggestion2.stalled || suggestion2.fillsStall) return waitSentence(suggestion2);
     return suggestion2.pooled === false ? "Productive days do not count at this level, so this goes on your CPR and how close the crime is to full." : waitSentence(suggestion2);
   }
   function renderSuggestions(root4, suggestions) {
@@ -9448,12 +9476,13 @@ body.dark-mode .nfh-oc-hint--warn {
       const unweighted = best.rated.weight === null ? ' <span class="nfh-oc-bar-muted">This crime is too new to have role weights, so this goes on your CPR and its level alone.</span>' : "";
       const offPage = best.crime.offPage ? ' <span class="nfh-oc-bar-muted">It is further down the list and may have been taken in the last few minutes.</span>' : "";
       const late = best.productive ? "" : ` <strong class="nfh-oc-bar-warning">That is later than the ${escapeHtml(best.thresholdHours)} hours that count as productive,</strong> <span class="nfh-oc-bar-muted">but nothing open would start you sooner.</span>`;
-      const belowLevel = best.belowLevel ? ` <strong class="nfh-oc-bar-warning">This crime is below your level (${escapeHtml(best.memberLevel)}).</strong>` : "";
+      let belowLevel = best.belowLevel ? ` <strong class="nfh-oc-bar-warning">This crime is below your level (${escapeHtml(best.memberLevel)}).</strong>` : "";
+      if (best.fillsBelow) belowLevel = ` <span class="nfh-oc-bar-muted" data-nfh-oc-fill-below>${escapeHtml(FILL_BELOW_TEXT)}</span>`;
       let lead = flawed ? "Best slot available: " : "Best slot for you: ";
       if (state10.warning) {
         lead = `<strong class="nfh-oc-bar-warning">${escapeHtml(state10.warning)}</strong> ${flawed ? "The best slot available: " : "A better slot: "}`;
       }
-      return `${label}<span class="nfh-oc-bar-text">${lead}<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), <strong>${escapeHtml(slot.name)}</strong>. Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ${best.pooled === false && !best.stalled ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state10.hiddenStalled)}</span><button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`;
+      return `${label}<span class="nfh-oc-bar-text">${lead}<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), <strong>${escapeHtml(slot.name)}</strong>. Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ${best.pooled === false && !best.stalled && !best.fillsStall ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state10.hiddenStalled)}</span><button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`;
     }
     if (state10.kind === "joined") {
       return `${label}<span class="nfh-oc-bar-text">You are in <strong>${escapeHtml(state10.crime)}</strong> (level ${escapeHtml(state10.level ?? "?")}) as <strong>${escapeHtml(state10.role)}</strong>, so no other slot is suggested.</span>`;
@@ -9630,7 +9659,8 @@ body.dark-mode .nfh-oc-hint--warn {
     const myLevel = board && board.me ? board.me.level : null;
     const result = rateCrimes([...crimes, ...elsewhere], config, {
       level: myLevel,
-      canAsk: canAskForCrime(myLevel, config)
+      canAsk: canAskForCrime(myLevel, config),
+      stallFill: board && board.me ? board.me.stall_fill : null
     });
     const members = board && board.members ? board.members : null;
     const prefs4 = members ? getStaffPrefs() : null;

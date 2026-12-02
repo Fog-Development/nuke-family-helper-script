@@ -1,4 +1,4 @@
-import { findRole } from "./catalog.js";
+import { findRole, keyFor } from "./catalog.js";
 
 // Pure slot rating: no DOM, so it can be unit tested. Takes crimes as
 // page.js reads them (only `name`, `level` and each slot's `name`, `cpr`,
@@ -172,9 +172,21 @@ export function canAskForCrime(memberLevel, config) {
   return memberLevel >= (settings.spawn_request_min_level ?? 6);
 }
 
+// The slot to suggest in a crime the faction wants saved from stalling: the
+// heaviest of the roles the site listed that the member qualifies for.
+function pickFillSlot(ratedSlots, fill) {
+  const roles = new Set(fill.roles || []);
+  return pickSlot(ratedSlots.filter((rated) => roles.has(keyFor(rated.slot.name))));
+}
+
 // Rate every slot and choose what to suggest.
 //
-// `member` is the viewer, when the site has said: { level, canAsk }. A crime
+// `member` is the viewer, when the site has said: { level, canAsk, stallFill }.
+// `stallFill` is the site's `board.me.stall_fill`: crimes the faction wants
+// this member to keep from stalling (its "Prefer filling stalled crimes even
+// if lower level" setting), each { crime_id, roles, below_level }. Such a crime
+// is suggested in one of those roles before everything else, as a stalled one
+// is, even below the member's level (`fillsStall`). A crime
 // below their level (`belowOwnLevel`) is never "good for them": it may still
 // come first, marked `belowLevel`, as the best there is. One so far below
 // that staff would flag them in it is not suggested at all to a member who
@@ -207,6 +219,9 @@ export function rateCrimes(crimes, config, member = null) {
   const fromLevel = productiveFromLevel(config);
   const memberLevel = member ? member.level : null;
   const holdBack = Boolean(member && member.canAsk);
+  const fills = new Map(
+    (member && Array.isArray(member.stallFill) ? member.stallFill : []).map((fill) => [String(fill.crime_id), fill]),
+  );
 
   const rated = crimes.map((crime) => {
     const waitHours = hoursUntilPlanning(crime);
@@ -223,18 +238,25 @@ export function rateCrimes(crimes, config, member = null) {
   });
 
   const qualifying = rated
-    .map((entry) => ({
-      ...entry,
-      pick: pickSlot(entry.slots),
-      thresholdHours: threshold,
-      memberLevel,
-      belowLevel: belowOwnLevel(entry.crime, memberLevel, config),
-      tooLow: belowMemberLevel(entry.crime, memberLevel, levelGap),
-    }))
+    .map((entry) => {
+      const fill = fills.get(String(entry.crime.id));
+      const fillPick = fill ? pickFillSlot(entry.slots, fill) : null;
+      return {
+        ...entry,
+        pick: fillPick || pickSlot(entry.slots),
+        thresholdHours: threshold,
+        memberLevel,
+        fillsStall: Boolean(fillPick),
+        fillBelow: Boolean(fillPick && fill.below_level),
+        // The faction has waived the member's level to keep this crime going.
+        belowLevel: !fillPick && belowOwnLevel(entry.crime, memberLevel, config),
+        tooLow: !fillPick && belowMemberLevel(entry.crime, memberLevel, levelGap),
+      };
+    })
     .filter((entry) => entry.pick);
   const withheld = holdBack ? qualifying.filter((entry) => entry.tooLow).length : 0;
 
-  const unstalls = (entry) => entry.stalled && !entry.belowLevel;
+  const unstalls = (entry) => entry.fillsStall || (entry.stalled && !entry.belowLevel);
   const candidates = qualifying
     .filter((entry) => !holdBack || !entry.tooLow)
     .sort(
@@ -242,7 +264,7 @@ export function rateCrimes(crimes, config, member = null) {
         Number(unstalls(b)) - Number(unstalls(a)) ||
         Number(b.productive) - Number(a.productive) ||
         (b.crime.level ?? 0) - (a.crime.level ?? 0) ||
-        (unstalls(a) && unstalls(b) ? a.openSlots - b.openSlots : 0) ||
+        (unstalls(a) && unstalls(b) ? Number(b.stalled) - Number(a.stalled) || a.openSlots - b.openSlots : 0) ||
         Number(b.pick.weight !== null) - Number(a.pick.weight !== null) ||
         (a.pooled || b.pooled ? 0 : a.openSlots - b.openSlots) ||
         a.waitHours - b.waitHours ||
@@ -276,14 +298,23 @@ export function rateCrimes(crimes, config, member = null) {
   // Stalled crimes Torn has not loaded that might suit the member, but whose
   // open slots we cannot rate because their CPR for the role is not known:
   // worth scrolling down for, since the page will show it.
-  const hiddenStalled = rated.filter(
-    (entry) =>
-      entry.crime.offPage &&
+  const hiddenStalled = rated.filter((entry) => {
+    if (!entry.crime.offPage) return false;
+    const fill = fills.get(String(entry.crime.id));
+    if (fill) {
+      const roles = new Set(fill.roles || []);
+      return (
+        !pickFillSlot(entry.slots, fill) &&
+        entry.slots.some((slot) => slot.status === SlotStatus.Unrated && roles.has(keyFor(slot.slot.name)))
+      );
+    }
+    return (
       entry.stalled &&
       !belowOwnLevel(entry.crime, memberLevel, config) &&
       !pickSlot(entry.slots) &&
-      entry.slots.some((slot) => slot.status === SlotStatus.Unrated),
-  ).length;
+      entry.slots.some((slot) => slot.status === SlotStatus.Unrated)
+    );
+  }).length;
 
   return { crimes: rated, suggestions, withheld, hiddenStalled };
 }
@@ -297,6 +328,9 @@ function suggestion(rank, candidate) {
     pooled: candidate.pooled,
     productive: candidate.productive,
     stalled: candidate.stalled,
+    fillsStall: candidate.fillsStall,
+    // Below the member's level, suggested only because the faction would rather it ran.
+    fillsBelow: candidate.fillsStall && candidate.fillBelow,
     thresholdHours: candidate.thresholdHours,
     belowLevel: candidate.belowLevel,
     memberLevel: candidate.memberLevel,
@@ -322,7 +356,7 @@ export function spawnTierToRequest(suggestions, memberLevel, config) {
   if (!canAskForCrime(memberLevel, config)) return null;
 
   const best = suggestions[0];
-  const decent = best && best.productive && !belowOwnLevel(best.crime, memberLevel, config);
+  const decent = best && best.productive && (best.fillsStall || !belowOwnLevel(best.crime, memberLevel, config));
   return decent ? null : tierFor(memberLevel);
 }
 

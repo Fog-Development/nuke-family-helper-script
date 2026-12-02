@@ -215,6 +215,7 @@ function render() {
   const result = rateCrimes([...crimes, ...elsewhere], config, {
     level: myLevel,
     canAsk: canAskForCrime(myLevel, config),
+    stallFill: board && board.me ? board.me.stall_fill : null,
   });
 
   // Staff are whoever the site sends every member's level to.
