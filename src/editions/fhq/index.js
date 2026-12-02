@@ -6,6 +6,7 @@
 import chainWatch from "../../features/chain-watch/index.js";
 import factionButtons from "../../features/faction-buttons.js";
 import kickRisk from "../../features/kick-risk/index.js";
+import mailTemplates from "../../features/mail-templates/index.js";
 import ocFines from "../../features/oc-fines/index.js";
 import ocItems from "../../features/oc-items/index.js";
 import organizedCrimes from "../../features/organized-crimes/index.js";
@@ -27,6 +28,7 @@ export const features = [
   { ...organizedCrimes, requires: "oc.assistant" },
   { ...ocItems, requires: "oc.assistant" },
   { ...kickRisk, requires: "faction.monitor" },
+  { ...mailTemplates, requires: "faction.mail" },
 ];
 
 export const stores = [ocConfigStore];

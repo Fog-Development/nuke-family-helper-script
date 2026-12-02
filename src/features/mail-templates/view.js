@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { escapeHtml } from "../../core/dom.js";
 import { PLACEHOLDERS } from "./placeholders.js";
 import { fineChipLabel } from "../oc-fines/logic.js";
@@ -112,7 +113,7 @@ function allHtml(state) {
                 <span class="nfh-mt-name">${escapeHtml(template.name)}</span>
                 <span class="nfh-cw-muted nfh-mt-scope">${escapeHtml(template.audience)}</span>
                 <span class="nfh-cw-actions">
-                  ${button("use", "Use", { primary: true, id: template.id, kind: "faction", title: "Rendered now by nuke.family, with today's figures" })}
+                  ${button("use", "Use", { primary: true, id: template.id, kind: "faction", title: `Rendered now by ${BRAND.site}, with today's figures` })}
                   ${button("pin", star(template.pinned), { id: template.id, kind: "faction", title: template.pinned ? "Unpin" : "Pin to the bar" })}
                   ${template.edit_url ? `<a class="nfh-cw-btn" href="${escapeHtml(template.edit_url)}" target="_blank" rel="noopener">Edit ↗</a>` : ""}
                 </span></div>`,
@@ -140,7 +141,7 @@ function allHtml(state) {
   }
 
   const siteLink = list.links && list.links.faction_mail
-    ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on nuke.family ↗</a>`
+    ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on ${escapeHtml(BRAND.site)} ↗</a>`
     : "";
   return `<div class="nfh-mt-all">
     <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state.query)}">

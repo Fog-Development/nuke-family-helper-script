@@ -2222,7 +2222,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     margin-top: 6px;
 }
 
-/* @nuke-only */
 /* Mail templates bar (compose page and faction newsletter) */
 /* The mail template bar: Torn's title bar with the pinned templates and the
    buttons, then each open part as a block (STYLEGUIDE.md) */
@@ -2406,7 +2405,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 .nfh-mt-foot {
     text-align: right;
 }
-/* @end-nuke-only */
 
 /* OC items panel (own faction's crimes and armoury pages) */
 .nfh-oci {

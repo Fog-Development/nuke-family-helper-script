@@ -5334,7 +5334,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
                 <span class="nfh-mt-name">${escapeHtml(template.name)}</span>
                 <span class="nfh-cw-muted nfh-mt-scope">${escapeHtml(template.audience)}</span>
                 <span class="nfh-cw-actions">
-                  ${button2("use", "Use", { primary: true, id: template.id, kind: "faction", title: "Rendered now by nuke.family, with today's figures" })}
+                  ${button2("use", "Use", { primary: true, id: template.id, kind: "faction", title: `Rendered now by ${BRAND.site}, with today's figures` })}
                   ${button2("pin", star(template.pinned), { id: template.id, kind: "faction", title: template.pinned ? "Unpin" : "Pin to the bar" })}
                   ${template.edit_url ? `<a class="nfh-cw-btn" href="${escapeHtml(template.edit_url)}" target="_blank" rel="noopener">Edit \u2197</a>` : ""}
                 </span></div>`
@@ -5354,7 +5354,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         ).join("")}</div>`);
       }
     }
-    const siteLink = list.links && list.links.faction_mail ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on nuke.family \u2197</a>` : "";
+    const siteLink = list.links && list.links.faction_mail ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on ${escapeHtml(BRAND.site)} \u2197</a>` : "";
     return `<div class="nfh-mt-all">
     <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state10.query)}">
     ${sections2.join("")}
@@ -5446,17 +5446,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function describeError(error) {
     if (error instanceof ApiError) {
-      if (error.status === 401) return "nuke.family did not accept your key. Reconnect the script.";
+      if (error.status === 401) return `${BRAND.site} did not accept your key. Reconnect the script.`;
       if (error.status === 403) return "You don't have access to that template.";
       if (error.status === 404) return "That template is gone. The list has been refreshed.";
       const reason = error.body && (error.body.error || error.body.message);
       if (reason) return reason;
     }
-    return "nuke.family could not be reached. Try again in a moment.";
+    return `${BRAND.site} could not be reached. Try again in a moment.`;
   }
   async function load3(force = false) {
     if (connectionState() === "missing") {
-      state3.error = "Connect the script to nuke.family to use templates.";
+      state3.error = `Connect the script to ${BRAND.site} to use templates.`;
       render4();
       return;
     }
@@ -13507,7 +13507,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     margin-top: 6px;
 }
 
-/* @nuke-only */
 /* Mail templates bar (compose page and faction newsletter) */
 /* The mail template bar: Torn's title bar with the pinned templates and the
    buttons, then each open part as a block (STYLEGUIDE.md) */
@@ -13691,7 +13690,6 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 .nfh-mt-foot {
     text-align: right;
 }
-/* @end-nuke-only */
 
 /* OC items panel (own faction's crimes and armoury pages) */
 .nfh-oci {
