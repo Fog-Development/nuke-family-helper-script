@@ -285,6 +285,41 @@ describe("OC Assistant on the Recruiting tab", () => {
     }
   });
 
+  it("sends a member to a stalled crime below their level when their faction would rather fill it", async () => {
+    const board = {
+      data: {
+        synced_at: 1900000000,
+        me: {
+          player_id: 1,
+          level: 8,
+          cprs: { blastfromthepast: { muscle: 90 } },
+          stall_fill: [{ crime_id: 7000007, level: 7, stalled: true, stalls_at: 1900000000, below_level: true, roles: ["muscle"] }],
+        },
+        crimes: [
+          {
+            id: 7000007, name: "Blast from the Past", key: "blastfromthepast", level: 7, status: "Recruiting",
+            slots: [
+              { role: "Bomber", role_key: "bomber", position_id: "P1", player_id: 4001, progress: 1, cpr: 75 },
+              { role: "Muscle", role_key: "muscle", position_id: "P2", player_id: null, progress: 0, cpr: null },
+            ],
+          },
+        ],
+      },
+    };
+    const { page, errors, close } = await openRecruiting({ api: { "GET /oc/board": board } });
+    try {
+      await page.waitForSelector(`${BAR} [data-nfh-oc-fill-below]`);
+      const bar = await page.locator(BAR).innerText();
+      assert.match(bar, /Best slot for you: Blast from the Past \(level 7\), Muscle\./);
+      assert.match(bar, /it is stalled until its open slots are filled\./);
+      assert.match(bar, /It is below your level, but your faction would rather you fill it than leave it stalled/);
+      assert.doesNotMatch(bar, /This crime is below your level \(8\)/);
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
+
   it("looks further down the list when no open slot has loaded yet", async () => {
     // No open slot on the page: as if Torn had only loaded full crimes so far.
     const onlyFullCrimes = (page) =>

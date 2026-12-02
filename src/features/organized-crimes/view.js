@@ -258,15 +258,24 @@ function waitSentence(suggestion) {
   if (suggestion.stalled) {
     return "Everyone in it has finished planning, so it is stalled until its open slots are filled. Your planning would start now.";
   }
+  if (suggestion.fillsStall) {
+    return `It stalls ${describeWait(suggestion.waitHours)} unless someone joins, and your planning would start then.`;
+  }
   return `Your planning would start ${describeWait(suggestion.waitHours)}.`;
 }
+
+// Why a crime below the member's level is suggested anyway (the faction's
+// "Prefer filling stalled crimes even if lower level" setting).
+const FILL_BELOW_TEXT =
+  "It is below your level, but your faction would rather you fill it than leave it stalled: nobody at its level is expected to be free soon.";
 
 // Why a slot is tagged. Where productive days do not count, the wait is
 // beside the point.
 function tagTitle(suggestion) {
   const caveats = suggestionCaveats(suggestion);
   if (caveats.length > 0) return caveats.map((caveat) => caveat.title).join(" ");
-  if (suggestion.stalled) return waitSentence(suggestion);
+  if (suggestion.fillsBelow) return `${waitSentence(suggestion)} ${FILL_BELOW_TEXT}`;
+  if (suggestion.stalled || suggestion.fillsStall) return waitSentence(suggestion);
   return suggestion.pooled === false
     ? "Productive days do not count at this level, so this goes on your CPR and how close the crime is to full."
     : waitSentence(suggestion);
@@ -383,9 +392,10 @@ export function barHtml(state) {
       ? ""
       : ` <strong class="nfh-oc-bar-warning">That is later than the ${escapeHtml(best.thresholdHours)} hours that count as productive,</strong>` +
         ' <span class="nfh-oc-bar-muted">but nothing open would start you sooner.</span>';
-    const belowLevel = best.belowLevel
+    let belowLevel = best.belowLevel
       ? ` <strong class="nfh-oc-bar-warning">This crime is below your level (${escapeHtml(best.memberLevel)}).</strong>`
       : "";
+    if (best.fillsBelow) belowLevel = ` <span class="nfh-oc-bar-muted" data-nfh-oc-fill-below>${escapeHtml(FILL_BELOW_TEXT)}</span>`;
     let lead = flawed ? "Best slot available: " : "Best slot for you: ";
     if (state.warning) {
       lead = `<strong class="nfh-oc-bar-warning">${escapeHtml(state.warning)}</strong> ${flawed ? "The best slot available: " : "A better slot: "}`;
@@ -395,7 +405,7 @@ export function barHtml(state) {
       `<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), ` +
       `<strong>${escapeHtml(slot.name)}</strong>. ` +
       `Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ` +
-      `${best.pooled === false && !best.stalled ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state.hiddenStalled)}</span>` +
+      `${best.pooled === false && !best.stalled && !best.fillsStall ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state.hiddenStalled)}</span>` +
       `<button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`
     );
   }
