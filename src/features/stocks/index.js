@@ -5,7 +5,7 @@ import { PageType } from "../../core/pages.js";
 import { BUCKET_LABELS, lotLabel, matchTransactions, money, parseNumber, rowTags, shares, signalsFor } from "./logic.js";
 
 // The member's stock tracker on Torn's stock market (`/stocks/signals` on
-// nuke.family, the member's own data; nothing shows for someone who doesn't
+// the site, the member's own data; nothing shows for someone who doesn't
 // use the tracker).
 //
 // - A line above the market with each portfolio's summary (what to sell and

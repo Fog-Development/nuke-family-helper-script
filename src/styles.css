@@ -2723,7 +2723,6 @@ body.dark-mode .nfh-kr-away--gone {
     font-weight: bold;
 }
 
-/* @nuke-only */
 /* Stock signals on Torn's stock market */
 /* Stock tracker on Torn's stock market: a panel with Torn's title bar and a
    block of signal lines; the tags use the shared tones */
@@ -2816,7 +2815,6 @@ ul.nfh-st-row--sell,
 ul.nfh-st-row--sell + .nfh-st-lotline {
     box-shadow: inset 4px 0 0 var(--nfh-danger-mark);
 }
-/* @end-nuke-only */
 
 /* Torn's armoury sub-tab the OC items panel sent the member to */
 a.ui-tabs-anchor.nfh-oci-tab-hint {
