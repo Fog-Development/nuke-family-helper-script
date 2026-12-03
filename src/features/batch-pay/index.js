@@ -104,6 +104,8 @@ function update(changes) {
   Object.assign(state, changes);
   if (changes.run !== undefined) saveRun(state.run);
   render();
+  // A run resumed after a reload never asked the site: ask once it is paid, to offer the mail.
+  if (needsSite()) loadSite();
 }
 
 // Whether the open panel needs the site's payouts: to pick from with no run

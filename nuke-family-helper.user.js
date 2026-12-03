@@ -1580,6 +1580,7 @@ ${text}`) && onclick?.();
     Object.assign(state, changes);
     if (changes.run !== void 0) saveRun(state.run);
     render();
+    if (needsSite()) loadSite();
   }
   function needsSite() {
     return state.open && !state.site.asked && (state.run ? isFinished(state.run) : !state.link);

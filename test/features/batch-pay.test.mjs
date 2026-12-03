@@ -187,6 +187,25 @@ describe("batch pay", () => {
     }
   });
 
+  it("offers the mail when a run resumed after a reload is paid", async () => {
+    const run = {
+      id: 1, created: 1, origin: "site", action: "add", asset: "money",
+      sources: [{ key: "oc:4", kind: "oc", title: "OC pay", url: "https://site.test/oc/4", total: 5 }],
+      items: [{ id: ANN, name: "Ann", amount: 5, parts: [], status: "pending" }],
+    };
+    const { page, apiCalls, close } = await openTornPage(browser, { page: "factions-controls", api: sources(), localStorage: { nfhBatchPay: run }, before: withToken });
+    try {
+      await tornAnswers(page);
+      await openPanel(page);
+      assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, 0, "not needed while paying");
+      await payNext(page);
+      await page.locator(`${PANEL} [data-nfh-bp="mail"]`).waitFor();
+      assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, 1);
+    } finally {
+      await close();
+    }
+  });
+
   it("pays a batch pay link, and never resends an unclear payment on its own", async () => {
     const link = `${CONTROLS}&batbal_uids=${ANN},${BEN}&batbal_amounts=25,40&batbal_action=give&batbal_asset=points`;
     const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "factions-controls", url: link, before: withToken });
