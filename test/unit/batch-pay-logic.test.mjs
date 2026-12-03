@@ -100,10 +100,10 @@ describe("a run", () => {
     assert.deepEqual(summary(run), { count: 3, total: 10, paidCount: 2, paidTotal: 7, skippedCount: 1, leftCount: 0 });
   });
 
-  it("waits a second between payments", () => {
+  it("waits a moment between payments", () => {
     assert.equal(waitLeft(0, 5000), 0);
-    assert.equal(waitLeft(5000, 5400), 600);
-    assert.equal(waitLeft(5000, 6000), 0);
+    assert.equal(waitLeft(5000, 5100), 300);
+    assert.equal(waitLeft(5000, 5400), 0);
   });
 
   it("reads Torn's answer, and calls anything but its JSON unclear", () => {

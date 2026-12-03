@@ -35,7 +35,7 @@ import { renderBody, renderTitle } from "./view.js";
 //
 // Torn's rules: each payment is one request to Torn made by the member's click
 // on a button that names it ("Add $1,000,000 to Alice [1]'s balance"), through
-// postTornAction(), at least a second after the last one. Nothing is sent on
+// postTornAction(), at least 400ms after the last one. Nothing is sent on
 // its own. The run is saved after every payment (storage.js), so a reload or a
 // closed tab picks up where it left off, and an unclear answer from Torn is
 // never retried without the member saying whether it went through.

@@ -21,8 +21,9 @@ export const ASSETS = {
   points: { sid: "factionsGivePoints", label: "Points" },
 };
 
-// The old Batch Balance script waited a second between payments; so do we.
-export const MIN_GAP_MS = 1000;
+// A short pause after each payment, so a double click (or a doubled tap on a
+// phone) can't pay the next member before their name is on the button.
+export const MIN_GAP_MS = 400;
 
 // Completed runs remembered for the history list.
 export const HISTORY_LIMIT = 10;

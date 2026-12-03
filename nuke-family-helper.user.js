@@ -1073,7 +1073,7 @@ ${text}`) && onclick?.();
     money: { sid: "factionsGiveMoney", label: "Money" },
     points: { sid: "factionsGivePoints", label: "Points" }
   };
-  var MIN_GAP_MS = 1e3;
+  var MIN_GAP_MS = 400;
   var HISTORY_LIMIT = 10;
   function parseLink(hash) {
     const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
