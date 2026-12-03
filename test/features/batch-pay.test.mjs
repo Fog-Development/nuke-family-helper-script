@@ -93,6 +93,11 @@ describe("batch pay", () => {
         // Above Torn's own give-to-user section.
         assert.ok(await page.evaluate((selector) => document.querySelector(selector).nextElementSibling.id === "faction-give-to-user-root", PANEL));
         assert.match(await page.locator(`${PANEL} [data-nfh-bp="start-site"]`).innerText(), /Pay 3 members · \$3,750,000/i);
+        // The button that starts paying sits above the list of members, not under it.
+        assert.ok(await page.evaluate((selector) => {
+          const start = document.querySelector(`${selector} [data-nfh-bp="start-site"]`);
+          return !!(start.compareDocumentPosition(document.querySelector(`${selector} .nfh-bp-table`)) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }, PANEL));
         assert.match(await page.locator(PANEL).innerText(), /Not in faction/);
         assert.match(await page.locator(PANEL).innerText(), /Xanax pay \(2\) isn't included/);
         await screenshot(page.locator(PANEL), `batch-pay-pick-${theme}`);

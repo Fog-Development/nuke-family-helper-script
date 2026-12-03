@@ -1376,8 +1376,8 @@ ${text}`) && onclick?.();
       `<div class="nfh-bp-pad">
       <div class="nfh-row"><span class="nfh-row__label">Action</span><span class="nfh-row__value">${e(ACTIONS[link.action].label)} \xB7 ${e(ASSETS[link.asset].label)}</span></div>
     </div>
-    ${memberTable(rows2, link, state11.people)}
-    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-link">Pay this list</button></div>`
+    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-link">Pay this list</button></div>
+    ${memberTable(rows2, link, state11.people)}`
     );
   }
   function sourcesBlock(state11) {
@@ -1410,8 +1410,8 @@ ${text}`) && onclick?.();
       ${choices}
       <div class="nfh-bp-choices" role="radiogroup" aria-label="How to pay">${action}</div>
     </div>
-    ${rows2.length ? memberTable(rows2, null, state11.people) : '<div class="nfh-bp-pad nfh-muted">Pick at least one payout.</div>'}
-    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-site"${rows2.length ? "" : " disabled"}>Pay ${rows2.length} ${rows2.length === 1 ? "member" : "members"} \xB7 ${e(formatAmount(total))}</button></div>`
+    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-site"${rows2.length ? "" : " disabled"}>Pay ${rows2.length} ${rows2.length === 1 ? "member" : "members"} \xB7 ${e(formatAmount(total))}</button></div>
+    ${rows2.length ? memberTable(rows2, null, state11.people) : '<div class="nfh-bp-pad nfh-muted">Pick at least one payout.</div>'}`
     );
   }
   function payButton(state11, run) {
