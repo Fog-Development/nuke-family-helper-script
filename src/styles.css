@@ -1705,6 +1705,115 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     background-color: #1565c0;
 }
 
+/* Batch pay, above Torn's "give to user" section on the controls page */
+.nfh-bp {
+    margin: 10px 0;
+}
+
+.nfh-bp a {
+    color: var(--nfh-link);
+}
+
+.nfh-bp-pad {
+    padding: 8px 10px;
+}
+
+.nfh-bp-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.nfh-bp-block .nfh-facts + .nfh-bp-pad,
+.nfh-bp-block > .nfh-facts {
+    margin: 8px 10px 0;
+}
+
+.nfh-bp-row--settled > * {
+    color: var(--nfh-muted);
+}
+
+.nfh-bp-table:has(.nfh-table__head > :nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.nfh-bp-who {
+    line-height: 16px;
+}
+
+.nfh-bp-source,
+.nfh-bp-choice {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    line-height: 16px;
+    cursor: pointer;
+}
+
+.nfh-bp-source input,
+.nfh-bp-choice input {
+    margin-top: 2px;
+}
+
+.nfh-bp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+.nfh-bp-choices .nfh-bp-choice {
+    border-bottom: 0;
+}
+
+.nfh-bp-links {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 4px;
+}
+
+.nfh-bp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 8px 10px;
+}
+
+.nfh-bp-pad .nfh-bp-actions {
+    padding: 8px 0 0;
+}
+
+.nfh-bp-hint {
+    margin: 6px 0 0;
+    line-height: 16px;
+}
+
+.nfh-bp-mark {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    line-height: 18px;
+}
+
+.nfh-bp-confirm {
+    line-height: 18px;
+}
+
+.nfh-bp-error {
+    color: var(--nfh-danger-fg);
+}
+
+@media (max-width: 600px) {
+    .nfh-bp .torn-btn,
+    .nfh-bp .nfh-btn {
+        min-height: 34px;
+    }
+}
+
 /* The script's panel on the faction controls page, and its debug report
    dialog (an nfh-overlay with an nfh-dialog panel) */
 .nfh-script-panel {

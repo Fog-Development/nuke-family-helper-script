@@ -32,7 +32,7 @@
     try {
       const handler = (window.GM_info && window.GM_info.scriptHandler || "").toLowerCase();
       return /com\.manuito\.tornpda/i.test(navigator.userAgent || "") || handler.includes("tornpda") || handler.includes("gmforpda");
-    } catch (e) {
+    } catch (e2) {
       return false;
     }
   })();
@@ -52,8 +52,8 @@
           if (r.startsWith("GMV2_"))
             return JSON.parse(r.slice(5)) ?? defaultValue;
           else return r ?? defaultValue;
-        } catch (e) {
-          console.error(e);
+        } catch (e2) {
+          console.error(e2);
           return defaultValue;
         }
       }
@@ -178,35 +178,35 @@ ${text}`) && onclick?.();
               PDA_httpPost(url2, headers ?? {}, data ?? "").then(res).catch(rej);
               onprogress?.();
             }
-          } catch (e) {
-            rej(e);
+          } catch (e2) {
+            rej(e2);
           }
         }).then((r) => {
           onload?.(r);
           onloadend?.(r);
           onreadystatechange?.(r);
           return r;
-        }).catch((e) => {
+        }).catch((e2) => {
           switch (true) {
-            case e === "Request aborted":
-              e = new DOMException2("Request aborted", "AbortError");
-              if (onabort) return onabort(e);
-              else if (onerror) return onerror(e);
-              else throw e;
-            case e === "Request timed out":
-              e = new DOMException2("Request timed out", "TimeoutError");
-              if (ontimeout) return ontimeout(e);
-              else if (onerror) return onerror(e);
-              else throw e;
-            case e === "No URL supplied":
-              e = new TypeError("Failed to fetch: No URL supplied");
-              if (onerror) return onerror(e);
-              else throw e;
+            case e2 === "Request aborted":
+              e2 = new DOMException2("Request aborted", "AbortError");
+              if (onabort) return onabort(e2);
+              else if (onerror) return onerror(e2);
+              else throw e2;
+            case e2 === "Request timed out":
+              e2 = new DOMException2("Request timed out", "TimeoutError");
+              if (ontimeout) return ontimeout(e2);
+              else if (onerror) return onerror(e2);
+              else throw e2;
+            case e2 === "No URL supplied":
+              e2 = new TypeError("Failed to fetch: No URL supplied");
+              if (onerror) return onerror(e2);
+              else throw e2;
             default:
-              if (!e || !(e instanceof Error))
-                e = new Error(e ?? "Unknown Error");
-              if (onerror) return onerror(e);
-              else throw e;
+              if (!e2 || !(e2 instanceof Error))
+                e2 = new Error(e2 ?? "Unknown Error");
+              if (onerror) return onerror(e2);
+              else throw e2;
           }
         });
         return { abortController, prom };
@@ -424,6 +424,39 @@ ${text}`) && onclick?.();
     setInterval(fireIfChanged, 500);
   }
 
+  // src/core/page-script.js
+  var nonce;
+  function pageNonce() {
+    if (nonce !== void 0) return nonce;
+    nonce = null;
+    for (const script of document.querySelectorAll("script")) {
+      const value = script.nonce || script.getAttribute("nonce");
+      if (value) {
+        nonce = value;
+        break;
+      }
+    }
+    return nonce;
+  }
+  function runInPage(source) {
+    const tag = document.createElement("script");
+    const value = pageNonce();
+    if (value) {
+      tag.nonce = value;
+      tag.setAttribute("nonce", value);
+    }
+    tag.textContent = source;
+    (document.head || document.documentElement).appendChild(tag);
+    tag.remove();
+  }
+  function pageWindow() {
+    try {
+      if (typeof unsafeWindow !== "undefined" && unsafeWindow) return unsafeWindow;
+    } catch (error) {
+    }
+    return window;
+  }
+
   // src/core/torn-page.js
   function getCookie(name) {
     const match = document.cookie.match(
@@ -505,14 +538,82 @@ ${text}`) && onclick?.();
     return window.location.search.includes("step=your") && !window.location.hash.includes("tab=");
   }
 
-  // src/core/viewed.js
-  var viewed = () => document.visibilityState === "visible" && document.hasFocus();
-  var pageInUse = () => BRAND.alertsUnfocused || viewed();
+  // src/core/torn-action.js
+  var REQUEST = "nfh:torn-action";
+  var RESPONSE = "nfh:torn-action-done";
+  var TIMEOUT_MS = 15e3;
+  var TornActionTimeout = class extends Error {
+    constructor() {
+      super("Torn did not answer in time (or the page blocked the request). Check Torn before trying again.");
+      this.name = "TornActionTimeout";
+    }
+  };
+  var installed = false;
+  var nextId = 1;
+  function pageBridge(requestEvent, responseEvent) {
+    if (window.__nfhTornAction) return;
+    window.__nfhTornAction = true;
+    document.documentElement.setAttribute("data-nfh-torn-action", "1");
+    document.addEventListener(requestEvent, (event) => {
+      let request3;
+      try {
+        request3 = JSON.parse(event.detail);
+      } catch (error) {
+        return;
+      }
+      const answer = (payload) => document.dispatchEvent(new CustomEvent(responseEvent, { detail: JSON.stringify({ id: request3.id, ...payload }) }));
+      const type = request3.json ? "application/json" : "application/x-www-form-urlencoded; charset=UTF-8";
+      fetch(request3.url, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": type, "X-Requested-With": "XMLHttpRequest" },
+        body: request3.body
+      }).then((response) => response.text().then((text) => answer({ ok: response.ok, status: response.status, text }))).catch((error) => answer({ ok: false, status: 0, text: String(error && error.message || error) }));
+    });
+  }
+  function install() {
+    if (installed) return;
+    installed = true;
+    runInPage(`(${pageBridge.toString()})(${JSON.stringify(REQUEST)}, ${JSON.stringify(RESPONSE)});`);
+  }
+  function postTornAction(page, fields, { json = false } = {}) {
+    const rfcv = getCookie("rfc_v");
+    if (!rfcv) return Promise.reject(new Error("Torn's page token was not found. Reload the page and try again."));
+    install();
+    if (!document.documentElement.hasAttribute("data-nfh-torn-action")) {
+      return Promise.reject(new Error("Torn's page blocked the script that sends it. Use the Loan box on the row instead."));
+    }
+    const id = nextId++;
+    const url2 = `/${page}${page.includes("?") ? "&" : "?"}rfcv=${encodeURIComponent(rfcv)}`;
+    const body = json ? JSON.stringify(fields) : new URLSearchParams(fields).toString();
+    return new Promise((resolve, reject) => {
+      const timer4 = setTimeout(() => {
+        document.removeEventListener(RESPONSE, listener);
+        reject(new TornActionTimeout());
+      }, TIMEOUT_MS);
+      function listener(event) {
+        let answer;
+        try {
+          answer = JSON.parse(event.detail);
+        } catch (error) {
+          return;
+        }
+        if (answer.id !== id) return;
+        clearTimeout(timer4);
+        document.removeEventListener(RESPONSE, listener);
+        resolve(answer);
+      }
+      document.addEventListener(RESPONSE, listener);
+      document.dispatchEvent(new CustomEvent(REQUEST, { detail: JSON.stringify({ id, url: url2, body, json }) }));
+    });
+  }
 
   // src/core/storage.js
   var MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfhConnectPending"];
   var LOCAL_KEYS = [
     ...BRAND.settingKeys,
+    "nfhBatchPay",
+    "nfhBatchPayHistory",
     "nfhOcStaffPrefs",
     "nfhOcWeights",
     "nfhOcHint",
@@ -535,7 +636,7 @@ ${text}`) && onclick?.();
     try {
       const store = typeof PDA_storage !== "undefined" ? PDA_storage : null;
       return store && typeof store.loadAll === "function" && typeof store.setMany === "function" ? store : null;
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -550,7 +651,7 @@ ${text}`) && onclick?.();
       if (isManagerKey(key)) return GM_getValue(key, void 0);
       const value = localStorage.getItem(key);
       return value === null ? void 0 : value;
-    } catch (e) {
+    } catch (e2) {
       return void 0;
     }
   }
@@ -558,14 +659,14 @@ ${text}`) && onclick?.();
     try {
       if (isManagerKey(key)) GM_setValue(key, value);
       else localStorage.setItem(key, value);
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function unsavedKeys() {
     try {
       const keys = JSON.parse(localStorage.getItem(UNSAVED_KEY) || "[]");
       return Array.isArray(keys) ? keys : [];
-    } catch (e) {
+    } catch (e2) {
       return [];
     }
   }
@@ -573,7 +674,7 @@ ${text}`) && onclick?.();
     try {
       if (keys.length === 0) localStorage.removeItem(UNSAVED_KEY);
       else localStorage.setItem(UNSAVED_KEY, JSON.stringify(keys));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function push(pairs) {
@@ -673,12 +774,964 @@ ${text}`) && onclick?.();
     if (native && typeof native.usage === "function") {
       try {
         report2.usage = await withTimeout(native.usage(), LOAD_TIMEOUT_MS);
-      } catch (e) {
+      } catch (e2) {
         report2.usage = null;
       }
     }
     return report2;
   }
+
+  // src/core/auth.js
+  var apiToken = "";
+  var RETURN_URL_KEY = "nfhTokenReturnUrl";
+  function initAuth() {
+    apiToken = getValue("apiToken", "");
+  }
+  function getApiToken() {
+    return apiToken;
+  }
+  function setApiToken(token) {
+    apiToken = token;
+    setValue("apiToken", token);
+    rejected = false;
+    noAnswers = 0;
+    notify();
+  }
+  var Connection = {
+    Connected: "connected",
+    // No key stored: never connected, or storage was wiped.
+    Missing: "missing",
+    // nuke.family answered a call made with the key with "not logged in".
+    Rejected: "rejected",
+    // Calls are getting no answer at all, and none has got through.
+    Unreachable: "unreachable"
+  };
+  var UNREACHABLE_AFTER = 2;
+  var rejected = false;
+  var answers = 0;
+  var noAnswers = 0;
+  var listeners = [];
+  function connectionState() {
+    if (!apiToken) return Connection.Missing;
+    if (rejected) return Connection.Rejected;
+    if (answers === 0 && noAnswers >= UNREACHABLE_AFTER) return Connection.Unreachable;
+    return Connection.Connected;
+  }
+  function onConnectionChange(listener) {
+    listeners.push(listener);
+  }
+  var lastState = null;
+  function notify() {
+    const state11 = connectionState();
+    if (state11 === lastState) return;
+    lastState = state11;
+    for (const listener of listeners) {
+      try {
+        listener(state11);
+      } catch (error) {
+        console.error("[NFH] Connection listener failed:", error);
+      }
+    }
+  }
+  function noteAnswer() {
+    answers += 1;
+    notify();
+  }
+  function noteKeyRejected() {
+    rejected = true;
+    notify();
+  }
+  function noteNoAnswer() {
+    noAnswers += 1;
+    notify();
+  }
+  function takeTokenReturnUrl() {
+    const url2 = getValue(RETURN_URL_KEY, "");
+    if (!url2) return null;
+    setValue(RETURN_URL_KEY, "");
+    return url2.startsWith("https://www.torn.com/") ? url2 : null;
+  }
+
+  // src/core/api.js
+  var SNIPPET_LENGTH = 200;
+  function snippet(text) {
+    return typeof text === "string" ? text.trim().slice(0, SNIPPET_LENGTH) : null;
+  }
+  var NoAnswerError = class extends Error {
+    constructor(kind2, detail = null, status = null) {
+      super(`Request got no usable answer (${kind2})`);
+      this.name = "NoAnswerError";
+      this.kind = kind2;
+      this.detail = detail;
+      this.status = status;
+    }
+  };
+  function failureDetail(failure2) {
+    if (!failure2) return null;
+    if (typeof failure2 === "string") return snippet(failure2);
+    return snippet(failure2.error || failure2.message || failure2.statusText || "") || null;
+  }
+  function request(details) {
+    return new Promise((resolve, reject) => {
+      GM_xmlhttpRequest({
+        ...details,
+        onload: resolve,
+        onerror: (failure2) => reject(new NoAnswerError("network", failureDetail(failure2))),
+        ontimeout: (failure2) => reject(new NoAnswerError("timeout", failureDetail(failure2)))
+      });
+    });
+  }
+  var ApiError = class extends Error {
+    constructor(message, status, body, raw = null) {
+      super(message);
+      this.name = "ApiError";
+      this.status = status;
+      this.body = body;
+      this.raw = raw;
+    }
+  };
+  var FAILURES_KEY = "nfhUnansweredCalls";
+  var requestLabel = null;
+  function managerName() {
+    try {
+      const info2 = typeof GM_info !== "undefined" && GM_info ? GM_info : {};
+      return info2.scriptHandler ? `${info2.scriptHandler} ${info2.version || ""}`.trim().slice(0, 60) : "";
+    } catch (e2) {
+      return "";
+    }
+  }
+  function unansweredCalls() {
+    return parseInt(localStorage.getItem(FAILURES_KEY) || "0", 10) || 0;
+  }
+  function setUnansweredCalls(count) {
+    try {
+      if (count > 0) localStorage.setItem(FAILURES_KEY, String(Math.min(count, 9999)));
+      else localStorage.removeItem(FAILURES_KEY);
+    } catch (e2) {
+    }
+  }
+  async function labelRequests(label, work) {
+    requestLabel = label;
+    try {
+      return await work();
+    } finally {
+      requestLabel = null;
+    }
+  }
+  function scriptHeaders(feature) {
+    const headers = {
+      "X-NFH-Version": CURRENT_VERSION,
+      "X-NFH-Client": isPda ? "TornPDA" : "browser"
+    };
+    const manager = managerName();
+    if (manager) headers["X-NFH-Manager"] = manager;
+    const label = feature || requestLabel;
+    if (label) headers["X-NFH-Feature"] = label;
+    return headers;
+  }
+  async function api(path, { method = "GET", data = void 0, token = void 0, feature = void 0 } = {}) {
+    const stored = token === void 0;
+    const key = stored ? getApiToken() : token;
+    const headers = { Accept: "application/json", ...scriptHeaders(feature) };
+    if (key) headers.Authorization = "Bearer " + key;
+    if (data !== void 0) {
+      headers["Content-Type"] = "application/json";
+    }
+    const failures = unansweredCalls();
+    if (failures > 0) {
+      headers["X-NFH-Failures"] = String(failures);
+      setUnansweredCalls(0);
+    }
+    let response;
+    try {
+      response = await request({
+        method,
+        url: API_URL + path,
+        headers,
+        data: data !== void 0 ? JSON.stringify(data) : void 0
+      });
+    } catch (error) {
+      setUnansweredCalls(unansweredCalls() + failures + 1);
+      if (stored && key) noteNoAnswer();
+      throw error;
+    }
+    if (!response || typeof response.status !== "number") {
+      setUnansweredCalls(unansweredCalls() + failures + 1);
+    }
+    if (stored && key && response && typeof response.status === "number") {
+      if (response.status === 401) noteKeyRejected();
+      else noteAnswer();
+    }
+    return readReply(response, method, path);
+  }
+  async function publicApi(path, options2 = {}) {
+    try {
+      return await api(path, { ...options2, token: "" });
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      return pageRequest(path, options2);
+    }
+  }
+  function readReply(response, method, path) {
+    if (!response || typeof response.status !== "number") {
+      throw new NoAnswerError("empty");
+    }
+    let body = null;
+    let parsed = false;
+    try {
+      body = JSON.parse(response.responseText);
+      parsed = true;
+    } catch (e2) {
+    }
+    if (response.status >= 200 && response.status < 300) {
+      if (!parsed) throw new NoAnswerError("not_json", snippet(response.responseText), response.status);
+      return body;
+    }
+    throw new ApiError(
+      `API ${method} ${path} failed with status ${response.status}`,
+      response.status,
+      body,
+      parsed ? null : snippet(response.responseText)
+    );
+  }
+  async function pageRequest(path, { method = "GET", data = void 0 } = {}) {
+    let reply;
+    try {
+      reply = await fetch(API_URL + path, {
+        method,
+        headers: data !== void 0 ? { Accept: "application/json", "Content-Type": "application/json" } : void 0,
+        body: data !== void 0 ? JSON.stringify(data) : void 0,
+        credentials: "omit"
+      });
+    } catch (error) {
+      throw new NoAnswerError("network", failureDetail(error));
+    }
+    return readReply({ status: reply.status, responseText: await reply.text() }, method, path);
+  }
+
+  // src/core/capabilities.js
+  var CACHE_KEY = "nfhCapabilities";
+  var TTL_MS = 15 * 60 * 1e3;
+  var RETRY_MS = 60 * 1e3;
+  var NOTHING = { known: false, family: null, features: [] };
+  var current = NOTHING;
+  var keyId = () => (getApiToken() || "").split("|")[0];
+  function readCache() {
+    try {
+      const saved2 = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      return saved2 && saved2.key === keyId() && Array.isArray(saved2.features) ? saved2 : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function capabilities() {
+    return current;
+  }
+  function allowed(feature) {
+    return !BRAND.gated || !feature || current.features.includes(feature);
+  }
+  async function refreshCapabilities() {
+    if (!BRAND.gated || !getApiToken()) return false;
+    const key = keyId();
+    try {
+      const reply = await api("/capabilities");
+      const features2 = Array.isArray(reply.features) ? reply.features : [];
+      const changed = !current.known || features2.join() !== current.features.join();
+      current = { known: true, family: reply.family || null, features: features2 };
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: Date.now(), family: current.family, features: features2 }));
+      } catch (e2) {
+      }
+      return changed;
+    } catch (error) {
+      LogInfo("[capabilities]", error);
+      return false;
+    }
+  }
+  function initCapabilities(ready) {
+    if (!BRAND.gated) {
+      ready();
+      return;
+    }
+    const saved2 = readCache();
+    if (saved2) current = { known: true, family: saved2.family, features: saved2.features };
+    ready();
+    if (saved2 && Date.now() - saved2.at < TTL_MS) return;
+    const ask3 = async () => {
+      if (await refreshCapabilities()) ready();
+      else if (!current.known && getApiToken()) setTimeout(() => !document.hidden && ask3(), RETRY_MS);
+    };
+    ask3();
+  }
+
+  // src/features/batch-pay/logic.js
+  var ACTIONS = {
+    add: { option: "addToBalance", verb: "Add", label: "Add to balance" },
+    give: { option: "giveMoney", verb: "Give", label: "Give" }
+  };
+  var ASSETS = {
+    money: { sid: "factionsGiveMoney", label: "Money" },
+    points: { sid: "factionsGivePoints", label: "Points" }
+  };
+  var MIN_GAP_MS = 1e3;
+  var HISTORY_LIMIT = 10;
+  function parseLink(hash) {
+    const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+    if (params.get("/tab") !== "controls") return null;
+    const uids = params.get("batbal_uids");
+    const amounts = params.get("batbal_amounts");
+    if (uids === null || amounts === null) return null;
+    const ids = uids.split(",");
+    const values = amounts.split(",").map((value) => value.trim());
+    if (ids.length !== values.length) return { error: "The link's player list and amounts are different lengths." };
+    if (ids.some((id) => !/^\d+$/.test(id))) return { error: "The link's player list isn't a list of player IDs." };
+    if (values.some((value) => !/^[+-]?\d{1,11}$/.test(value))) return { error: "The link's amounts aren't whole numbers." };
+    const action = params.get("batbal_action") ?? "add";
+    if (!ACTIONS[action]) return { error: "The link's action must be add or give." };
+    const asset = params.get("batbal_asset") ?? "money";
+    if (!ASSETS[asset]) return { error: "The link's asset must be money or points." };
+    const entries = ids.map((id, i) => [Number(id), parseInt(values[i], 10)]).filter(([, amount]) => amount !== 0);
+    if (entries.length === 0) return { error: "Every amount in the link is zero." };
+    return { entries, action, asset };
+  }
+  function combine(sources, keys) {
+    const chosen = new Set(keys);
+    const byId = /* @__PURE__ */ new Map();
+    for (const source of sources) {
+      if (!chosen.has(source.key)) continue;
+      for (const member of source.members || []) {
+        const row3 = byId.get(member.id) || { id: member.id, name: member.name || null, amount: 0, parts: [] };
+        row3.name = row3.name || member.name || null;
+        row3.amount += member.amount;
+        row3.parts.push({ key: source.key, title: source.title, amount: member.amount });
+        byId.set(member.id, row3);
+      }
+    }
+    return [...byId.values()].filter((row3) => row3.amount !== 0).sort((a, b) => b.amount - a.amount || a.id - b.id);
+  }
+  function item(row3) {
+    return { id: row3.id, name: row3.name || null, amount: row3.amount, parts: row3.parts || [], status: "pending" };
+  }
+  function runFromLink(link, names, now) {
+    return {
+      id: now,
+      created: now,
+      origin: "link",
+      action: link.action,
+      asset: link.asset,
+      sources: [],
+      items: link.entries.map(([id, amount]) => item({ id, amount, name: names.get(id)?.name }))
+    };
+  }
+  function runFromSources(sources, keys, action, now) {
+    const chosen = new Set(keys);
+    return {
+      id: now,
+      created: now,
+      origin: "site",
+      action,
+      asset: "money",
+      sources: sources.filter((source) => chosen.has(source.key)).map(({ key, kind: kind2, title, url: url2, total, payout_ids, note }) => ({ key, kind: kind2, title, url: url2, total, payout_ids, note })),
+      items: combine(sources, keys).map(item)
+    };
+  }
+  function matchesLink(run, link) {
+    if (!run || !link || run.origin !== "link") return false;
+    if (run.action !== link.action || run.asset !== link.asset || run.items.length !== link.entries.length) return false;
+    return link.entries.every(([id, amount], i) => run.items[i].id === id && run.items[i].amount === amount);
+  }
+  function nextItem(run) {
+    return run?.items.find((entry) => entry.status === "pending") || null;
+  }
+  function isFinished(run) {
+    return !!run && !nextItem(run);
+  }
+  function summary(run) {
+    const total = run.items.reduce((sum, entry) => sum + entry.amount, 0);
+    const paid = run.items.filter((entry) => entry.status === "paid");
+    const skipped = run.items.filter((entry) => entry.status === "skipped");
+    return {
+      count: run.items.length,
+      total,
+      paidCount: paid.length,
+      paidTotal: paid.reduce((sum, entry) => sum + entry.amount, 0),
+      skippedCount: skipped.length,
+      leftCount: run.items.length - paid.length - skipped.length
+    };
+  }
+  function settle(run, id, status, now) {
+    return { ...run, items: run.items.map((entry) => entry.id === id && entry.status === "pending" ? { ...entry, status, at: now } : entry) };
+  }
+  function waitLeft(lastAt, now) {
+    return lastAt ? Math.max(0, lastAt + MIN_GAP_MS - now) : 0;
+  }
+  function readAnswer(answer) {
+    if (!answer || !answer.ok) {
+      return { paid: false, unclear: !answer || !answer.status, message: `Torn refused it (${answer?.status || "no reply"}).` };
+    }
+    let data;
+    try {
+      data = JSON.parse(answer.text);
+    } catch (error) {
+      return { paid: false, unclear: true, message: "Torn's answer wasn't what was expected." };
+    }
+    if (data && data.success === true) return { paid: true };
+    const reason = data && (data.error || data.message || data.text) || "Torn said no.";
+    return { paid: false, unclear: false, message: String(reason).replace(/<[^>]*>/g, "").slice(0, 200) };
+  }
+  function payLabel(run, entry, formatter = formatAmount) {
+    const verb = ACTIONS[run.action].verb;
+    const who2 = `${entry.name || "Player"} [${entry.id}]`;
+    const amount = formatter(entry.amount, run.asset);
+    return run.action === "add" ? `${verb} ${amount} to ${who2}'s balance` : `${verb} ${amount} to ${who2}`;
+  }
+  function formatAmount(amount, asset = "money") {
+    const sign = amount < 0 ? "-" : "";
+    const digits = Math.abs(amount).toLocaleString("en-US");
+    return asset === "points" ? `${sign}${digits} points` : `${sign}$${digits}`;
+  }
+  function unmarked(run) {
+    return (run?.sources || []).filter((source) => !source.marked);
+  }
+  function markSources(run, results, now) {
+    return {
+      ...run,
+      sources: run.sources.map((source) => results[source.key]?.ok ? { ...source, marked: now } : { ...source, error: results[source.key]?.message || source.error })
+    };
+  }
+  function sourcePayload(sources) {
+    return sources.map((source) => source.payout_ids ? { key: source.key, payout_ids: source.payout_ids } : { key: source.key });
+  }
+  function historyEntry(run, now) {
+    const totals = summary(run);
+    return {
+      id: run.id,
+      finished: now,
+      origin: run.origin,
+      action: run.action,
+      asset: run.asset,
+      count: totals.paidCount,
+      skipped: totals.skippedCount,
+      total: totals.paidTotal,
+      sources: run.sources.map((source) => ({ title: source.title, marked: !!source.marked }))
+    };
+  }
+  function addToHistory(history3, entry) {
+    return [entry, ...(history3 || []).filter((old) => old.id !== entry.id)].slice(0, HISTORY_LIMIT);
+  }
+
+  // src/features/batch-pay/data.js
+  var RUN_KEY = "nfhBatchPay";
+  var HISTORY_KEY = "nfhBatchPayHistory";
+  function read2(key, fallback) {
+    try {
+      return JSON.parse(getItem(key)) ?? fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+  function savedRun() {
+    const run = read2(RUN_KEY, null);
+    return run && Array.isArray(run.items) ? run : null;
+  }
+  function saveRun(run) {
+    setItem(RUN_KEY, run ? JSON.stringify(run) : "");
+  }
+  function history2() {
+    const list = read2(HISTORY_KEY, []);
+    return Array.isArray(list) ? list : [];
+  }
+  function remember(entry) {
+    setItem(HISTORY_KEY, JSON.stringify(addToHistory(history2(), entry)));
+  }
+  function siteHasPayouts() {
+    return allowed("oc.assistant") || allowed("war.reports");
+  }
+  async function loadSources() {
+    try {
+      const reply = await api("/batch-pay");
+      return { sources: Array.isArray(reply?.sources) ? reply.sources : [], canMail: !!reply?.can_mail };
+    } catch (error) {
+      return { sources: [], canMail: false, error };
+    }
+  }
+  function markPaid(sources) {
+    return api("/batch-pay/mark-paid", { method: "POST", data: { sources: sourcePayload(sources) } });
+  }
+  function makeMailTemplate(sources) {
+    return api("/batch-pay/mail-template", { method: "POST", data: { sources: sourcePayload(sources) } });
+  }
+
+  // src/features/batch-pay/page.js
+  var HOST_SELECTOR = "#faction-give-to-user-root";
+  function readDepositors(root4 = document) {
+    const people = /* @__PURE__ */ new Map();
+    const list = root4.querySelector(`${HOST_SELECTOR} [class*="userListWrap___"]`);
+    if (!list) return people;
+    for (const row3 of list.querySelectorAll("li")) {
+      const link = row3.querySelector('a[href*="profiles.php?XID="]');
+      const id = Number(link?.getAttribute("href")?.match(/XID=(\d+)/)?.[1]);
+      if (!id) continue;
+      const name = (link.textContent || "").trim() || (link.getAttribute("aria-label") || "").replace(/^View profile of /, "").trim() || null;
+      const inactive = !!row3.querySelector('[class*="inactive___"]');
+      people.set(id, { name, inFaction: !inactive });
+    }
+    return people;
+  }
+
+  // src/core/time.js
+  function formatDateTime(dateObj) {
+    const year = dateObj.getUTCFullYear();
+    const month = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(dateObj.getUTCDate()).padStart(2, "0");
+    const hours = String(dateObj.getUTCHours()).padStart(2, "0");
+    const minutes = String(dateObj.getUTCMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+  }
+  function timeSince(dateObj) {
+    const seconds = Math.floor((Date.now() - dateObj.getTime()) / 1e3);
+    if (seconds < 60) {
+      return "just now";
+    }
+    const intervals = [
+      { label: "year", secs: 31536e3 },
+      { label: "month", secs: 2592e3 },
+      { label: "day", secs: 86400 },
+      { label: "hour", secs: 3600 },
+      { label: "minute", secs: 60 }
+    ];
+    for (const interval of intervals) {
+      const count = Math.floor(seconds / interval.secs);
+      if (count >= 1) {
+        return count === 1 ? `${count} ${interval.label} ago` : `${count} ${interval.label}s ago`;
+      }
+    }
+    return "just now";
+  }
+  function parseApiUtcDate(value) {
+    if (!value) return null;
+    return /* @__PURE__ */ new Date(value.replace(" ", "T") + "Z");
+  }
+
+  // src/features/batch-pay/view.js
+  var e = escapeHtml;
+  var MARKS = { danger: "!", warning: "!", info: "i", success: "\u2713" };
+  function msg(tone, html) {
+    return `<div class="nfh-msg nfh-msg--${tone}"><span class="nfh-msg__mark" aria-hidden="true">${MARKS[tone]}</span><span class="nfh-msg__text"><span>${html}</span></span></div>`;
+  }
+  function block(title, meta, body, extra = "") {
+    return `<div class="nfh-block nfh-bp-block ${extra}"><div class="nfh-block__head">${e(title)}${meta ? ` <span class="nfh-block__meta">${meta}</span>` : ""}</div>${body}</div>`;
+  }
+  function who(entry) {
+    return `<a href="/profiles.php?XID=${e(entry.id)}" target="_blank" rel="noopener">${e(entry.name || "Player")}</a> <span class="nfh-muted">[${e(entry.id)}]</span>`;
+  }
+  function outsideTag(entry, people) {
+    return people.get(entry.id)?.inFaction === false ? ' <span class="nfh-tag nfh-tag--danger">Not in faction</span>' : "";
+  }
+  function parts(entry) {
+    if (!entry.parts || entry.parts.length < 2) return entry.parts?.[0] ? `<span class="nfh-muted">${e(entry.parts[0].title)}</span>` : "";
+    return `<span class="nfh-muted">${entry.parts.map((part2) => `${e(part2.title)} ${e(formatAmount(part2.amount))}`).join(" \xB7 ")}</span>`;
+  }
+  function memberTable(rows2, run, people, statusCell) {
+    const asset = run?.asset || "money";
+    return `<div class="nfh-table nfh-bp-table" role="table">
+    <div class="nfh-table__head" role="row"><span role="columnheader">Member</span><span role="columnheader" class="nfh-num">${asset === "points" ? "Points" : "Amount"}</span>${statusCell ? '<span role="columnheader">Status</span>' : ""}</div>
+    ${rows2.map(
+      (entry) => `<div class="nfh-bp-row${statusCell && entry.status !== "pending" ? " nfh-bp-row--settled" : ""}" role="row">
+        <span role="cell" class="nfh-bp-who">${who(entry)}${outsideTag(entry, people)}<br>${parts(entry)}</span>
+        <span role="cell" class="nfh-num">${e(formatAmount(entry.amount, asset))}</span>
+        ${statusCell ? `<span role="cell">${statusCell(entry)}</span>` : ""}
+      </div>`
+    ).join("")}
+  </div>`;
+  }
+  function statusTag(next) {
+    return (entry) => {
+      if (entry.status === "paid") return '<span class="nfh-tag nfh-tag--success">Paid</span>';
+      if (entry.status === "skipped") return '<span class="nfh-tag nfh-tag--warning">Skipped</span>';
+      return next && next.id === entry.id ? '<span class="nfh-tag nfh-tag--info">Next</span>' : '<span class="nfh-tag">Waiting</span>';
+    };
+  }
+  function facts(run) {
+    const totals = summary(run);
+    return `<div class="nfh-facts">
+    <div class="nfh-fact"><span class="nfh-fact__label">Action</span><span>${e(ACTIONS[run.action].label)} \xB7 ${e(ASSETS[run.asset].label)}</span></div>
+    <div class="nfh-fact"><span class="nfh-fact__label">Paid</span><span><b>${totals.paidCount}</b> of ${totals.count} \xB7 ${e(formatAmount(totals.paidTotal, run.asset))} of ${e(formatAmount(totals.total, run.asset))}</span></div>
+    ${totals.skippedCount ? `<div class="nfh-fact"><span class="nfh-fact__label">Skipped</span><span>${totals.skippedCount}</span></div>` : ""}
+  </div>`;
+  }
+  function linkBlock(state11) {
+    const { link } = state11;
+    if (!link) return "";
+    if (link.error) return msg("danger", `<b>This batch pay link can't be used.</b> ${e(link.error)}`);
+    const total = link.entries.reduce((sum, [, amount]) => sum + amount, 0);
+    const rows2 = link.entries.map(([id, amount]) => ({ id, amount, name: state11.people.get(id)?.name, parts: [] }));
+    return block(
+      "From the link",
+      `${link.entries.length} ${link.entries.length === 1 ? "member" : "members"} \xB7 ${e(formatAmount(total, link.asset))}`,
+      `<div class="nfh-bp-pad">
+      <div class="nfh-row"><span class="nfh-row__label">Action</span><span class="nfh-row__value">${e(ACTIONS[link.action].label)} \xB7 ${e(ASSETS[link.asset].label)}</span></div>
+    </div>
+    ${memberTable(rows2, link, state11.people)}
+    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-link">Pay this list</button></div>`
+    );
+  }
+  function sourcesBlock(state11) {
+    const site = state11.site;
+    if (site.loading) return block("Payouts waiting", "", '<div class="nfh-bp-pad nfh-muted">Loading\u2026</div>');
+    if (!site.sources.length) return "";
+    const rows2 = combine(site.sources, [...state11.picked]);
+    const total = rows2.reduce((sum, row3) => sum + row3.amount, 0);
+    const choices = site.sources.map(
+      (source) => `<label class="nfh-bp-source">
+        <input type="checkbox" data-nfh-bp-source="${e(source.key)}"${state11.picked.has(source.key) ? " checked" : ""}>
+        <span><b>${e(source.title)}</b> \xB7 ${e(formatAmount(source.total))} \xB7 ${source.members.length} ${source.members.length === 1 ? "member" : "members"}
+        <a href="${e(source.url)}" target="_blank" rel="noopener">Report</a>${source.note ? `<br><span class="nfh-muted">${e(source.note)}</span>` : ""}</span>
+      </label>`
+    ).join("");
+    const action = Object.entries(ACTIONS).map(
+      ([key, spec]) => `<label class="nfh-bp-choice"><input type="radio" name="nfh-bp-action" value="${key}" data-nfh-bp-action${state11.action === key ? " checked" : ""}> ${e(spec.label)}</label>`
+    ).join("");
+    return block(
+      "Payouts waiting",
+      `${site.sources.length} on ${e(BRAND.site)}`,
+      `<div class="nfh-bp-pad">
+      <div class="nfh-bp-links"><button type="button" class="nfh-link-btn" data-nfh-bp="pick-all">Select all</button> <button type="button" class="nfh-link-btn" data-nfh-bp="pick-none">Select none</button></div>
+      ${choices}
+      <div class="nfh-bp-choices" role="radiogroup" aria-label="How to pay">${action}</div>
+    </div>
+    ${rows2.length ? memberTable(rows2, null, state11.people) : '<div class="nfh-bp-pad nfh-muted">Pick at least one payout.</div>'}
+    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-site"${rows2.length ? "" : " disabled"}>Pay ${rows2.length} ${rows2.length === 1 ? "member" : "members"} \xB7 ${e(formatAmount(total))}</button></div>`
+    );
+  }
+  function payButton(state11, run) {
+    const entry = nextItem(run);
+    if (!entry) return "";
+    const problem = state11.problem;
+    if (problem && problem.unclear) {
+      return `${msg("warning", `<b>Torn didn't give a clear answer for ${e(entry.name || entry.id)}.</b> ${e(problem.message)} Check their balance in Torn's list before going on.`)}
+      <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="was-paid">It was paid</button> <button type="button" class="nfh-link-btn" data-nfh-bp="not-paid">It wasn't: try again</button></div>`;
+    }
+    const wait2 = waitLeft(state11.lastAt, Date.now());
+    const label = state11.paying ? "Sending\u2026" : payLabel(run, entry);
+    return `${problem ? msg("danger", `<b>Not paid.</b> ${e(problem.message)}`) : ""}
+    <div class="nfh-bp-actions">
+      <button type="button" class="torn-btn nfh-bp-pay" data-nfh-bp="pay"${state11.paying || wait2 ? " disabled" : ""}>${e(label)}</button>
+      <button type="button" class="nfh-link-btn" data-nfh-bp="skip"${state11.paying ? " disabled" : ""}>Skip ${e(entry.name || "this member")}</button>
+    </div>
+    <p class="nfh-bp-hint nfh-muted">One payment per click. Your progress is saved after each one, so you can leave and come back.</p>`;
+  }
+  function discardControl(state11, label) {
+    return state11.confirm === "discard" ? `<span class="nfh-bp-confirm">Throw away this run? Payments already sent stay sent. <button type="button" class="nfh-link-btn" data-nfh-bp="discard-yes">Discard</button> \xB7 <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Keep</button></span>` : `<button type="button" class="nfh-link-btn" data-nfh-bp="discard">${e(label)}</button>`;
+  }
+  function runBlock(state11, run) {
+    return block(
+      "Paying",
+      `started ${e(formatDateTime(new Date(run.created)))} TCT`,
+      `${facts(run)}
+    <div class="nfh-bp-pad">${payButton(state11, run)}</div>
+    ${memberTable(run.items, run, state11.people, statusTag(nextItem(run)))}
+    <div class="nfh-bp-actions">${discardControl(state11, "Discard this run")}</div>`
+    );
+  }
+  function mailSection(state11, run) {
+    if (!run.sources.length) return "";
+    if (!state11.site.canMail) return "";
+    const mail = run.mail;
+    const body = mail ? msg("success", `<b>Template saved: ${e(mail.name)}.</b> Pick it in the mail bar on the faction newsletter, or <a href="${e(mail.url)}" target="_blank" rel="noopener">open it on ${e(BRAND.site)}</a>.`) : `${state11.mailError ? msg("danger", e(state11.mailError)) : ""}<p class="nfh-bp-hint">A faction mail with a section for each payout, ready to send from the newsletter.</p>
+       <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="mail"${state11.mailing ? " disabled" : ""}>${state11.mailing ? "Saving\u2026" : "Make a mail template"}</button></div>`;
+    return block("Faction mail", "", `<div class="nfh-bp-pad">${body}</div>`);
+  }
+  function markRow(state11, source) {
+    const status = source.marked ? '<span class="nfh-tag nfh-tag--success">Marked paid</span>' : `<span class="nfh-tag">Not marked</span>${source.error ? ` <span class="nfh-bp-error">${e(source.error)}</span>` : ""}`;
+    const confirm2 = state11.confirm === `mark:${source.key}`;
+    const action = source.marked ? "" : confirm2 ? `<span class="nfh-bp-confirm">Have you sent the revive pay mail? Marking it paid empties the payout list and ${e(BRAND.site)} keeps no copy of it. <button type="button" class="nfh-link-btn" data-nfh-bp="mark-yes" data-nfh-bp-key="${e(source.key)}">Yes, mark paid</button> \xB7 <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Not yet</button></span>` : `<button type="button" class="nfh-btn" data-nfh-bp="mark" data-nfh-bp-key="${e(source.key)}"${state11.marking ? " disabled" : ""}>Mark paid</button>`;
+    return `<div class="nfh-bp-mark"><span><b>${e(source.title)}</b> \xB7 ${e(formatAmount(source.total))} <a href="${e(source.url)}" target="_blank" rel="noopener">Report</a><br>${status}</span><span>${action}</span></div>`;
+  }
+  function markSection(state11, run) {
+    if (!run.sources.length) return "";
+    const left = unmarked(run);
+    const all = left.length > 1 ? state11.confirm === "mark-all" ? `<span class="nfh-bp-confirm">This includes revive pay. Have you sent the revive pay mail? Marking it paid empties the payout list and ${e(BRAND.site)} keeps no copy of it. <button type="button" class="nfh-link-btn" data-nfh-bp="mark-all-yes">Yes, mark all paid</button> \xB7 <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Not yet</button></span>` : `<button type="button" class="torn-btn" data-nfh-bp="mark-all"${state11.marking ? " disabled" : ""}>${state11.marking ? "Marking\u2026" : "Mark all paid"}</button>` : "";
+    return block(
+      `Mark paid on ${BRAND.site}`,
+      left.length ? `${left.length} left` : "All marked",
+      `<div class="nfh-bp-pad">
+      ${left.length ? `<p class="nfh-bp-hint">Marking a report paid locks it and tells its members. This run stays saved in the script, so you can send the mail first and come back here to mark it.</p>` : ""}
+      ${run.sources.map((source) => markRow(state11, source)).join("")}
+      ${all ? `<div class="nfh-bp-actions">${all}</div>` : ""}
+    </div>`
+    );
+  }
+  function doneBlocks(state11, run) {
+    const totals = summary(run);
+    const finish2 = state11.confirm === "finish" ? `<span class="nfh-bp-confirm">Finish without marking ${unmarked(run).length} paid? <button type="button" class="nfh-link-btn" data-nfh-bp="finish-yes">Finish</button> \xB7 <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Keep</button></span>` : `<button type="button" class="torn-btn" data-nfh-bp="finish">Finish</button>`;
+    return [
+      msg(
+        "success",
+        `<b>Paid ${totals.paidCount} ${totals.paidCount === 1 ? "member" : "members"} \xB7 ${e(formatAmount(totals.paidTotal, run.asset))}.</b>${totals.skippedCount ? ` ${totals.skippedCount} skipped.` : ""}`
+      ),
+      totals.skippedCount ? msg("warning", `<b>${totals.skippedCount} skipped.</b> Pay them by hand before marking anything paid.`) : "",
+      mailSection(state11, run),
+      markSection(state11, run),
+      block("This run", "", `${facts(run)}${memberTable(run.items, run, state11.people, statusTag(null))}<div class="nfh-bp-actions">${finish2}</div>`)
+    ].join("");
+  }
+  function historyBlock(state11) {
+    if (!state11.history.length) return "";
+    const open = state11.historyOpen;
+    return `<div class="nfh-block nfh-bp-block">
+    <button type="button" class="nfh-block__head nfh-block__head--toggle" aria-expanded="${open}" data-nfh-bp="history">Recent runs <span class="nfh-block__meta">${state11.history.length}</span></button>
+    ${open ? state11.history.map(
+      (entry) => `<div class="nfh-row nfh-row--wide-label"><span class="nfh-row__label">${e(formatDateTime(new Date(entry.finished)))} TCT</span><span class="nfh-row__value">${entry.count} paid \xB7 ${e(formatAmount(entry.total, entry.asset))}${entry.skipped ? ` \xB7 ${entry.skipped} skipped` : ""}${entry.sources.length ? `<br><span class="nfh-muted">${entry.sources.map((source) => `${e(source.title)}${source.marked ? "" : " (not marked)"}`).join(" \xB7 ")}</span>` : ""}</span></div>`
+    ).join("") : ""}
+  </div>`;
+  }
+  function renderBody(state11) {
+    const run = state11.run;
+    const sections2 = [];
+    if (run) {
+      if (state11.link && !state11.link.error && !state11.linkMatches) {
+        sections2.push(msg("warning", "<b>This link has a different list from your unfinished run.</b> Finish or discard the run below first, then open the link again."));
+      }
+      sections2.push(isFinished(run) ? doneBlocks(state11, run) : runBlock(state11, run));
+    } else {
+      sections2.push(linkBlock(state11), sourcesBlock(state11));
+    }
+    sections2.push(historyBlock(state11));
+    return sections2.filter(Boolean).join("");
+  }
+  function hasContent(state11) {
+    return !!(state11.run || state11.link || state11.site.sources.length || state11.history.length);
+  }
+
+  // src/features/batch-pay/index.js
+  var PANEL_ID = "nfh-batch-pay";
+  var state = null;
+  var waitTimer = null;
+  function freshState() {
+    const link = parseLink(location.hash);
+    const run = savedRun();
+    return {
+      link,
+      linkMatches: matchesLink(run, link),
+      run,
+      history: history2(),
+      people: readDepositors(),
+      site: { loading: false, sources: [], canMail: false },
+      picked: /* @__PURE__ */ new Set(),
+      action: "add",
+      paying: false,
+      lastAt: 0,
+      problem: null,
+      confirm: null,
+      marking: false,
+      mailing: false,
+      mailError: null,
+      historyOpen: false,
+      siteAsked: false
+    };
+  }
+  function panel() {
+    return document.getElementById(PANEL_ID);
+  }
+  function render() {
+    const host = document.querySelector(HOST_SELECTOR);
+    if (!host || !state) return;
+    state.people = readDepositors();
+    let box3 = panel();
+    if (!hasContent(state)) {
+      box3?.remove();
+      return;
+    }
+    if (!box3) {
+      box3 = document.createElement("section");
+      box3.id = PANEL_ID;
+      box3.className = "nfh-panel nfh-bp";
+      box3.setAttribute("aria-label", "Batch pay");
+      box3.innerHTML = '<div class="nfh-panel__title title-black top-round"><span>Batch pay</span></div><div class="nfh-panel__body"></div>';
+      box3.addEventListener("click", onClick);
+      box3.addEventListener("change", onChange);
+      host.before(box3);
+    }
+    box3.querySelector(".nfh-panel__body").innerHTML = renderBody(state);
+    clearTimeout(waitTimer);
+    const wait2 = waitLeft(state.lastAt, Date.now());
+    if (wait2) waitTimer = setTimeout(render, wait2 + 20);
+  }
+  function update(changes) {
+    Object.assign(state, changes);
+    if (changes.run !== void 0) saveRun(state.run);
+    render();
+  }
+  async function loadSite() {
+    if (!siteHasPayouts()) return;
+    state.siteAsked = true;
+    state.site = { ...state.site, loading: true };
+    render();
+    const site = await loadSources();
+    state.site = { loading: false, sources: site.sources, canMail: site.canMail };
+    state.picked = new Set(site.sources.map((source) => source.key));
+    render();
+  }
+  async function pay() {
+    const run = state.run;
+    const entry = nextItem(run);
+    if (!entry || state.paying || waitLeft(state.lastAt, Date.now())) return;
+    update({ paying: true, problem: null });
+    let result;
+    try {
+      const answer = await postTornAction(
+        `page.php?sid=${ASSETS[run.asset].sid}`,
+        { option: ACTIONS[run.action].option, receiver: entry.id, amount: entry.amount },
+        { json: true }
+      );
+      result = readAnswer(answer);
+    } catch (error) {
+      result = { paid: false, unclear: error instanceof TornActionTimeout, message: error.message };
+    }
+    LogInfo(`[batch-pay] ${entry.id} ${entry.amount}: ${result.paid ? "paid" : result.message}`);
+    const now = Date.now();
+    if (result.paid) {
+      update({ paying: false, lastAt: now, run: settle(run, entry.id, "paid", now) });
+    } else {
+      update({ paying: false, lastAt: now, problem: result });
+    }
+  }
+  async function mark(keys) {
+    const sources = state.run.sources.filter((source) => keys.includes(source.key) && !source.marked);
+    if (!sources.length) return;
+    update({ marking: true, confirm: null });
+    try {
+      const reply = await markPaid(sources);
+      update({ marking: false, run: markSources(state.run, reply?.results || {}, Date.now()) });
+    } catch (error) {
+      const message = error?.body?.message || "Couldn't reach the site. Try again in a minute.";
+      update({ marking: false, run: markSources(state.run, Object.fromEntries(sources.map((source) => [source.key, { ok: false, message }])), Date.now()) });
+    }
+  }
+  async function makeMail() {
+    update({ mailing: true, mailError: null });
+    try {
+      const reply = await makeMailTemplate(state.run.sources);
+      update({ mailing: false, run: { ...state.run, mail: { id: reply.id, name: reply.name, url: reply.url } } });
+    } catch (error) {
+      update({ mailing: false, mailError: error?.body?.message || "Couldn't save the template. Try again in a minute." });
+    }
+  }
+  function finish() {
+    if (state.run.items.some((entry) => entry.status === "paid")) remember(historyEntry(state.run, Date.now()));
+    update({ run: null, confirm: null, problem: null, history: history2(), linkMatches: false });
+    loadSite();
+  }
+  function needsReviveCheck(keys) {
+    return state.run.sources.some((source) => keys.includes(source.key) && source.kind === "revive" && !source.marked);
+  }
+  function onClick(event) {
+    const button3 = event.target.closest("[data-nfh-bp]");
+    if (!button3 || !state) return;
+    const what = button3.dataset.nfhBp;
+    const key = button3.dataset.nfhBpKey;
+    const now = Date.now();
+    switch (what) {
+      case "pay":
+        pay();
+        break;
+      case "skip":
+        update({ problem: null, run: settle(state.run, nextItem(state.run).id, "skipped", now) });
+        break;
+      case "was-paid":
+        update({ problem: null, run: settle(state.run, nextItem(state.run).id, "paid", now) });
+        break;
+      case "not-paid":
+        update({ problem: null });
+        break;
+      case "start-link":
+        update({ run: runFromLink(state.link, state.people, now), linkMatches: true });
+        break;
+      case "start-site":
+        update({ run: runFromSources(state.site.sources, [...state.picked], state.action, now) });
+        break;
+      case "pick-all":
+        update({ picked: new Set(state.site.sources.map((source) => source.key)) });
+        break;
+      case "pick-none":
+        update({ picked: /* @__PURE__ */ new Set() });
+        break;
+      case "discard":
+      case "finish":
+        if (what === "finish" && !unmarked(state.run).length) finish();
+        else update({ confirm: what });
+        break;
+      case "discard-yes":
+      case "finish-yes":
+        finish();
+        break;
+      case "confirm-no":
+        update({ confirm: null });
+        break;
+      case "mark":
+        if (needsReviveCheck([key])) update({ confirm: `mark:${key}` });
+        else mark([key]);
+        break;
+      case "mark-yes":
+        mark([key]);
+        break;
+      case "mark-all": {
+        const keys = unmarked(state.run).map((source) => source.key);
+        if (needsReviveCheck(keys)) update({ confirm: "mark-all" });
+        else mark(keys);
+        break;
+      }
+      case "mark-all-yes":
+        mark(unmarked(state.run).map((source) => source.key));
+        break;
+      case "mail":
+        makeMail();
+        break;
+      case "history":
+        update({ historyOpen: !state.historyOpen });
+        break;
+    }
+  }
+  function onChange(event) {
+    const target = event.target;
+    if (target.matches("[data-nfh-bp-source]")) {
+      const picked = new Set(state.picked);
+      if (target.checked) picked.add(target.dataset.nfhBpSource);
+      else picked.delete(target.dataset.nfhBpSource);
+      update({ picked });
+    } else if (target.matches("[data-nfh-bp-action]")) {
+      update({ action: target.value });
+    }
+  }
+  function init() {
+    if (state && !state.siteAsked && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp") && (!state.run || isFinished(state.run))) {
+      loadSite();
+    }
+    ensureInjected({
+      containerSelector: HOST_SELECTOR,
+      isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"),
+      inject: (host) => {
+        host.setAttribute("data-nfh-bp", "1");
+        if (panel()) {
+          render();
+          return;
+        }
+        state = freshState();
+        render();
+        if (!state.run || isFinished(state.run)) loadSite();
+      }
+    });
+  }
+  var batch_pay_default = {
+    name: "Batch pay",
+    pages: [PageType.FactionControl],
+    init
+  };
+
+  // src/core/viewed.js
+  var viewed = () => document.visibilityState === "visible" && document.hasFocus();
+  var pageInUse = () => BRAND.alertsUnfocused || viewed();
 
   // src/features/chain-watch/prefs.js
   var STORAGE_KEY = "nfhChainWatch";
@@ -732,7 +1785,7 @@ ${text}`) && onclick?.();
     let legacy;
     try {
       legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
     if (!legacy || typeof legacy !== "object") return null;
@@ -754,7 +1807,7 @@ ${text}`) && onclick?.();
     let stored = null;
     try {
       stored = JSON.parse(getItem(STORAGE_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     prefs = sanitize(stored || importLegacy());
     return prefs;
@@ -831,7 +1884,7 @@ ${text}`) && onclick?.();
       gain.connect(audioContext.destination);
       oscillator.start();
       oscillator.stop(audioContext.currentTime + BEEP_MS / 1e3);
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function updateAlert({ timer: timer4, armed, test = false }) {
@@ -853,268 +1906,6 @@ ${text}`) && onclick?.();
     setFlashing(false);
   }
 
-  // src/core/auth.js
-  var apiToken = "";
-  var RETURN_URL_KEY = "nfhTokenReturnUrl";
-  function initAuth() {
-    apiToken = getValue("apiToken", "");
-  }
-  function getApiToken() {
-    return apiToken;
-  }
-  function setApiToken(token) {
-    apiToken = token;
-    setValue("apiToken", token);
-    rejected = false;
-    noAnswers = 0;
-    notify();
-  }
-  var Connection = {
-    Connected: "connected",
-    // No key stored: never connected, or storage was wiped.
-    Missing: "missing",
-    // nuke.family answered a call made with the key with "not logged in".
-    Rejected: "rejected",
-    // Calls are getting no answer at all, and none has got through.
-    Unreachable: "unreachable"
-  };
-  var UNREACHABLE_AFTER = 2;
-  var rejected = false;
-  var answers = 0;
-  var noAnswers = 0;
-  var listeners = [];
-  function connectionState() {
-    if (!apiToken) return Connection.Missing;
-    if (rejected) return Connection.Rejected;
-    if (answers === 0 && noAnswers >= UNREACHABLE_AFTER) return Connection.Unreachable;
-    return Connection.Connected;
-  }
-  function onConnectionChange(listener) {
-    listeners.push(listener);
-  }
-  var lastState = null;
-  function notify() {
-    const state10 = connectionState();
-    if (state10 === lastState) return;
-    lastState = state10;
-    for (const listener of listeners) {
-      try {
-        listener(state10);
-      } catch (error) {
-        console.error("[NFH] Connection listener failed:", error);
-      }
-    }
-  }
-  function noteAnswer() {
-    answers += 1;
-    notify();
-  }
-  function noteKeyRejected() {
-    rejected = true;
-    notify();
-  }
-  function noteNoAnswer() {
-    noAnswers += 1;
-    notify();
-  }
-  function takeTokenReturnUrl() {
-    const url2 = getValue(RETURN_URL_KEY, "");
-    if (!url2) return null;
-    setValue(RETURN_URL_KEY, "");
-    return url2.startsWith("https://www.torn.com/") ? url2 : null;
-  }
-
-  // src/core/api.js
-  var SNIPPET_LENGTH = 200;
-  function snippet(text) {
-    return typeof text === "string" ? text.trim().slice(0, SNIPPET_LENGTH) : null;
-  }
-  var NoAnswerError = class extends Error {
-    constructor(kind2, detail = null, status = null) {
-      super(`Request got no usable answer (${kind2})`);
-      this.name = "NoAnswerError";
-      this.kind = kind2;
-      this.detail = detail;
-      this.status = status;
-    }
-  };
-  function failureDetail(failure2) {
-    if (!failure2) return null;
-    if (typeof failure2 === "string") return snippet(failure2);
-    return snippet(failure2.error || failure2.message || failure2.statusText || "") || null;
-  }
-  function request(details) {
-    return new Promise((resolve, reject) => {
-      GM_xmlhttpRequest({
-        ...details,
-        onload: resolve,
-        onerror: (failure2) => reject(new NoAnswerError("network", failureDetail(failure2))),
-        ontimeout: (failure2) => reject(new NoAnswerError("timeout", failureDetail(failure2)))
-      });
-    });
-  }
-  var ApiError = class extends Error {
-    constructor(message, status, body, raw = null) {
-      super(message);
-      this.name = "ApiError";
-      this.status = status;
-      this.body = body;
-      this.raw = raw;
-    }
-  };
-  var FAILURES_KEY = "nfhUnansweredCalls";
-  var requestLabel = null;
-  function managerName() {
-    try {
-      const info2 = typeof GM_info !== "undefined" && GM_info ? GM_info : {};
-      return info2.scriptHandler ? `${info2.scriptHandler} ${info2.version || ""}`.trim().slice(0, 60) : "";
-    } catch (e) {
-      return "";
-    }
-  }
-  function unansweredCalls() {
-    return parseInt(localStorage.getItem(FAILURES_KEY) || "0", 10) || 0;
-  }
-  function setUnansweredCalls(count) {
-    try {
-      if (count > 0) localStorage.setItem(FAILURES_KEY, String(Math.min(count, 9999)));
-      else localStorage.removeItem(FAILURES_KEY);
-    } catch (e) {
-    }
-  }
-  async function labelRequests(label, work) {
-    requestLabel = label;
-    try {
-      return await work();
-    } finally {
-      requestLabel = null;
-    }
-  }
-  function scriptHeaders(feature) {
-    const headers = {
-      "X-NFH-Version": CURRENT_VERSION,
-      "X-NFH-Client": isPda ? "TornPDA" : "browser"
-    };
-    const manager = managerName();
-    if (manager) headers["X-NFH-Manager"] = manager;
-    const label = feature || requestLabel;
-    if (label) headers["X-NFH-Feature"] = label;
-    return headers;
-  }
-  async function api(path, { method = "GET", data = void 0, token = void 0, feature = void 0 } = {}) {
-    const stored = token === void 0;
-    const key = stored ? getApiToken() : token;
-    const headers = { Accept: "application/json", ...scriptHeaders(feature) };
-    if (key) headers.Authorization = "Bearer " + key;
-    if (data !== void 0) {
-      headers["Content-Type"] = "application/json";
-    }
-    const failures = unansweredCalls();
-    if (failures > 0) {
-      headers["X-NFH-Failures"] = String(failures);
-      setUnansweredCalls(0);
-    }
-    let response;
-    try {
-      response = await request({
-        method,
-        url: API_URL + path,
-        headers,
-        data: data !== void 0 ? JSON.stringify(data) : void 0
-      });
-    } catch (error) {
-      setUnansweredCalls(unansweredCalls() + failures + 1);
-      if (stored && key) noteNoAnswer();
-      throw error;
-    }
-    if (!response || typeof response.status !== "number") {
-      setUnansweredCalls(unansweredCalls() + failures + 1);
-    }
-    if (stored && key && response && typeof response.status === "number") {
-      if (response.status === 401) noteKeyRejected();
-      else noteAnswer();
-    }
-    return readReply(response, method, path);
-  }
-  async function publicApi(path, options2 = {}) {
-    try {
-      return await api(path, { ...options2, token: "" });
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      return pageRequest(path, options2);
-    }
-  }
-  function readReply(response, method, path) {
-    if (!response || typeof response.status !== "number") {
-      throw new NoAnswerError("empty");
-    }
-    let body = null;
-    let parsed = false;
-    try {
-      body = JSON.parse(response.responseText);
-      parsed = true;
-    } catch (e) {
-    }
-    if (response.status >= 200 && response.status < 300) {
-      if (!parsed) throw new NoAnswerError("not_json", snippet(response.responseText), response.status);
-      return body;
-    }
-    throw new ApiError(
-      `API ${method} ${path} failed with status ${response.status}`,
-      response.status,
-      body,
-      parsed ? null : snippet(response.responseText)
-    );
-  }
-  async function pageRequest(path, { method = "GET", data = void 0 } = {}) {
-    let reply;
-    try {
-      reply = await fetch(API_URL + path, {
-        method,
-        headers: data !== void 0 ? { Accept: "application/json", "Content-Type": "application/json" } : void 0,
-        body: data !== void 0 ? JSON.stringify(data) : void 0,
-        credentials: "omit"
-      });
-    } catch (error) {
-      throw new NoAnswerError("network", failureDetail(error));
-    }
-    return readReply({ status: reply.status, responseText: await reply.text() }, method, path);
-  }
-
-  // src/core/time.js
-  function formatDateTime(dateObj) {
-    const year = dateObj.getUTCFullYear();
-    const month = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(dateObj.getUTCDate()).padStart(2, "0");
-    const hours = String(dateObj.getUTCHours()).padStart(2, "0");
-    const minutes = String(dateObj.getUTCMinutes()).padStart(2, "0");
-    return `${year}-${month}-${day} ${hours}:${minutes}`;
-  }
-  function timeSince(dateObj) {
-    const seconds = Math.floor((Date.now() - dateObj.getTime()) / 1e3);
-    if (seconds < 60) {
-      return "just now";
-    }
-    const intervals = [
-      { label: "year", secs: 31536e3 },
-      { label: "month", secs: 2592e3 },
-      { label: "day", secs: 86400 },
-      { label: "hour", secs: 3600 },
-      { label: "minute", secs: 60 }
-    ];
-    for (const interval of intervals) {
-      const count = Math.floor(seconds / interval.secs);
-      if (count >= 1) {
-        return count === 1 ? `${count} ${interval.label} ago` : `${count} ${interval.label}s ago`;
-      }
-    }
-    return "just now";
-  }
-  function parseApiUtcDate(value) {
-    if (!value) return null;
-    return /* @__PURE__ */ new Date(value.replace(" ", "T") + "Z");
-  }
-
   // src/features/chain-watch/data.js
   var LIST_KEY = "nfhChainWatchList";
   var BOARD_KEY = "nfhChainWatchBoard";
@@ -1125,7 +1916,7 @@ ${text}`) && onclick?.();
   function readJson(key) {
     try {
       return JSON.parse(localStorage.getItem(key) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -1183,7 +1974,7 @@ ${text}`) && onclick?.();
     }
     return cached;
   }
-  function remember(board) {
+  function remember2(board) {
     localStorage.setItem(
       BOARD_KEY,
       JSON.stringify({ board, timestamp: Date.now() })
@@ -1191,7 +1982,7 @@ ${text}`) && onclick?.();
     return board;
   }
   async function boardCall(path, options2) {
-    return remember((await api(path, options2)).data);
+    return remember2((await api(path, options2)).data);
   }
   function fetchBoard(watchId) {
     return boardCall(`/chain-watch/${watchId}`);
@@ -1326,8 +2117,8 @@ ${text}`) && onclick?.();
       checkedInIds: new Set(checkins.map((checkin) => Number(checkin.player_id)))
     };
   }
-  function barState(board, summary, now) {
-    const { myCheckin, myNext, current: current2 } = summary;
+  function barState(board, summary2, now) {
+    const { myCheckin, myNext, current: current2 } = summary2;
     const checkInButton = (primary) => button("checkin", "Check in", { primary });
     if (myCheckin) {
       if (myCheckin.status === "past_slot") {
@@ -1344,7 +2135,7 @@ ${text}`) && onclick?.();
         actions: button("checkout", "Check out")
       };
     }
-    if (summary.myCurrent) {
+    if (summary2.myCurrent) {
       return {
         tone: "attn",
         text: "Your slot is running",
@@ -1363,10 +2154,10 @@ ${text}`) && onclick?.();
       return {
         tone: "",
         text: `Your next slot: ${slotLabel(slotStart(myNext))} TCT \xB7 in ${duration(wait2)}`,
-        actions: summary.started ? checkInButton(false) : ""
+        actions: summary2.started ? checkInButton(false) : ""
       };
     }
-    if (!summary.started) {
+    if (!summary2.started) {
       const start4 = Date.parse(board.start_time);
       return {
         tone: "",
@@ -1374,7 +2165,7 @@ ${text}`) && onclick?.();
         actions: ""
       };
     }
-    const watching = summary.checkins.length;
+    const watching = summary2.checkins.length;
     const open = current2 ? Math.max(0, current2.cap - current2.paid_count) : 0;
     return {
       tone: "",
@@ -1395,22 +2186,22 @@ ${text}`) && onclick?.();
   }
   var hasDms = (board) => !board || board.discord !== false;
   function renderBar({ board, watches, prefs: prefs4, armed, chainActive, flash, busy: busy2, now }) {
-    const summary = board ? summarize(board, now) : null;
-    const state10 = summary ? barState(board, summary, now) : { tone: "", text: '<span class="nfh-cw-muted">No chain watch scheduled</span>', actions: "" };
-    if (summary && summary.started && !summary.myCheckin && chainActive && armed && state10.tone !== "attn") {
-      state10.text = '<span class="nfh-cw-need" title="Check in so your time watching is recorded on the chain watch sheet">Not checked in</span> \xB7 ' + state10.text;
-      state10.actions = button("checkin", "Check in");
+    const summary2 = board ? summarize(board, now) : null;
+    const state11 = summary2 ? barState(board, summary2, now) : { tone: "", text: '<span class="nfh-cw-muted">No chain watch scheduled</span>', actions: "" };
+    if (summary2 && summary2.started && !summary2.myCheckin && chainActive && armed && state11.tone !== "attn") {
+      state11.text = '<span class="nfh-cw-need" title="Check in so your time watching is recorded on the chain watch sheet">Not checked in</span> \xB7 ' + state11.text;
+      state11.actions = button("checkin", "Check in");
     }
     const title = board && board.title ? `<span class="nfh-cw-title">${escapeHtml(board.title)}</span>` : "";
-    const status = flash ? `<span class="${flash.error ? "nfh-cw-error" : "nfh-cw-ok"}">${escapeHtml(flash.text)}</span>` : state10.text;
+    const status = flash ? `<span class="${flash.error ? "nfh-cw-error" : "nfh-cw-ok"}">${escapeHtml(flash.text)}</span>` : state11.text;
     const expandable = !!board;
     const expanded = expandable && prefs4.expanded;
     const picker = watches.length > 1 ? `<select class="nfh-cw-picker" data-role="watch-picker" title="Chain watch">${watches.map(
       (watch5) => `<option value="${escapeHtml(watch5.id)}"${board && board.id === watch5.id ? " selected" : ""}>${escapeHtml(watch5.title || `Chain watch #${watch5.id}`)}</option>`
     ).join("")}</select>` : title;
     return {
-      tone: state10.tone,
-      html: `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"} aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? expanded ? "\u25BE" : "\u25B8" : "\xB7"}</span>Chain Watch</button>` + picker + `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span><span class="nfh-cw-actions${busy2 ? " is-busy" : ""}">${state10.actions}</span>` + alertChip(prefs4, armed)
+      tone: state11.tone,
+      html: `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"} aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? expanded ? "\u25BE" : "\u25B8" : "\xB7"}</span>Chain Watch</button>` + picker + `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span><span class="nfh-cw-actions${busy2 ? " is-busy" : ""}">${state11.actions}</span>` + alertChip(prefs4, armed)
     };
   }
   function overCapNote(slot) {
@@ -1419,17 +2210,17 @@ ${text}`) && onclick?.();
   function fillText(slot) {
     return `${slot.paid_count}/${slot.cap} ${slot.rate > 0 ? "paid" : "filled"}`;
   }
-  function rosterSection(summary, board, now) {
-    const { slots } = summary;
+  function rosterSection(summary2, board, now) {
+    const { slots } = summary2;
     if (slots.length === 0) {
       return '<div class="nfh-cw-muted">No open slots in the current signup window.</div>';
     }
     const firstRunning = slotStart(slots[0]) <= now;
     const rows2 = slots.slice(0, ROSTER_SLOTS).map((slot, index) => {
-      const running = slot === summary.current;
+      const running = slot === summary2.current;
       const heading = running ? "Now" : index === (firstRunning ? 1 : 0) ? "Up next" : "Then";
       const names = slot.signups.map((signup) => {
-        const present = summary.checkedInIds.has(Number(signup.player_id));
+        const present = summary2.checkedInIds.has(Number(signup.player_id));
         const staffCheckIn = running && !present && board.can_manage_attendance && signup.player_id && !signup.is_me ? button("staff-in", "check in", {
           data: { player: signup.player_id },
           title: `Check ${playerName(signup)} in`
@@ -1440,8 +2231,8 @@ ${text}`) && onclick?.();
     });
     return rows2.join("");
   }
-  function checkinSection(summary, board, ui, now) {
-    const rows2 = summary.checkins.map((checkin) => {
+  function checkinSection(summary2, board, ui, now) {
+    const rows2 = summary2.checkins.map((checkin) => {
       const staffOut = board.can_manage_attendance && !checkin.is_me ? button("staff-out", "check out", {
         data: { player: checkin.player_id },
         title: `Check ${playerName(checkin)} out`
@@ -1481,8 +2272,8 @@ ${text}`) && onclick?.();
     const unpaidWarning = !isMine && slot.paid_count >= slot.cap ? paid ? '<span class="nfh-cw-need">Paid spots are full: you would be unpaid unless staff approve it.</span>' : '<span class="nfh-cw-muted">This hour is covered: extra watchers are welcome.</span>' : "";
     return `<div class="nfh-cw-detail"><div><strong>${slotLabel(start4)}\u2013${hourLabel(start4 + HOUR_MS)} TCT</strong> <span class="nfh-cw-muted">(${escapeHtml(localTime(start4))} your time)</span>` + (paid ? ` \xB7 ${escapeHtml(slot.rate)} xanax/hr${slot.is_premium ? " \u2605" : ""}` : "") + (slot.range_label ? ` \xB7 ${escapeHtml(slot.range_label)}` : "") + ` \xB7 ${escapeHtml(fillText(slot))}` + (waitlist > 0 ? ` (+${waitlist} ${paid ? "unpaid" : "extra"})` : "") + `</div><div class="nfh-cw-people">${names || '<span class="nfh-cw-muted">Nobody signed up yet.</span>'}</div><div class="nfh-cw-detail-actions${busy2 ? " is-busy" : ""}">` + (isMine ? button("leave", "Leave this slot", { data: { slot: slot.slot_start_iso } }) : button("signup", "Sign up", { primary: true, data: { slot: slot.slot_start_iso } })) + unpaidWarning + "</div></div>";
   }
-  function slotsSection(summary, ui, busy2) {
-    const { slots } = summary;
+  function slotsSection(summary2, ui, busy2) {
+    const { slots } = summary2;
     if (slots.length === 0) return "";
     const days = [];
     for (const slot of slots) {
@@ -1494,12 +2285,12 @@ ${text}`) && onclick?.();
     }
     const grid = days.map(
       (day) => `<div class="nfh-cw-day"><span class="nfh-cw-day-label">${day.label}</span><div class="nfh-cw-grid">` + day.slots.map((slot) => {
-        const isMine = summary.mine.includes(slot);
+        const isMine = summary2.mine.includes(slot);
         const classes = [
           "nfh-cw-slot",
           `nfh-cw-slot--${slotFill(slot)}`,
           isMine ? "is-mine" : "",
-          slot === summary.current ? "is-now" : "",
+          slot === summary2.current ? "is-now" : "",
           ui.selectedSlot === slot.slot_start_iso ? "is-selected" : ""
         ];
         const tip = `${slotLabel(slotStart(slot))} TCT \xB7 ${slot.rate > 0 ? `${slot.rate} xanax/hr \xB7 ` : ""}${fillText(slot)}${isMine ? " \xB7 you are signed up" : ""}`;
@@ -1507,19 +2298,19 @@ ${text}`) && onclick?.();
       }).join("") + "</div></div>"
     ).join("");
     const selected = slots.find((slot) => slot.slot_start_iso === ui.selectedSlot);
-    const mine = summary.mine.length ? `Your slots: ${summary.mine.map((slot) => slotLabel(slotStart(slot))).join(", ")}` : "Pick an hour to see who is on it and sign up.";
+    const mine = summary2.mine.length ? `Your slots: ${summary2.mine.map((slot) => slotLabel(slotStart(slot))).join(", ")}` : "Pick an hour to see who is on it and sign up.";
     return `<div class="nfh-cw-muted nfh-cw-mine">${mine}</div>` + grid + (selected ? slotDetail(selected, busy2) : "");
   }
   function section(title, body) {
     return `<div class="nfh-cw-section"><div class="nfh-cw-heading">${title}</div><div class="nfh-cw-section-body">${body}</div></div>`;
   }
   function renderPanel({ board, prefs: prefs4, ui, busy: busy2, now }) {
-    const summary = summarize(board, now);
+    const summary2 = summarize(board, now);
     const pays = board.pays !== false;
-    const pay = (board.default_rate > 0 ? `${escapeHtml(board.default_rate)} xanax/hr \xB7 ${escapeHtml(board.default_slot_cap)} paid per slot` : `${escapeHtml(board.default_slot_cap)} watchers per slot`) + (pays ? " \xB7 \u2605 pays more" : "");
-    return '<div class="nfh-cw-cols">' + section("On watch", rosterSection(summary, board, now)) + section(`Checked in <span class="nfh-cw-muted">${summary.checkins.length}</span>`, checkinSection(summary, board, ui, now)) + "</div>" + section(
-      `Slots <span class="nfh-cw-muted">TCT \xB7 ${pay}</span>`,
-      slotsSection(summary, ui, busy2)
+    const pay2 = (board.default_rate > 0 ? `${escapeHtml(board.default_rate)} xanax/hr \xB7 ${escapeHtml(board.default_slot_cap)} paid per slot` : `${escapeHtml(board.default_slot_cap)} watchers per slot`) + (pays ? " \xB7 \u2605 pays more" : "");
+    return '<div class="nfh-cw-cols">' + section("On watch", rosterSection(summary2, board, now)) + section(`Checked in <span class="nfh-cw-muted">${summary2.checkins.length}</span>`, checkinSection(summary2, board, ui, now)) + "</div>" + section(
+      `Slots <span class="nfh-cw-muted">TCT \xB7 ${pay2}</span>`,
+      slotsSection(summary2, ui, busy2)
     ) + '<div class="nfh-cw-footer">' + (hasDms(board) ? `<label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs4.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` + button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) : "") + button("refresh", "Refresh") + (/^https?:\/\//.test(board.signup_url || "") ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on ${BRAND.site}</a>` : "") + "</div>";
   }
   var ALERT_MODE_HELP = {
@@ -1542,7 +2333,7 @@ ${text}`) && onclick?.();
   var POLL_IDLE_MS = 5 * 60 * 1e3;
   var LIST_RECHECK_MS = 60 * 1e3;
   var TEST_ALERT_MS = 5e3;
-  var state = {
+  var state2 = {
     watches: [],
     watchId: null,
     board: null,
@@ -1575,14 +2366,14 @@ ${text}`) && onclick?.();
     document.body.classList.toggle("nfh-mark-wall", getPrefs().markWall);
   }
   function isCheckedIn() {
-    return !!state.board && (state.board.checkins || []).some((checkin) => checkin.is_me);
+    return !!state2.board && (state2.board.checkins || []).some((checkin) => checkin.is_me);
   }
   function isArmed() {
     switch (getPrefs().alertMode) {
       case AlertMode.Always:
         return true;
       case AlertMode.Watch:
-        return !!state.board;
+        return !!state2.board;
       case AlertMode.CheckedIn:
         return isCheckedIn();
       default:
@@ -1592,20 +2383,20 @@ ${text}`) && onclick?.();
   function setBoard(board) {
     if (!board || board.is_finished || board.status !== "active") {
       clearChainWatchCache();
-      state.board = null;
-      state.watchId = null;
-      state.watches = [];
-      state.lastListAt = 0;
+      state2.board = null;
+      state2.watchId = null;
+      state2.watches = [];
+      state2.lastListAt = 0;
       return;
     }
-    state.board = board;
-    const selected = state.ui.selectedSlot;
+    state2.board = board;
+    const selected = state2.ui.selectedSlot;
     if (selected && !board.slots.some((slot) => slot.slot_start_iso === selected)) {
-      state.ui.selectedSlot = null;
+      state2.ui.selectedSlot = null;
     }
   }
   function setFlash(text, error = false) {
-    state.flash = { text, error, until: Date.now() + (error ? 7e3 : 4e3) };
+    state2.flash = { text, error, until: Date.now() + (error ? 7e3 : 4e3) };
   }
   function setRegion(name, html) {
     if (renderedHtml[name] === html) return;
@@ -1622,31 +2413,31 @@ ${text}`) && onclick?.();
       }
     }
   }
-  function render() {
+  function render2() {
     if (!root || !root.isConnected) return;
     const now = Date.now();
     const prefs4 = getPrefs();
     const bar2 = renderBar({
-      board: state.board,
-      watches: state.watches,
+      board: state2.board,
+      watches: state2.watches,
       prefs: prefs4,
       armed: isArmed(),
-      chainActive: state.chainActive,
-      flash: state.flash,
-      busy: state.busy,
+      chainActive: state2.chainActive,
+      flash: state2.flash,
+      busy: state2.busy,
       now
     });
     setRegion("bar", bar2.html);
     root.className = "nfh-cw" + (bar2.tone ? ` nfh-cw--${bar2.tone}` : "");
-    const showPanel = !!state.board && prefs4.expanded;
+    const showPanel = !!state2.board && prefs4.expanded;
     regions.panel.hidden = !showPanel;
     if (showPanel) {
       setRegion(
         "panel",
-        renderPanel({ board: state.board, prefs: prefs4, ui: state.ui, busy: state.busy, now })
+        renderPanel({ board: state2.board, prefs: prefs4, ui: state2.ui, busy: state2.busy, now })
       );
     }
-    regions.settings.hidden = !state.settingsOpen;
+    regions.settings.hidden = !state2.settingsOpen;
   }
   function renderSettingsRegion() {
     regions.settings.innerHTML = renderSettings({
@@ -1655,61 +2446,61 @@ ${text}`) && onclick?.();
     });
   }
   async function refreshBoard() {
-    if (state.loading || state.watchId === null) return;
-    state.loading = true;
-    state.lastFetchAt = Date.now();
+    if (state2.loading || state2.watchId === null) return;
+    state2.loading = true;
+    state2.lastFetchAt = Date.now();
     try {
-      setBoard(await fetchBoard(state.watchId));
+      setBoard(await fetchBoard(state2.watchId));
     } catch (error) {
       LogInfo("Chain watch board fetch failed:", error);
       if (error && (error.status === 403 || error.status === 404)) {
         setBoard(null);
       }
     } finally {
-      state.loading = false;
-      render();
+      state2.loading = false;
+      render2();
     }
   }
   async function load({ force = false } = {}) {
-    state.lastListAt = Date.now();
-    state.watches = await getActiveWatches({ force });
-    if (!state.watches.some((watch5) => watch5.id === state.watchId)) {
-      state.watchId = state.watches.length ? state.watches[0].id : null;
-      state.board = null;
+    state2.lastListAt = Date.now();
+    state2.watches = await getActiveWatches({ force });
+    if (!state2.watches.some((watch5) => watch5.id === state2.watchId)) {
+      state2.watchId = state2.watches.length ? state2.watches[0].id : null;
+      state2.board = null;
     }
-    if (state.watchId === null) {
-      state.board = null;
-      render();
+    if (state2.watchId === null) {
+      state2.board = null;
+      render2();
       return;
     }
-    const cached = cachedBoard(state.watchId);
-    if (cached && cached.timestamp > state.lastFetchAt) {
-      state.lastFetchAt = cached.timestamp;
+    const cached = cachedBoard(state2.watchId);
+    if (cached && cached.timestamp > state2.lastFetchAt) {
+      state2.lastFetchAt = cached.timestamp;
       setBoard(cached.board);
     }
-    render();
-    if (state.watchId !== null && (force || Date.now() - state.lastFetchAt > BOARD_FRESH_MS)) {
+    render2();
+    if (state2.watchId !== null && (force || Date.now() - state2.lastFetchAt > BOARD_FRESH_MS)) {
       await refreshBoard();
     }
   }
   function pollDue(now) {
-    if (document.hidden || root.offsetParent === null || state.loading || state.busy) {
+    if (document.hidden || root.offsetParent === null || state2.loading || state2.busy) {
       return false;
     }
-    if (state.watchId === null) {
-      return now - state.lastListAt > LIST_RECHECK_MS;
+    if (state2.watchId === null) {
+      return now - state2.lastListAt > LIST_RECHECK_MS;
     }
     const sinceHour = now % HOUR_MS2;
-    if (sinceHour > 2e4 && state.lastFetchAt < now - sinceHour) {
+    if (sinceHour > 2e4 && state2.lastFetchAt < now - sinceHour) {
       return true;
     }
     let interval = POLL_IDLE_MS;
     if (getPrefs().expanded) {
       interval = POLL_EXPANDED_MS;
-    } else if (isCheckedIn() || state.board && state.board.slots.some((slot) => slot.signups.some((signup) => signup.is_me))) {
+    } else if (isCheckedIn() || state2.board && state2.board.slots.some((slot) => slot.signups.some((signup) => signup.is_me))) {
       interval = POLL_ENGAGED_MS;
     }
-    return now - state.lastFetchAt > interval;
+    return now - state2.lastFetchAt > interval;
   }
   function tick() {
     if (!root || !root.isConnected) {
@@ -1718,19 +2509,19 @@ ${text}`) && onclick?.();
     }
     const now = Date.now();
     const timer4 = readChainTimer();
-    updateAlert({ timer: timer4, armed: isArmed(), test: now < state.testUntil });
+    updateAlert({ timer: timer4, armed: isArmed(), test: now < state2.testUntil });
     const chainActive = !!timer4 && timer4.active;
-    if (chainActive !== state.chainActive) {
-      state.chainActive = chainActive;
-      render();
-    } else if (state.flash && now > state.flash.until) {
-      state.flash = null;
-      render();
+    if (chainActive !== state2.chainActive) {
+      state2.chainActive = chainActive;
+      render2();
+    } else if (state2.flash && now > state2.flash.until) {
+      state2.flash = null;
+      render2();
     } else if (++tickCount % 15 === 0) {
-      render();
+      render2();
     }
     if (pollDue(now)) {
-      if (state.watchId === null) {
+      if (state2.watchId === null) {
         load();
       } else {
         refreshBoard();
@@ -1744,13 +2535,13 @@ ${text}`) && onclick?.();
     stopAlert();
   }
   async function act(work, successText, failureText) {
-    if (state.busy || state.watchId === null) return;
-    state.busy = true;
-    render();
+    if (state2.busy || state2.watchId === null) return;
+    state2.busy = true;
+    render2();
     try {
-      const board = await work(state.watchId);
+      const board = await work(state2.watchId);
       if (board) {
-        state.lastFetchAt = Date.now();
+        state2.lastFetchAt = Date.now();
         setBoard(board);
       }
       setFlash(successText);
@@ -1758,43 +2549,43 @@ ${text}`) && onclick?.();
       LogInfo("Chain watch action failed:", error);
       setFlash(errorMessage(error, failureText), true);
     } finally {
-      state.busy = false;
-      render();
+      state2.busy = false;
+      render2();
     }
   }
   function markSearchResult(playerId, checkedIn) {
-    for (const member of state.ui.searchResults || []) {
+    for (const member of state2.ui.searchResults || []) {
       if (Number(member.player_id) === playerId) member.checked_in = checkedIn;
     }
   }
-  function onClick(event) {
+  function onClick2(event) {
     const target = event.target.closest("[data-action]");
     if (!target || !root.contains(target)) return;
     const { action } = target.dataset;
     switch (action) {
       case "toggle":
-        if (!state.board) return;
+        if (!state2.board) return;
         setPrefs({ expanded: !getPrefs().expanded });
-        render();
-        if (getPrefs().expanded && Date.now() - state.lastFetchAt > BOARD_FRESH_MS) {
+        render2();
+        if (getPrefs().expanded && Date.now() - state2.lastFetchAt > BOARD_FRESH_MS) {
           refreshBoard();
         }
         break;
       case "settings":
-        state.settingsOpen = !state.settingsOpen;
-        if (state.settingsOpen) renderSettingsRegion();
-        render();
+        state2.settingsOpen = !state2.settingsOpen;
+        if (state2.settingsOpen) renderSettingsRegion();
+        render2();
         break;
       case "test-alert":
-        state.testUntil = Date.now() + TEST_ALERT_MS;
+        state2.testUntil = Date.now() + TEST_ALERT_MS;
         updateAlert({ timer: readChainTimer(), armed: isArmed(), test: true });
         break;
       case "refresh":
         load({ force: true });
         break;
       case "slot":
-        state.ui.selectedSlot = state.ui.selectedSlot === target.dataset.slot ? null : target.dataset.slot;
-        render();
+        state2.ui.selectedSlot = state2.ui.selectedSlot === target.dataset.slot ? null : target.dataset.slot;
+        render2();
         break;
       case "checkin":
         act((id) => checkIn(id), "You are checked in.", "Could not check you in.");
@@ -1836,7 +2627,7 @@ ${text}`) && onclick?.();
       case "signup": {
         const { slot } = target.dataset;
         act(
-          (id) => claimSlot(id, slot, getPrefs().dmReminder && hasDms(state.board)),
+          (id) => claimSlot(id, slot, getPrefs().dmReminder && hasDms(state2.board)),
           `Signed up for ${slotLabel(Date.parse(slot))} TCT.`,
           "Could not sign you up."
         );
@@ -1864,33 +2655,33 @@ ${text}`) && onclick?.();
   }
   function runSearch(query) {
     searchTimer = setTimeout(async () => {
-      const watchId = state.watchId;
-      state.ui.searchLoading = true;
-      render();
+      const watchId = state2.watchId;
+      state2.ui.searchLoading = true;
+      render2();
       try {
         const results = await searchMembers(watchId, query);
-        if (state.ui.searchQuery.trim() === query) {
-          state.ui.searchResults = results;
+        if (state2.ui.searchQuery.trim() === query) {
+          state2.ui.searchResults = results;
         }
       } catch (error) {
-        state.ui.searchResults = null;
+        state2.ui.searchResults = null;
         setFlash(errorMessage(error, "Could not search the faction members."), true);
       } finally {
-        state.ui.searchLoading = false;
-        render();
+        state2.ui.searchLoading = false;
+        render2();
       }
     }, 350);
   }
   function onInput(event) {
     const target = event.target;
     if (target.dataset.role === "member-search") {
-      state.ui.searchQuery = target.value;
+      state2.ui.searchQuery = target.value;
       clearTimeout(searchTimer);
       const query = target.value.trim();
       if (query.length < 2) {
-        if (state.ui.searchResults) {
-          state.ui.searchResults = null;
-          render();
+        if (state2.ui.searchResults) {
+          state2.ui.searchResults = null;
+          render2();
         }
         return;
       }
@@ -1907,13 +2698,13 @@ ${text}`) && onclick?.();
         break;
     }
   }
-  function onChange(event) {
+  function onChange2(event) {
     const target = event.target;
     if (target.dataset.role === "watch-picker") {
-      state.watchId = Number(target.value);
-      state.board = null;
-      state.lastFetchAt = 0;
-      state.ui = { selectedSlot: null, searchQuery: "", searchResults: null, searchLoading: false };
+      state2.watchId = Number(target.value);
+      state2.board = null;
+      state2.lastFetchAt = 0;
+      state2.ui = { selectedSlot: null, searchQuery: "", searchResults: null, searchLoading: false };
       load();
       return;
     }
@@ -1942,7 +2733,7 @@ ${text}`) && onclick?.();
       default:
         return;
     }
-    render();
+    render2();
   }
   function mount(anchor) {
     root = document.createElement("div");
@@ -1955,30 +2746,30 @@ ${text}`) && onclick?.();
       panel: root.querySelector(".nfh-cw-panel")
     };
     renderedHtml = {};
-    state.settingsOpen = false;
-    root.addEventListener("click", onClick);
+    state2.settingsOpen = false;
+    root.addEventListener("click", onClick2);
     root.addEventListener("input", onInput);
-    root.addEventListener("change", onChange);
+    root.addEventListener("change", onChange2);
     anchor.insertAdjacentElement("afterend", root);
-    if (state.watchId === null) {
-      state.watches = cachedWatches();
-      state.watchId = state.watches.length ? state.watches[0].id : null;
+    if (state2.watchId === null) {
+      state2.watches = cachedWatches();
+      state2.watchId = state2.watches.length ? state2.watches[0].id : null;
     }
-    if (state.watchId !== null && !state.board) {
-      const cached = cachedBoard(state.watchId);
+    if (state2.watchId !== null && !state2.board) {
+      const cached = cachedBoard(state2.watchId);
       if (cached) {
-        state.lastFetchAt = cached.timestamp;
+        state2.lastFetchAt = cached.timestamp;
         setBoard(cached.board);
       }
     }
-    render();
+    render2();
     if (!ticker) {
       ticker = setInterval(tick, 1e3);
     }
     load();
     LogInfo("Chain watch bar inserted");
   }
-  function init() {
+  function init2() {
     applyWallMarking();
     if (!isOwnFactionMainTab()) return;
     ensureInjected({
@@ -1990,7 +2781,7 @@ ${text}`) && onclick?.();
   var chain_watch_default = {
     name: "chain-watch",
     pages: [PageType.Faction],
-    init
+    init: init2
   };
 
   // src/core/user.js
@@ -2001,7 +2792,7 @@ ${text}`) && onclick?.();
     try {
       const saved2 = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || "null");
       return saved2 && saved2.role || "";
-    } catch (e) {
+    } catch (e2) {
       return "";
     }
   }
@@ -2048,7 +2839,7 @@ ${text}`) && onclick?.();
     let saved2 = null;
     try {
       saved2 = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     const known2 = Boolean(saved2 && has(saved2));
     const fresh2 = known2 && saved2.timestamp && Date.now() - saved2.timestamp < PERMISSIONS_CACHE_TTL_MS;
@@ -2063,7 +2854,7 @@ ${text}`) && onclick?.();
     try {
       const cached = JSON.parse(localStorage.getItem(PERMISSIONS_CACHE_KEY));
       return cached && Array.isArray(cached.permissions) ? cached.permissions : null;
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -2077,7 +2868,7 @@ ${text}`) && onclick?.();
       if (cached && Array.isArray(cached.permissions) && cached.timestamp && Date.now() - cached.timestamp < PERMISSIONS_CACHE_TTL_MS) {
         return cached.permissions;
       }
-    } catch (e) {
+    } catch (e2) {
     }
     try {
       const result = await api("/user/get-own-permissions");
@@ -2105,8 +2896,8 @@ ${text}`) && onclick?.();
         return JSON.parse(
           getItem("hiddenShitlistCategories") || "[]"
         );
-      } catch (e) {
-        console.error("Error parsing hidden categories:", e);
+      } catch (e2) {
+        console.error("Error parsing hidden categories:", e2);
         return [];
       }
     },
@@ -2143,7 +2934,7 @@ ${text}`) && onclick?.();
       let stored = null;
       try {
         stored = getItem("nfhShowReputation");
-      } catch (e) {
+      } catch (e2) {
       }
       if (stored !== null) return stored === "true";
       return inRevivingFaction() !== false;
@@ -2160,7 +2951,7 @@ ${text}`) && onclick?.();
       if (reviving !== false) return true;
       try {
         return getItem("nfhShowActiveContract") === "true";
-      } catch (e) {
+      } catch (e2) {
         return false;
       }
     },
@@ -2189,9 +2980,9 @@ ${text}`) && onclick?.();
     setPanelView: (view3) => setItem("nfhPanelView", view3 === "compact" || view3 === "auto" ? view3 : "full"),
     // Whether sections the member collapsed stay collapsed on the next profile.
     isRememberCollapsed: () => readString("nfhPanelRemember") !== "false",
-    setRememberCollapsed: (remember2) => {
-      setItem("nfhPanelRemember", String(remember2));
-      if (!remember2) setItem("nfhPanelCollapsed", "[]");
+    setRememberCollapsed: (remember3) => {
+      setItem("nfhPanelRemember", String(remember3));
+      if (!remember3) setItem("nfhPanelCollapsed", "[]");
     },
     getCollapsedSections: () => readList("nfhPanelCollapsed"),
     setSectionCollapsed: (key, collapsed2) => {
@@ -2224,7 +3015,7 @@ ${text}`) && onclick?.();
   function readString(key) {
     try {
       return getItem(key);
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -2232,7 +3023,7 @@ ${text}`) && onclick?.();
     try {
       const value = JSON.parse(getItem(key) || "[]");
       return Array.isArray(value) ? value.map(String) : [];
-    } catch (e) {
+    } catch (e2) {
       return [];
     }
   }
@@ -2341,28 +3132,28 @@ ${text}`) && onclick?.();
         if (!wanted.has(child)) child.remove();
       }
     }
-    for (const block2 of blocks2) {
-      if (!block2.parentElement || block2.parentElement !== left && block2.parentElement !== right) left.appendChild(block2);
+    for (const block3 of blocks2) {
+      if (!block3.parentElement || block3.parentElement !== left && block3.parentElement !== right) left.appendChild(block3);
     }
     const narrow = flow.clientWidth > 0 && flow.clientWidth < NARROW_PX;
-    const focused = blocks2.find((block2) => block2.contains(document.activeElement));
+    const focused = blocks2.find((block3) => block3.contains(document.activeElement));
     const target = [[], []];
     const height = [0, 0];
-    for (const block2 of blocks2) {
+    for (const block3 of blocks2) {
       let side;
       if (narrow) side = 0;
-      else if (block2 === focused) side = block2.parentElement === right ? 1 : 0;
+      else if (block3 === focused) side = block3.parentElement === right ? 1 : 0;
       else side = height[1] < height[0] ? 1 : 0;
-      target[side].push(block2);
-      height[side] += block2.offsetHeight + 8;
+      target[side].push(block3);
+      height[side] += block3.offsetHeight + 8;
     }
     for (const [index, col] of [left, right].entries()) {
       const current2 = [...col.children];
       const want = target[index];
       if (current2.length === want.length && current2.every((child, i) => child === want[i])) continue;
-      for (const block2 of want) {
-        if (block2 === focused && block2.parentElement === col) continue;
-        col.appendChild(block2);
+      for (const block3 of want) {
+        if (block3 === focused && block3.parentElement === col) continue;
+        col.appendChild(block3);
       }
     }
     flow.classList.toggle("nfh-flow--single", target[1].length === 0);
@@ -2370,11 +3161,11 @@ ${text}`) && onclick?.();
   }
 
   // src/features/profile-panel/panel.js
-  var PANEL_ID = "nfh-profile-panel";
+  var PANEL_ID2 = "nfh-profile-panel";
   var ANCHOR = ".profile-wrapper";
   var sections = /* @__PURE__ */ new Map();
   var blocks = /* @__PURE__ */ new Map();
-  var panel = null;
+  var panel2 = null;
   var panelPlayer = null;
   var mounting = null;
   var renderQueued = false;
@@ -2388,8 +3179,8 @@ ${text}`) && onclick?.();
   };
   var COG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>';
   onSettingsChanged(() => {
-    if (panel && panel.root.isConnected) {
-      placePanel(panel.root);
+    if (panel2 && panel2.root.isConnected) {
+      placePanel(panel2.root);
     }
     scheduleRender();
   });
@@ -2403,7 +3194,7 @@ ${text}`) && onclick?.();
     settingsOpener = open;
   }
   function settingsHost() {
-    return panel ? panel.settings : null;
+    return panel2 ? panel2.settings : null;
   }
   function refreshPanel() {
     scheduleRender();
@@ -2414,8 +3205,8 @@ ${text}`) && onclick?.();
       sections.clear();
       blocks.clear();
       viewOverride = null;
-      if (panel) panel.root.remove();
-      panel = null;
+      if (panel2) panel2.root.remove();
+      panel2 = null;
     }
     panelPlayer = playerId;
   }
@@ -2425,38 +3216,38 @@ ${text}`) && onclick?.();
     queueMicrotask(async () => {
       renderQueued = false;
       if (!IsPage(PageType.Profile)) return;
-      if (!hasContent()) {
-        if (panel) panel.root.remove();
+      if (!hasContent2()) {
+        if (panel2) panel2.root.remove();
         return;
       }
       if (!await ensurePanel()) return;
-      render2();
+      render3();
     });
   }
-  function hasContent() {
+  function hasContent2() {
     for (const spec of sections.values()) {
       if (spec.message || spec.fact || spec.block) return true;
     }
     return false;
   }
   async function ensurePanel() {
-    if (panel && panel.root.isConnected) return true;
-    if (panel && !panel.root.isConnected) {
+    if (panel2 && panel2.root.isConnected) return true;
+    if (panel2 && !panel2.root.isConnected) {
       const anchor = document.querySelector(ANCHOR);
       if (anchor) {
-        placePanel(panel.root);
+        placePanel(panel2.root);
         return true;
       }
     }
     if (!mounting) {
       mounting = waitForElm(ANCHOR).then(() => {
         mounting = null;
-        if (!panel) panel = buildPanel();
-        placePanel(panel.root);
+        if (!panel2) panel2 = buildPanel();
+        placePanel(panel2.root);
       });
     }
     await mounting;
-    return Boolean(panel);
+    return Boolean(panel2);
   }
   function placePanel(root4) {
     const anchor = document.querySelector(ANCHOR);
@@ -2469,7 +3260,7 @@ ${text}`) && onclick?.();
   }
   function buildPanel() {
     const root4 = document.createElement("section");
-    root4.id = PANEL_ID;
+    root4.id = PANEL_ID2;
     root4.className = "nfh-panel nfh-pp";
     root4.setAttribute("aria-label", BRAND.panel);
     root4.innerHTML = `
@@ -2490,7 +3281,7 @@ ${text}`) && onclick?.();
     const view3 = root4.querySelector('[data-pp="view"]');
     view3.addEventListener("click", () => {
       viewOverride = !root4.classList.contains("nfh-panel--compact");
-      render2();
+      render3();
     });
     root4.querySelector('[data-pp="settings"]').addEventListener("click", () => {
       if (settingsOpener) settingsOpener();
@@ -2516,15 +3307,15 @@ ${text}`) && onclick?.();
   function ordered() {
     return [...sections.entries()].sort((a, b) => (a[1].order ?? 50) - (b[1].order ?? 50));
   }
-  function render2() {
-    if (!panel) return;
+  function render3() {
+    if (!panel2) return;
     const list = ordered();
-    panel.messages.replaceChildren(
+    panel2.messages.replaceChildren(
       ...list.filter(([, spec]) => spec.message).map(([key, spec]) => messageElement(key, spec.message))
     );
-    const facts = list.filter(([, spec]) => spec.fact);
-    panel.facts.hidden = facts.length === 0;
-    panel.facts.replaceChildren(...facts.flatMap(([key, spec]) => factElements(key, spec.fact)));
+    const facts2 = list.filter(([, spec]) => spec.fact);
+    panel2.facts.hidden = facts2.length === 0;
+    panel2.facts.replaceChildren(...facts2.flatMap(([key, spec]) => factElements(key, spec.fact)));
     renderCompact(list);
     renderBlocks(list);
   }
@@ -2551,27 +3342,27 @@ ${text}`) && onclick?.();
   function renderBlocks(list) {
     const wanted = list.filter(([, spec]) => spec.block);
     const keys = new Set(wanted.map(([key]) => key));
-    for (const [key, block2] of blocks) {
+    for (const [key, block3] of blocks) {
       if (!keys.has(key)) {
-        block2.element.remove();
+        block3.element.remove();
         blocks.delete(key);
       }
     }
     for (const [key, spec] of wanted) {
-      const block2 = blocks.get(key) || createBlock(key);
-      block2.title.textContent = spec.block.title;
-      block2.meta.textContent = spec.block.meta || "";
-      if (block2.content !== spec.block.body) {
-        block2.body.replaceChildren(spec.block.body);
-        block2.content = spec.block.body;
+      const block3 = blocks.get(key) || createBlock(key);
+      block3.title.textContent = spec.block.title;
+      block3.meta.textContent = spec.block.meta || "";
+      if (block3.content !== spec.block.body) {
+        block3.body.replaceChildren(spec.block.body);
+        block3.content = spec.block.body;
       }
     }
     layoutBlocks();
   }
   function layoutBlocks() {
-    if (!panel) return;
+    if (!panel2) return;
     const order = ordered().filter(([, spec]) => spec.block).map(([key]) => blocks.get(key)?.element).filter(Boolean);
-    balanceFlow(panel.flow, order);
+    balanceFlow(panel2.flow, order);
   }
   function createBlock(key) {
     const element = document.createElement("div");
@@ -2592,15 +3383,15 @@ ${text}`) && onclick?.();
       if (SettingsManager.isRememberCollapsed()) SettingsManager.setSectionCollapsed(key, !open);
       layoutBlocks();
     });
-    const block2 = {
+    const block3 = {
       element,
       title: element.querySelector(".nfh-pp-block-title"),
       meta: element.querySelector(".nfh-block__meta"),
       body,
       content: null
     };
-    blocks.set(key, block2);
-    return block2;
+    blocks.set(key, block3);
+    return block3;
   }
   function isCompact(list) {
     if (viewOverride !== null) return viewOverride;
@@ -2611,10 +3402,10 @@ ${text}`) && onclick?.();
   }
   function renderCompact(list) {
     const compact = isCompact(list);
-    panel.root.classList.toggle("nfh-panel--compact", compact);
-    panel.view.textContent = compact ? "Expand" : "Compact";
-    panel.view.setAttribute("aria-pressed", String(compact));
-    panel.compact.hidden = !compact;
+    panel2.root.classList.toggle("nfh-panel--compact", compact);
+    panel2.view.textContent = compact ? "Expand" : "Compact";
+    panel2.view.setAttribute("aria-pressed", String(compact));
+    panel2.compact.hidden = !compact;
     if (!compact) return;
     const tags = list.flatMap(([, spec]) => spec.compact || []);
     const lines = list.map(([, spec]) => spec.compactLine).filter(Boolean);
@@ -2626,8 +3417,8 @@ ${text}`) && onclick?.();
       html += `<div class="nfh-pp-tags"><span class="nfh-tag">Nothing on record</span></div>`;
     }
     html += lines.map((line) => `<div class="nfh-pp-line">${line}</div>`).join("");
-    panel.compact.innerHTML = html;
-    panel.compact.hidden = html === "";
+    panel2.compact.innerHTML = html;
+    panel2.compact.hidden = html === "";
   }
 
   // src/features/contracts.js
@@ -2709,9 +3500,9 @@ ${text}`) && onclick?.();
   }
   function contractSection(contract) {
     const factionName = getProfileFaction()?.name;
-    const who = factionName ? ` \xB7 ${escapeHtml(factionName)}` : "";
+    const who2 = factionName ? ` \xB7 ${escapeHtml(factionName)}` : "";
     const started3 = `${formatDateTime(parseApiUtcDate(contract.contract_start_date))} TCT`;
-    const summary = [...contractRuleLines(contract), contract.is_premium ? "Premium" : "", `Since ${started3}`].filter(Boolean).map((part2) => `<span>${escapeHtml(part2)}</span>`).join("");
+    const summary2 = [...contractRuleLines(contract), contract.is_premium ? "Premium" : "", `Since ${started3}`].filter(Boolean).map((part2) => `<span>${escapeHtml(part2)}</span>`).join("");
     const rules = Array.isArray(contract.rules) ? contract.rules : [];
     const items = rules.length > 1 ? rules.map((rule, index) => [`Rule ${index + 1}`, rule]) : [
       ["Revive chance", `${contract.rule_revive_chance_percentage}% or higher`],
@@ -2728,7 +3519,7 @@ ${text}`) && onclick?.();
     return {
       order: 20,
       flagged: true,
-      message: { tone: "info", html: `<b>Revive contract${who}</b>${summary}`, keepInCompact: true },
+      message: { tone: "info", html: `<b>Revive contract${who2}</b>${summary2}`, keepInCompact: true },
       block: { title: "Revive contract", meta: "Active", body }
     };
   }
@@ -2752,7 +3543,7 @@ ${text}`) && onclick?.();
         if (!parsed || !parsed.timestamp || now - parsed.timestamp >= REPUTATION_CACHE_TTL_MS) {
           keysToRemove.push(key);
         }
-      } catch (e) {
+      } catch (e2) {
         keysToRemove.push(key);
       }
     }
@@ -2769,7 +3560,7 @@ ${text}`) && onclick?.();
           LogInfo(`Reputation cache hit for player ${playerId}`);
           return parsed.data;
         }
-      } catch (e) {
+      } catch (e2) {
       }
     }
     LogInfo(`Fetching reputation for player ${playerId}`);
@@ -2943,61 +3734,6 @@ ${text}`) && onclick?.();
     return true;
   }
 
-  // src/core/capabilities.js
-  var CACHE_KEY = "nfhCapabilities";
-  var TTL_MS = 15 * 60 * 1e3;
-  var RETRY_MS = 60 * 1e3;
-  var NOTHING = { known: false, family: null, features: [] };
-  var current = NOTHING;
-  var keyId = () => (getApiToken() || "").split("|")[0];
-  function readCache() {
-    try {
-      const saved2 = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      return saved2 && saved2.key === keyId() && Array.isArray(saved2.features) ? saved2 : null;
-    } catch (e) {
-      return null;
-    }
-  }
-  function capabilities() {
-    return current;
-  }
-  function allowed(feature) {
-    return !BRAND.gated || !feature || current.features.includes(feature);
-  }
-  async function refreshCapabilities() {
-    if (!BRAND.gated || !getApiToken()) return false;
-    const key = keyId();
-    try {
-      const reply = await api("/capabilities");
-      const features2 = Array.isArray(reply.features) ? reply.features : [];
-      const changed = !current.known || features2.join() !== current.features.join();
-      current = { known: true, family: reply.family || null, features: features2 };
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: Date.now(), family: current.family, features: features2 }));
-      } catch (e) {
-      }
-      return changed;
-    } catch (error) {
-      LogInfo("[capabilities]", error);
-      return false;
-    }
-  }
-  function initCapabilities(ready) {
-    if (!BRAND.gated) {
-      ready();
-      return;
-    }
-    const saved2 = readCache();
-    if (saved2) current = { known: true, family: saved2.family, features: saved2.features };
-    ready();
-    if (saved2 && Date.now() - saved2.at < TTL_MS) return;
-    const ask3 = async () => {
-      if (await refreshCapabilities()) ready();
-      else if (!current.known && getApiToken()) setTimeout(() => !document.hidden && ask3(), RETRY_MS);
-    };
-    ask3();
-  }
-
   // src/core/cache-sync.js
   var CACHE_CHECK_INTERVAL = 5 * 60 * 1e3;
   var stores = [];
@@ -3117,7 +3853,7 @@ ${text}`) && onclick?.();
     let pending4 = null;
     try {
       pending4 = JSON.parse(localStorage.getItem("nfhPendingUpdate"));
-    } catch (e) {
+    } catch (e2) {
       pending4 = null;
     }
     if (!pending4 || pending4.version !== githubVersion) {
@@ -3167,26 +3903,26 @@ ${text}`) && onclick?.();
     [Connection.Rejected]: `${BRAND.script} has been disconnected from ${BRAND.site}, so this may be missing or out of date.`,
     [Connection.Unreachable]: `${BRAND.script} cannot reach ${BRAND.site} right now: this may be missing or out of date.`
   };
-  var canConnect = (state10) => state10 === Connection.Missing || state10 === Connection.Rejected;
+  var canConnect = (state11) => state11 === Connection.Missing || state11 === Connection.Rejected;
   function pending() {
     const saved2 = getValue(PENDING_KEY, null);
     if (!saved2 || typeof saved2 !== "object" || !saved2.secret || !saved2.url) return null;
     return saved2.expires > Date.now() ? saved2 : null;
   }
-  function isHidden(state10) {
+  function isHidden(state11) {
     try {
       const hidden = JSON.parse(localStorage.getItem(HIDDEN_KEY) || "null");
-      return Boolean(hidden) && hidden.state === state10 && Date.now() - hidden.at < HIDE_FOR_MS;
-    } catch (e) {
+      return Boolean(hidden) && hidden.state === state11 && Date.now() - hidden.at < HIDE_FOR_MS;
+    } catch (e2) {
       return false;
     }
   }
-  function bannerHtml(state10) {
+  function bannerHtml(state11) {
     const button3 = (attribute, label) => `<button type="button" class="torn-btn" ${attribute}>${label}</button>`;
     const dismiss = '<button type="button" class="nfh-connect-dismiss" data-nfh-connect-dismiss aria-label="Hide" title="Hide for a day">&times;</button>';
     if (phase && phase.kind === "connected") {
-      const who = phase.name ? ` as <strong>${escapeHtml(phase.name)}</strong>` : "";
-      return `<span class="nfh-connect-text">${BRAND.script} is connected${who}. Reloading the page...</span>`;
+      const who2 = phase.name ? ` as <strong>${escapeHtml(phase.name)}</strong>` : "";
+      return `<span class="nfh-connect-text">${BRAND.script} is connected${who2}. Reloading the page...</span>`;
     }
     if (phase && phase.kind === "starting") {
       return `<span class="nfh-connect-text">Asking ${BRAND.site} for a connection...</span>`;
@@ -3195,13 +3931,13 @@ ${text}`) && onclick?.();
       return `<span class="nfh-connect-text"><strong>Finish connecting on ${BRAND.site}.</strong> Approve there, then come back: this page picks it up by itself.</span><a class="torn-btn nfh-connect-link" href="${escapeHtml(phase.url)}" target="_blank" rel="noopener" data-nfh-connect-open>Open ${BRAND.site}</a>` + button3("data-nfh-connect-cancel", "Cancel");
     }
     const failed2 = phase && phase.kind === "failed" ? ` <span class="nfh-connect-error">${escapeHtml(phase.message)}</span>` : "";
-    const actions = canConnect(state10) ? button3("data-nfh-connect", state10 === Connection.Rejected ? "Reconnect" : "Connect") + (BRAND.manualKey ? '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>' : "") : "";
-    return `<span class="nfh-connect-text">${STATE_TEXT[state10]}${failed2}</span>${actions}${dismiss}`;
+    const actions = canConnect(state11) ? button3("data-nfh-connect", state11 === Connection.Rejected ? "Reconnect" : "Connect") + (BRAND.manualKey ? '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>' : "") : "";
+    return `<span class="nfh-connect-text">${STATE_TEXT[state11]}${failed2}</span>${actions}${dismiss}`;
   }
   function renderBanner() {
-    const state10 = connectionState();
+    const state11 = connectionState();
     const busy2 = phase !== null && phase.kind !== "failed";
-    const show = busy2 || state10 !== Connection.Connected && !isHidden(state10);
+    const show = busy2 || state11 !== Connection.Connected && !isHidden(state11);
     let banner = document.getElementById(BANNER_ID);
     if (!show) {
       if (banner) banner.remove();
@@ -3214,17 +3950,17 @@ ${text}`) && onclick?.();
       banner.setAttribute("role", "status");
       document.body.prepend(banner);
     }
-    const html = bannerHtml(state10);
+    const html = bannerHtml(state11);
     if (banner.__nfhHtml !== html) {
       banner.innerHTML = html;
       banner.__nfhHtml = html;
     }
     banner.classList.toggle("nfh-connect-banner--ok", Boolean(phase && phase.kind === "connected"));
-    banner.classList.toggle("nfh-connect-banner--danger", !busy2 && state10 === Connection.Rejected);
+    banner.classList.toggle("nfh-connect-banner--danger", !busy2 && state11 === Connection.Rejected);
   }
   function renderNotes() {
-    const state10 = connectionState();
-    const text = NOTE_TEXT[state10];
+    const state11 = connectionState();
+    const text = NOTE_TEXT[state11];
     for (const host of NOTE_HOSTS) {
       const element = document.querySelector(host.selector);
       if (!element) continue;
@@ -3239,19 +3975,19 @@ ${text}`) && onclick?.();
         note.className = NOTE_CLASS;
         element.insertAdjacentElement(host.place, note);
       }
-      const html = `<span>${text}</span>` + (canConnect(state10) ? ' <button type="button" class="nfh-connect-note-link" data-nfh-connect>Connect</button>' : "");
+      const html = `<span>${text}</span>` + (canConnect(state11) ? ' <button type="button" class="nfh-connect-note-link" data-nfh-connect>Connect</button>' : "");
       if (note.__nfhHtml !== html) {
         note.innerHTML = html;
         note.__nfhHtml = html;
       }
     }
   }
-  function render3() {
+  function render4() {
     renderBanner();
     renderNotes();
   }
   function renderSoon() {
-    render3();
+    render4();
     for (const delay of [800, 2500, 6e3]) setTimeout(renderNotes, delay);
   }
   function stopPolling() {
@@ -3262,7 +3998,7 @@ ${text}`) && onclick?.();
     stopPolling();
     setValue(PENDING_KEY, null);
     phase = { kind: "failed", message };
-    render3();
+    render4();
   }
   function schedulePoll() {
     stopPolling();
@@ -3284,7 +4020,7 @@ ${text}`) && onclick?.();
         setValue(PENDING_KEY, null);
         phase = { kind: "connected", name: reply.player && reply.player.name };
         setApiToken(reply.token);
-        render3();
+        render4();
         setTimeout(() => window.location.reload(), RELOAD_AFTER_MS);
         return;
       }
@@ -3301,7 +4037,7 @@ ${text}`) && onclick?.();
   }
   function wait(connection) {
     phase = { kind: "waiting", url: connection.url };
-    render3();
+    render4();
     schedulePoll();
   }
   async function startConnect() {
@@ -3310,12 +4046,12 @@ ${text}`) && onclick?.();
     if (!isPda) {
       try {
         tab = window.open("", "_blank");
-      } catch (e) {
+      } catch (e2) {
         tab = null;
       }
     }
     phase = { kind: "starting" };
-    render3();
+    render4();
     try {
       const playerId = Number(getUserscriptUsersPlayerId()) || null;
       const reply = await publicApi("/script/connect", {
@@ -3366,7 +4102,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     alert(`${BRAND.keyName} saved. Reload the page to load everything with it.`);
     return true;
   }
-  function onClick2(event) {
+  function onClick3(event) {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-nfh-connect]")) {
@@ -3380,24 +4116,24 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       stopPolling();
       setValue(PENDING_KEY, null);
       phase = null;
-      render3();
+      render4();
     } else if (target.closest("[data-nfh-connect-open]")) {
       setTimeout(poll, 1e3);
     } else if (target.closest("[data-nfh-connect-dismiss]")) {
       try {
         localStorage.setItem(HIDDEN_KEY, JSON.stringify({ state: connectionState(), at: Date.now() }));
-      } catch (e) {
+      } catch (e2) {
       }
       phase = null;
-      render3();
+      render4();
     }
   }
   var started = false;
   function initConnect() {
     if (started || window.top !== window.self) return;
     started = true;
-    document.addEventListener("click", onClick2);
-    onConnectionChange(render3);
+    document.addEventListener("click", onClick3);
+    onConnectionChange(render4);
     onNavigate(renderSoon);
     const resume = () => {
       if (!document.hidden && pending() && connectionState() !== Connection.Connected) poll();
@@ -3452,13 +4188,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function readJson2(key) {
     try {
       return JSON.parse(localStorage.getItem(key) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
   function cprState() {
-    const state10 = readJson2(CPR_KEY);
-    return state10 && state10.known && state10.sent ? state10 : { known: {}, sent: {} };
+    const state11 = readJson2(CPR_KEY);
+    return state11 && state11.known && state11.sent ? state11 : { known: {}, sent: {} };
   }
   var pending2 = /* @__PURE__ */ new Map();
   var uploadTimer = null;
@@ -3473,31 +4209,31 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (batch.length === 0) return;
     try {
       await api("/oc/cpr", { method: "POST", data: { cprs: batch.map(([, entry]) => entry) } });
-      const state10 = cprState();
-      for (const [key, entry] of batch) state10.sent[key] = entry.cpr;
-      localStorage.setItem(CPR_KEY, JSON.stringify(state10));
+      const state11 = cprState();
+      for (const [key, entry] of batch) state11.sent[key] = entry.cpr;
+      localStorage.setItem(CPR_KEY, JSON.stringify(state11));
       LogInfo(`OC Assistant sent ${batch.length} CPRs`);
     } catch (error) {
       console.error("[NFH] Could not send CPRs:", error);
     }
   }
   function learnCprs(crimes) {
-    const state10 = cprState();
+    const state11 = cprState();
     let changed = false;
     for (const crime of crimes) {
       for (const slot of crime.slots) {
         if (slot.occupied || slot.cpr === null) continue;
         const key = `${keyFor(crime.name)}|${keyFor(slot.name)}`;
-        if (state10.known[key] !== slot.cpr) {
-          state10.known[key] = slot.cpr;
+        if (state11.known[key] !== slot.cpr) {
+          state11.known[key] = slot.cpr;
           changed = true;
         }
-        if (state10.sent[key] !== slot.cpr) {
+        if (state11.sent[key] !== slot.cpr) {
           pending2.set(key, { crime: crime.name, role: slot.name, cpr: slot.cpr });
         }
       }
     }
-    if (changed) localStorage.setItem(CPR_KEY, JSON.stringify(state10));
+    if (changed) localStorage.setItem(CPR_KEY, JSON.stringify(state11));
     if (pending2.size > 0 && !uploadTimer) uploadTimer = setTimeout(upload, UPLOAD_DELAY_MS);
   }
   function knownCpr(board, crimeName2, roleName) {
@@ -3882,7 +4618,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       field.select();
       try {
         return document.execCommand("copy");
-      } catch (e) {
+      } catch (e2) {
         return false;
       }
     }
@@ -4029,19 +4765,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return btn;
   }
   function buildPanel2() {
-    const panel2 = document.createElement("section");
-    panel2.className = "nfh-panel nfh-script-panel";
-    panel2.setAttribute("aria-label", BRAND.scriptPanel);
-    panel2.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
+    const panel3 = document.createElement("section");
+    panel3.className = "nfh-panel nfh-script-panel";
+    panel3.setAttribute("aria-label", BRAND.scriptPanel);
+    panel3.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
     <div class="nfh-panel__body"><div class="nfh-facts">
       <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">${escapeHtml(refreshNote())}</span></div>
       <div class="nfh-fact nfh-fact--action nfh-script-panel__links"></div>
     </div></div>`;
-    panel2.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
-    panel2.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
-    return panel2;
+    panel3.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
+    panel3.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
+    return panel3;
   }
-  function init2() {
+  function init3() {
     ensureInjected({
       containerSelector: CONTAINER_SELECTOR,
       isPresent: () => !!document.getElementById(CHECK_UPDATES_ID),
@@ -4054,7 +4790,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var faction_buttons_default = {
     name: "faction-buttons",
     pages: [PageType.FactionControl],
-    init: init2
+    init: init3
   };
 
   // src/features/shitlist/render.js
@@ -4218,7 +4954,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
   }
   var isHospitalObserverSetup = false;
-  function init3() {
+  function init4() {
     if (isHospitalObserverSetup) return;
     isHospitalObserverSetup = true;
     LogInfo("Setting up hospital observer...");
@@ -4239,49 +4975,16 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var hospital_default = {
     name: "hospital",
     pages: [PageType.Hospital],
-    init: init3
+    init: init4
   };
 
-  // src/core/page-script.js
-  var nonce;
-  function pageNonce() {
-    if (nonce !== void 0) return nonce;
-    nonce = null;
-    for (const script of document.querySelectorAll("script")) {
-      const value = script.nonce || script.getAttribute("nonce");
-      if (value) {
-        nonce = value;
-        break;
-      }
-    }
-    return nonce;
-  }
-  function runInPage(source) {
-    const tag = document.createElement("script");
-    const value = pageNonce();
-    if (value) {
-      tag.nonce = value;
-      tag.setAttribute("nonce", value);
-    }
-    tag.textContent = source;
-    (document.head || document.documentElement).appendChild(tag);
-    tag.remove();
-  }
-  function pageWindow() {
-    try {
-      if (typeof unsafeWindow !== "undefined" && unsafeWindow) return unsafeWindow;
-    } catch (error) {
-    }
-    return window;
-  }
-
   // src/core/torn-editor.js
-  var REQUEST = "nfh:editor-request";
-  var RESPONSE = "nfh:editor-response";
-  var TIMEOUT_MS = 1500;
+  var REQUEST2 = "nfh:editor-request";
+  var RESPONSE2 = "nfh:editor-response";
+  var TIMEOUT_MS2 = 1500;
   var bridgeInstalled = false;
-  var nextId = 1;
-  function pageBridge(requestEvent, responseEvent) {
+  var nextId2 = 1;
+  function pageBridge2(requestEvent, responseEvent) {
     if (window.__nfhEditorBridge) return;
     window.__nfhEditorBridge = true;
     document.documentElement.setAttribute("data-nfh-editor-bridge", "1");
@@ -4329,7 +5032,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (bridgeInstalled) return;
     bridgeInstalled = true;
     try {
-      runInPage(`(${pageBridge.toString()})(${JSON.stringify(REQUEST)}, ${JSON.stringify(RESPONSE)});`);
+      runInPage(`(${pageBridge2.toString()})(${JSON.stringify(REQUEST2)}, ${JSON.stringify(RESPONSE2)});`);
     } catch (error) {
     }
   }
@@ -4352,12 +5055,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function ask(elementId, op, html) {
     installBridge();
     if (!document.documentElement.hasAttribute("data-nfh-editor-bridge")) return Promise.reject(new Error("The page script did not run."));
-    const id = nextId++;
+    const id = nextId2++;
     return new Promise((resolve, reject) => {
       const timer4 = setTimeout(() => {
-        document.removeEventListener(RESPONSE, listener);
+        document.removeEventListener(RESPONSE2, listener);
         reject(new Error("The editor did not answer."));
-      }, TIMEOUT_MS);
+      }, TIMEOUT_MS2);
       function listener(event) {
         let answer;
         try {
@@ -4367,12 +5070,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
         if (answer.id !== id) return;
         clearTimeout(timer4);
-        document.removeEventListener(RESPONSE, listener);
+        document.removeEventListener(RESPONSE2, listener);
         if (answer.ok) resolve(answer);
         else reject(new Error(answer.error || "The editor refused."));
       }
-      document.addEventListener(RESPONSE, listener);
-      document.dispatchEvent(new CustomEvent(REQUEST, { detail: JSON.stringify({ id, op, elementId, html }) }));
+      document.addEventListener(RESPONSE2, listener);
+      document.dispatchEvent(new CustomEvent(REQUEST2, { detail: JSON.stringify({ id, op, elementId, html }) }));
     });
   }
   function findEditor(root4) {
@@ -4610,7 +5313,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var CACHE_MS = 10 * 60 * 1e3;
   var DENIED_MS = 12 * 60 * 60 * 1e3;
   var KICK_WAIT_MS = 30 * 1e3;
-  var state2 = {
+  var state3 = {
     data: null,
     loading: null,
     open: /* @__PURE__ */ new Set(),
@@ -4636,17 +5339,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function load2() {
-    if (state2.data) return state2.data;
-    if (state2.loading) return state2.loading;
+    if (state3.data) return state3.data;
+    if (state3.loading) return state3.loading;
     const denied = readJson3(localStorage, DENIED_KEY);
     if (denied && Date.now() - denied < DENIED_MS) return null;
     const cached = readJson3(localStorage, CACHE_KEY2);
     if (cached && Date.now() - cached.at < CACHE_MS) {
-      state2.data = cached.data;
-      return state2.data;
+      state3.data = cached.data;
+      return state3.data;
     }
-    state2.loading = api("/faction-monitor/members").then((data) => {
-      state2.data = data;
+    state3.loading = api("/faction-monitor/members").then((data) => {
+      state3.data = data;
       writeJson(localStorage, CACHE_KEY2, { at: Date.now(), data });
       return data;
     }).catch((error) => {
@@ -4654,12 +5357,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       LogInfo("[kick-risk]", error);
       return null;
     }).finally(() => {
-      state2.loading = null;
+      state3.loading = null;
       schedule();
     });
-    return state2.loading;
+    return state3.loading;
   }
-  var memberById = (id) => (state2.data?.members || []).find((member) => member.player_id === Number(id)) || null;
+  var memberById = (id) => (state3.data?.members || []).find((member) => member.player_id === Number(id)) || null;
   function rows(root4) {
     return [...root4.querySelectorAll('[class*="rowWrapper___"]')].map((element) => {
       const link = element.querySelector('[class*="member___"] a[href*="profiles.php?XID="]');
@@ -4667,7 +5370,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       return { element, id, name: link ? link.textContent.trim() : null };
     });
   }
-  var hasModel = () => state2.data?.has_kick_risk !== false;
+  var hasModel = () => state3.data?.has_kick_risk !== false;
   var belowTarget = (member) => [...member.stats, ...member.missed].filter((stat) => stat.below_target).length;
   function badgeHtml(member) {
     if (!hasModel()) {
@@ -4693,7 +5396,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         badge.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          state2.open.has(row3.id) ? state2.open.delete(row3.id) : state2.open.add(row3.id);
+          state3.open.has(row3.id) ? state3.open.delete(row3.id) : state3.open.add(row3.id);
           schedule(0);
         });
         host.appendChild(badge);
@@ -4717,7 +5420,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         chip.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          state2.open.has(row3.id) ? state2.open.delete(row3.id) : state2.open.add(row3.id);
+          state3.open.has(row3.id) ? state3.open.delete(row3.id) : state3.open.add(row3.id);
           schedule(0);
         });
       }
@@ -4735,14 +5438,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       chip.setAttribute("aria-label", title);
     }
     let detail = row3.element.querySelector(":scope > .nfh-kr-detail");
-    if (member && state2.open.has(row3.id)) {
+    if (member && state3.open.has(row3.id)) {
       const html = detailHtml(member);
       if (!detail) {
         detail = document.createElement("div");
         detail.className = "nfh-cw nfh-kr-detail";
         detail.addEventListener("click", (event) => {
           if (event.target.closest('[data-kr="close"]')) {
-            state2.open.delete(row3.id);
+            state3.open.delete(row3.id);
             schedule(0);
           }
         });
@@ -4763,27 +5466,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function riskHtml(member) {
     const days = daysSince(member.last_action_at);
-    const parts = [];
+    const parts2 = [];
     if (member.departure_risk !== null && member.departure_risk !== void 0) {
       const delta = deltaText(member.risk_delta);
-      parts.push(
+      parts2.push(
         `<span class="nfh-kr-stat"><span class="nfh-cw-muted">Leave risk</span> <strong>${escapeHtml(Math.round(member.departure_risk))}%</strong>${delta ? ` <span class="nfh-cw-muted" title="Change in the member's overall risk since the run before">${escapeHtml(delta)}</span>` : ""}</span>`
       );
     }
     if (member.last_action_at !== void 0) {
       const at = member.last_action_at ? ` title="${escapeHtml(member.last_action_at.replace("T", " ").replace(/:\d\dZ$/, " TCT"))}"` : "";
-      parts.push(
+      parts2.push(
         `<span class="nfh-kr-stat${awayTier(days) ? " nfh-kr-stat--below" : ""}"${at}><span class="nfh-cw-muted">Last online</span> <strong>${escapeHtml(lastOnlineText(days))}</strong></span>`
       );
     }
     const why = (label, reasons) => reasons && reasons.length ? `<div class="nfh-kr-why"><span class="nfh-cw-muted">${label}:</span> ${escapeHtml(reasonsText(reasons))}</div>` : "";
-    const line = parts.length ? `<div class="nfh-kr-stats">${parts.join("")}</div>` : "";
+    const line = parts2.length ? `<div class="nfh-kr-stats">${parts2.join("")}</div>` : "";
     return line + why("Kick risk raised by", member.kick_reasons) + why("Leave risk raised by", member.departure_reasons);
   }
   function detailHtml(member) {
     const stats = member.stats.map((stat) => statHtml(stat, stat.key === "avg_daily_energy_spend_7" ? member.energy_change_pct : void 0)).join("");
     const missed = member.missed.length ? `<div class="nfh-kr-missed"><span class="nfh-cw-muted">Below target:</span> ${member.missed.map((stat) => statHtml(stat)).join("")}</div>` : "";
-    const monitor = state2.data?.monitor_url ? `<a href="${escapeHtml(state2.data.monitor_url)}" target="_blank" rel="noopener">Full monitor \u2197</a>` : "";
+    const monitor = state3.data?.monitor_url ? `<a href="${escapeHtml(state3.data.monitor_url)}" target="_blank" rel="noopener">Full monitor \u2197</a>` : "";
     const kick = !hasModel() ? "Faction monitor" : member.kick_risk === null || member.kick_risk === void 0 ? "No kick risk score" : `Kick risk ${Math.round(member.kick_risk)}%`;
     return `<div class="nfh-cw-bar nfh-kr-detail-head"><span class="nfh-cw-toggle">${kick}</span>
       <span class="nfh-cw-status">${member.kick_risk_note && member.departure_risk === void 0 ? escapeHtml(member.kick_risk_note) : ""}</span>
@@ -4805,7 +5508,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else if (reason) {
       html = `<span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text nfh-kr-reason"><b>Suggested reason:</b> ${escapeHtml(reason)}</span>
       <span class="nfh-kr-kick-end"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="fill">Fill in</button>
-      ${state2.data?.monitor_url ? `<a href="${escapeHtml(state2.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state2.data.has_targets ? "Targets" : "Set targets"} \u2197</a>` : ""}</span>`;
+      ${state3.data?.monitor_url ? `<a href="${escapeHtml(state3.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state3.data.has_targets ? "Targets" : "Set targets"} \u2197</a>` : ""}</span>`;
     } else {
       area?.remove();
       return;
@@ -4842,51 +5545,51 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (!row3?.id) return;
         const input = element.querySelector('input[class*="reasonInput___"]');
         const member = memberById(row3.id);
-        state2.pendingKick = { id: row3.id, name: row3.name, reason: input?.value.trim() || (member ? kickReason(member) : ""), at: Date.now() };
+        state3.pendingKick = { id: row3.id, name: row3.name, reason: input?.value.trim() || (member ? kickReason(member) : ""), at: Date.now() };
       },
       true
     );
   }
   function checkKick(root4) {
-    const pending4 = state2.pendingKick;
+    const pending4 = state3.pendingKick;
     if (!pending4) return;
     if (Date.now() - pending4.at > KICK_WAIT_MS) {
-      state2.pendingKick = null;
+      state3.pendingKick = null;
       return;
     }
     if (rows(root4).some((row3) => row3.id === pending4.id)) return;
-    state2.pendingKick = null;
+    state3.pendingKick = null;
     if (!allowed("faction.blacklist")) return;
-    state2.offer = { id: pending4.id, name: pending4.name, reason: pending4.reason, welcome: false, busy: false, done: false, error: null };
+    state3.offer = { id: pending4.id, name: pending4.name, reason: pending4.reason, welcome: false, busy: false, done: false, error: null };
   }
   function renderOffer(root4) {
-    let panel2 = document.getElementById("nfh-kr-blacklist");
-    const offer = state2.offer;
+    let panel3 = document.getElementById("nfh-kr-blacklist");
+    const offer = state3.offer;
     if (!offer) {
-      panel2?.remove();
+      panel3?.remove();
       return;
     }
-    if (!panel2) {
-      panel2 = document.createElement("div");
-      panel2.id = "nfh-kr-blacklist";
-      panel2.className = "nfh-cw nfh-kr-offer";
-      panel2.addEventListener("click", onOfferClick);
-      panel2.addEventListener("input", (event) => {
+    if (!panel3) {
+      panel3 = document.createElement("div");
+      panel3.id = "nfh-kr-blacklist";
+      panel3.className = "nfh-cw nfh-kr-offer";
+      panel3.addEventListener("click", onOfferClick);
+      panel3.addEventListener("input", (event) => {
         if (event.target.dataset.kr === "reason") offer.reason = event.target.value;
         if (event.target.dataset.kr === "welcome") offer.welcome = event.target.checked;
       });
-      root4.parentElement.insertBefore(panel2, root4);
+      root4.parentElement.insertBefore(panel3, root4);
     }
     const name = escapeHtml(offer.name || `#${offer.id}`);
     if (offer.done) {
-      panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status"></span>
+      panel3.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status"></span>
       <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">\u2715</button></div>
       <div class="nfh-kr-body"><div class="nfh-msg nfh-msg--success"><span class="nfh-msg__mark" aria-hidden="true">\u2713</span><span class="nfh-msg__text nfh-cw-ok">Added ${name} to the faction blacklist.</span></div></div>`;
       return;
     }
-    if (panel2.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
+    if (panel3.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
     offer.refresh = false;
-    panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status">${name} was kicked</span>
+    panel3.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status">${name} was kicked</span>
       <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">\u2715</button></div>
     <div class="nfh-kr-body"><div class="nfh-kr-block nfh-kr-offer-body">
       <div><strong>${name} was kicked.</strong> Add them to the faction blacklist?</div>
@@ -4899,10 +5602,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function onOfferClick(event) {
     const action = event.target.closest("[data-kr]")?.dataset.kr;
-    const offer = state2.offer;
+    const offer = state3.offer;
     if (!offer) return;
     if (action === "dismiss") {
-      state2.offer = null;
+      state3.offer = null;
       schedule(0);
     } else if (action === "blacklist" && !offer.busy) {
       if (!offer.reason.trim()) {
@@ -4932,7 +5635,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const root4 = document.querySelector(ROOT);
     if (!root4) return;
     checkKick(root4);
-    if (state2.data) for (const row3 of rows(root4)) decorateRow(row3);
+    if (state3.data) for (const row3 of rows(root4)) decorateRow(row3);
     renderOffer(root4);
   }
   function crimeOf(playerId) {
@@ -5185,10 +5888,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const fine of unpaid) {
       totals[fine.currency] = (totals[fine.currency] || 0) + (fine.amount || 0);
     }
-    const parts = Object.entries(totals).map(
+    const parts2 = Object.entries(totals).map(
       ([currency, amount]) => currency === "cash" ? `$${amount.toLocaleString("en-US")}` : `${amount.toLocaleString("en-US")} points`
     );
-    return `You owe ${parts.join(" and ")} in OC fines (${unpaid.length} unpaid).`;
+    return `You owe ${parts2.join(" and ")} in OC fines (${unpaid.length} unpaid).`;
   }
   function fineChipLabel(fine) {
     return [fine.player_name || `[${fine.player_id}]`, fine.penalty, fine.reason].filter(Boolean).join(" \xB7 ");
@@ -5275,33 +5978,33 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function scopeSelect(field, selected) {
     return `<select class="nfh-cw-input" data-field="${field}" aria-label="Where it shows">${Object.entries(SCOPE_LABELS).map(([value, label]) => `<option value="${value}"${value === selected ? " selected" : ""}>${label}</option>`).join("")}</select>`;
   }
-  function formHtml(state10) {
-    const form = state10.form;
+  function formHtml(state11) {
+    const form = state11.form;
     if (!form) return "";
     if (form.mode === "save") {
       return `<div class="nfh-mt-form">
       <input type="text" class="nfh-cw-input" data-field="name" maxlength="80" placeholder="Template name" value="${escapeHtml(form.name)}">
       <label class="nfh-cw-muted">Show in ${scopeSelect("scope", form.scope)}</label>
-      ${button2("save-confirm", state10.busy ? "Saving\u2026" : "Save template", { primary: true, disabled: state10.busy })}${button2("form-cancel", "Cancel")}
-      <div class="nfh-cw-muted nfh-mt-note">Saves the message as it is in the editor${state10.hasSubject ? ", and the subject" : ""}. Only you can see your templates.</div>
+      ${button2("save-confirm", state11.busy ? "Saving\u2026" : "Save template", { primary: true, disabled: state11.busy })}${button2("form-cancel", "Cancel")}
+      <div class="nfh-cw-muted nfh-mt-note">Saves the message as it is in the editor${state11.hasSubject ? ", and the subject" : ""}. Only you can see your templates.</div>
     </div>`;
     }
     return `<div class="nfh-mt-form">
     <input type="text" class="nfh-cw-input" data-field="name" maxlength="80" value="${escapeHtml(form.name)}" aria-label="Template name">
     <label class="nfh-cw-muted">Show in ${scopeSelect("scope", form.scope)}</label>
-    ${button2("rename-confirm", "Save", { primary: true, id: form.id, disabled: state10.busy })}${button2("form-cancel", "Cancel")}
+    ${button2("rename-confirm", "Save", { primary: true, id: form.id, disabled: state11.busy })}${button2("form-cancel", "Cancel")}
   </div>`;
   }
-  function confirmHtml(state10) {
-    const confirm2 = state10.confirm;
+  function confirmHtml(state11) {
+    const confirm2 = state11.confirm;
     if (!confirm2) return "";
     return `<div class="nfh-mt-confirm"><span>${escapeHtml(confirm2.text)}</span>
-    ${button2("confirm-yes", escapeHtml(confirm2.yes), { primary: true, disabled: state10.busy })}${button2("confirm-no", "Cancel")}</div>`;
+    ${button2("confirm-yes", escapeHtml(confirm2.yes), { primary: true, disabled: state11.busy })}${button2("confirm-no", "Cancel")}</div>`;
   }
-  function helpHtml(state10) {
-    if (!state10.help) return "";
-    const rows2 = PLACEHOLDERS.filter((placeholder) => !placeholder.where || placeholder.where === state10.page).map((placeholder) => `<li><code>{${placeholder.key}}</code> ${escapeHtml(placeholder.label)}</li>`).join("");
-    const recipient = state10.page === "messages" ? " Pick the recipient before you use a template with <code>{name}</code> or <code>{id}</code>." : "";
+  function helpHtml(state11) {
+    if (!state11.help) return "";
+    const rows2 = PLACEHOLDERS.filter((placeholder) => !placeholder.where || placeholder.where === state11.page).map((placeholder) => `<li><code>{${placeholder.key}}</code> ${escapeHtml(placeholder.label)}</li>`).join("");
+    const recipient = state11.page === "messages" ? " Pick the recipient before you use a template with <code>{name}</code> or <code>{id}</code>." : "";
     return `<div class="nfh-mt-help">
     <div>Write these in a template (in the message or the subject) and they are filled in when you use it:</div>
     <ul>${rows2}</ul>
@@ -5309,10 +6012,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   </div>`;
   }
   var matches = (query, ...texts) => !query || texts.some((text) => String(text || "").toLowerCase().includes(query));
-  function allHtml(state10) {
-    if (!state10.open || !state10.list) return "";
-    const list = state10.list;
-    const query = state10.query.trim().toLowerCase();
+  function allHtml(state11) {
+    if (!state11.open || !state11.list) return "";
+    const list = state11.list;
+    const query = state11.query.trim().toLowerCase();
     const sections2 = [];
     const personal = (list.personal || []).filter((template) => matches(query, template.name, template.subject));
     sections2.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Your templates</div>${personal.length ? personal.map(
@@ -5356,15 +6059,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     const siteLink = list.links && list.links.faction_mail ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on ${escapeHtml(BRAND.site)} \u2197</a>` : "";
     return `<div class="nfh-mt-all">
-    <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state10.query)}">
+    <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state11.query)}">
     ${sections2.join("")}
     ${siteLink ? `<div class="nfh-mt-foot">${siteLink}</div>` : ""}
   </div>`;
   }
-  function finesHtml(state10) {
-    const fines = state10.list && state10.list.fines || [];
-    if (state10.page !== "messages" || fines.length === 0) return "";
-    const to = state10.recipientId ? String(state10.recipientId) : null;
+  function finesHtml(state11) {
+    const fines = state11.list && state11.list.fines || [];
+    if (state11.page !== "messages" || fines.length === 0) return "";
+    const to = state11.recipientId ? String(state11.recipientId) : null;
     const sorted = [...fines].sort((a, b) => (String(b.player_id) === to) - (String(a.player_id) === to));
     return `<div class="nfh-mt-fines"><span class="nfh-mt-heading">Recent fines</span>${sorted.slice(0, 8).map(
       (fine) => `<button type="button" class="nfh-cw-chip nfh-mt-chip nfh-mt-chip--fine${String(fine.player_id) === to ? " nfh-mt-chip--match" : ""}" data-act="use" data-kind="fine" data-id="${escapeHtml(
@@ -5372,22 +6075,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       )}" title="Put this fine's mail in the editor, addressed to them">${escapeHtml(fineChipLabel(fine))}</button>`
     ).join("")}</div>`;
   }
-  function renderBar2(state10) {
-    const list = state10.list;
+  function renderBar2(state11) {
+    const list = state11.list;
     const total = list ? (list.personal || []).length + (list.faction || []).length : 0;
     const pins = list ? pinnedChips(list) : "";
-    const status = state10.loading ? `<span class="nfh-cw-muted">Loading\u2026</span>` : state10.error && !list ? `<span class="nfh-cw-error">${escapeHtml(state10.error)}</span>` : pins || `<span class="nfh-cw-muted">${total ? "Pin templates (\u2606 in All) to show them here." : "Save a message to use it again later."}</span>`;
-    const message = state10.message ? `<div class="nfh-mt-message nfh-mt-message--${state10.message.tone}" role="status">${escapeHtml(state10.message.text)}${state10.sentFine ? ` ${button2("fine-mailed", "I sent it: mark mailed", { primary: true, id: state10.sentFine.id, disabled: state10.busy })}${button2("fine-dismiss", "Not yet")}` : ""}</div>` : "";
+    const status = state11.loading ? `<span class="nfh-cw-muted">Loading\u2026</span>` : state11.error && !list ? `<span class="nfh-cw-error">${escapeHtml(state11.error)}</span>` : pins || `<span class="nfh-cw-muted">${total ? "Pin templates (\u2606 in All) to show them here." : "Save a message to use it again later."}</span>`;
+    const message = state11.message ? `<div class="nfh-mt-message nfh-mt-message--${state11.message.tone}" role="status">${escapeHtml(state11.message.text)}${state11.sentFine ? ` ${button2("fine-mailed", "I sent it: mark mailed", { primary: true, id: state11.sentFine.id, disabled: state11.busy })}${button2("fine-dismiss", "Not yet")}` : ""}</div>` : "";
     return `<div class="nfh-cw-bar nfh-mt-bar">
       <span class="nfh-mt-title">Templates</span>
       <span class="nfh-mt-pins">${status}</span>
       <span class="nfh-cw-actions nfh-mt-buttons">
-        ${button2("toggle-all", `All${total ? ` (${total})` : ""} ${state10.open ? "\u25B4" : "\u25BE"}`, { disabled: !list })}
-        ${button2("save", state10.form?.mode === "save" ? "Save template" : "Save", { disabled: state10.busy || !list, primary: state10.form?.mode === "save" })}
+        ${button2("toggle-all", `All${total ? ` (${total})` : ""} ${state11.open ? "\u25B4" : "\u25BE"}`, { disabled: !list })}
+        ${button2("save", state11.form?.mode === "save" ? "Save template" : "Save", { disabled: state11.busy || !list, primary: state11.form?.mode === "save" })}
         ${button2("help", "?", { title: "Placeholders you can use", extra: ' aria-label="Placeholders"' })}
       </span>
     </div>
-    ${finesHtml(state10)}${message}${confirmHtml(state10)}${formHtml(state10)}${helpHtml(state10)}${allHtml(state10)}`;
+    ${finesHtml(state11)}${message}${confirmHtml(state11)}${formHtml(state11)}${helpHtml(state11)}${allHtml(state11)}`;
   }
 
   // src/features/mail-templates/index.js
@@ -5408,8 +6111,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       recipient: () => null
     }
   };
-  var state3 = freshState(null);
-  function freshState(page) {
+  var state4 = freshState2(null);
+  function freshState2(page) {
     return { page, list: null, loading: false, error: null, open: false, query: "", form: null, confirm: null, help: false, message: null, busy: false, hasSubject: false, sentFine: null };
   }
   function currentPage() {
@@ -5421,17 +6124,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function bar() {
     return document.getElementById(BAR_ID);
   }
-  function render4() {
+  function render5() {
     const element = bar();
     if (!element) return;
     const focused = document.activeElement && element.contains(document.activeElement) ? document.activeElement.dataset.field : null;
     const caret = focused && document.activeElement.selectionStart;
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const subject = page && page.subject(page.root());
-    state3.hasSubject = !!(subject && subject.value.trim());
+    state4.hasSubject = !!(subject && subject.value.trim());
     const recipient = page && page.recipient(page.root());
-    state3.recipientId = parseRecipient(recipient?.value).id || (/[?&]XID=(\d+)/.exec(window.location.hash) || [])[1] || null;
-    element.innerHTML = renderBar2(state3);
+    state4.recipientId = parseRecipient(recipient?.value).id || (/[?&]XID=(\d+)/.exec(window.location.hash) || [])[1] || null;
+    element.innerHTML = renderBar2(state4);
     if (focused) {
       const input = element.querySelector(`[data-field="${focused}"]`);
       if (input) {
@@ -5441,8 +6144,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function say(tone, text) {
-    state3.message = { tone, text };
-    render4();
+    state4.message = { tone, text };
+    render5();
   }
   function describeError(error) {
     if (error instanceof ApiError) {
@@ -5456,27 +6159,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function load3(force = false) {
     if (connectionState() === "missing") {
-      state3.error = `Connect the script to ${BRAND.site} to use templates.`;
-      render4();
+      state4.error = `Connect the script to ${BRAND.site} to use templates.`;
+      render5();
       return;
     }
-    state3.loading = !state3.list;
-    render4();
+    state4.loading = !state4.list;
+    render5();
     try {
-      state3.list = await listTemplates(state3.page, { force });
-      state3.error = null;
+      state4.list = await listTemplates(state4.page, { force });
+      state4.error = null;
     } catch (error) {
-      state3.error = describeError(error);
+      state4.error = describeError(error);
     } finally {
-      state3.loading = false;
-      render4();
+      state4.loading = false;
+      render5();
     }
-    if (!force && state3.list) {
+    if (!force && state4.list) {
       try {
-        const latest = await listTemplates(state3.page, { maxAgeMs: RECHECK_MS });
-        if (latest !== state3.list) {
-          state3.list = latest;
-          render4();
+        const latest = await listTemplates(state4.page, { maxAgeMs: RECHECK_MS });
+        if (latest !== state4.list) {
+          state4.list = latest;
+          render5();
         }
       } catch (error) {
       }
@@ -5484,7 +6187,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   var RECHECK_MS = 30 * 1e3;
   function placeholderValues() {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const recipient = parseRecipient(page.recipient(page.root())?.value);
     const { date, time } = tornDate();
     return {
@@ -5513,7 +6216,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return { name: message.subject || "the mail", subject: message.subject, html: message.html };
   }
   async function insert(content) {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const root4 = page.root();
     const editor = findEditor(root4);
     if (!editor) throw new Error("Torn's editor was not found on the page.");
@@ -5530,7 +6233,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       setInputValue(page.subject(root4), subject.text);
     }
     if (content.fine) {
-      state3.sentFine = content.fine;
+      state4.sentFine = content.fine;
       say("ok", `Put the mail for fine #${content.fine.id} in the editor, addressed to ${content.fine.player_name || content.fine.player_id}. Send it, then mark it as mailed.`);
       return;
     }
@@ -5543,10 +6246,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function use(kind2, id, { replace = false } = {}) {
-    const editor = findEditor(PAGES[state3.page].root());
+    const editor = findEditor(PAGES[state4.page].root());
     if (!replace && editorHasContent(editor)) {
-      state3.confirm = { action: "use", kind: kind2, id, text: "Replace what is in the editor now?", yes: "Replace" };
-      render4();
+      state4.confirm = { action: "use", kind: kind2, id, text: "Replace what is in the editor now?", yes: "Replace" };
+      render5();
       return;
     }
     await busy(async () => {
@@ -5555,10 +6258,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
   }
   async function busy(work) {
-    if (state3.busy) return;
-    state3.busy = true;
-    state3.confirm = null;
-    render4();
+    if (state4.busy) return;
+    state4.busy = true;
+    state4.confirm = null;
+    render5();
     try {
       await work();
     } catch (error) {
@@ -5566,12 +6269,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       say("error", error instanceof ApiError || !error?.message ? describeError(error) : error.message);
       if (error instanceof ApiError && error.status === 404) load3(true);
     } finally {
-      state3.busy = false;
-      render4();
+      state4.busy = false;
+      render5();
     }
   }
   async function editorContents() {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const root4 = page.root();
     const editor = findEditor(root4);
     if (!editorHasContent(editor)) throw new Error("The editor is empty: write the message first.");
@@ -5580,72 +6283,72 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return { body: html, subject };
   }
   function findPersonal(id) {
-    return (state3.list?.personal || []).find((template) => String(template.id) === String(id));
+    return (state4.list?.personal || []).find((template) => String(template.id) === String(id));
   }
-  async function onClick3(event) {
+  async function onClick4(event) {
     const target = event.target.closest("[data-act]");
     if (!target || target.disabled) return;
     const { act: act2, id, kind: kind2 } = target.dataset;
     switch (act2) {
       case "toggle-all":
-        state3.open = !state3.open;
-        if (state3.open) load3();
-        render4();
+        state4.open = !state4.open;
+        if (state4.open) load3();
+        render5();
         return;
       case "help":
-        state3.help = !state3.help;
-        render4();
+        state4.help = !state4.help;
+        render5();
         return;
       case "save":
-        if (state3.form?.mode === "save") return bar()?.querySelector('[data-act="save-confirm"]')?.click();
-        state3.form = { mode: "save", name: "", scope: state3.page };
-        state3.confirm = null;
-        render4();
+        if (state4.form?.mode === "save") return bar()?.querySelector('[data-act="save-confirm"]')?.click();
+        state4.form = { mode: "save", name: "", scope: state4.page };
+        state4.confirm = null;
+        render5();
         bar()?.querySelector('[data-field="name"]')?.focus();
         return;
       case "form-cancel":
       case "confirm-no":
-        state3.form = null;
-        state3.confirm = null;
-        render4();
+        state4.form = null;
+        state4.confirm = null;
+        render5();
         return;
       case "save-confirm":
-        if (!state3.form.name.trim()) return say("error", "Give the template a name.");
+        if (!state4.form.name.trim()) return say("error", "Give the template a name.");
         return busy(async () => {
           const contents = await editorContents();
-          await savePersonal({ name: state3.form.name.trim(), scope: state3.form.scope, ...contents });
-          const name = state3.form.name.trim();
-          state3.form = null;
+          await savePersonal({ name: state4.form.name.trim(), scope: state4.form.scope, ...contents });
+          const name = state4.form.name.trim();
+          state4.form = null;
           await load3(true);
           say("ok", `Saved "${name}". Pin it with \u2606 under All to keep it on the bar.`);
         });
       case "rename": {
         const template = findPersonal(id);
         if (!template) return;
-        state3.form = { mode: "rename", id, name: template.name, scope: template.scope };
-        render4();
+        state4.form = { mode: "rename", id, name: template.name, scope: template.scope };
+        render5();
         return;
       }
       case "rename-confirm":
-        if (!state3.form.name.trim()) return say("error", "Give the template a name.");
+        if (!state4.form.name.trim()) return say("error", "Give the template a name.");
         return busy(async () => {
-          await updatePersonal(id, { name: state3.form.name.trim(), scope: state3.form.scope });
-          state3.form = null;
+          await updatePersonal(id, { name: state4.form.name.trim(), scope: state4.form.scope });
+          state4.form = null;
           await load3(true);
           say("ok", "Saved.");
         });
       case "overwrite": {
         const template = findPersonal(id);
         if (!template) return;
-        state3.confirm = { action: "overwrite", id, text: `Replace "${template.name}" with what is in the editor now?`, yes: "Update" };
-        render4();
+        state4.confirm = { action: "overwrite", id, text: `Replace "${template.name}" with what is in the editor now?`, yes: "Update" };
+        render5();
         return;
       }
       case "delete": {
         const template = findPersonal(id);
         if (!template) return;
-        state3.confirm = { action: "delete", id, text: `Delete "${template.name}"? This can't be undone.`, yes: "Delete" };
-        render4();
+        state4.confirm = { action: "delete", id, text: `Delete "${template.name}"? This can't be undone.`, yes: "Delete" };
+        render5();
         return;
       }
       case "confirm-yes":
@@ -5653,7 +6356,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       case "pin":
         return busy(async () => {
           if (kind2 === "faction") {
-            const template = (state3.list?.faction || []).find((entry) => String(entry.id) === String(id));
+            const template = (state4.list?.faction || []).find((entry) => String(entry.id) === String(id));
             await pinFaction(id, !template?.pinned);
           } else {
             await updatePersonal(id, { pinned: !findPersonal(id)?.pinned });
@@ -5665,20 +6368,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       case "fine-mailed":
         return busy(async () => {
           await markFineMailed(id);
-          state3.sentFine = null;
+          state4.sentFine = null;
           await load3(true);
           say("ok", `Fine #${id} marked as mailed.`);
         });
       case "fine-dismiss":
-        state3.sentFine = null;
-        state3.message = null;
-        render4();
+        state4.sentFine = null;
+        state4.message = null;
+        render5();
         return;
       default:
     }
   }
   async function confirmed() {
-    const confirm2 = state3.confirm;
+    const confirm2 = state4.confirm;
     if (!confirm2) return;
     if (confirm2.action === "use") return use(confirm2.kind, confirm2.id, { replace: true });
     if (confirm2.action === "overwrite") {
@@ -5701,31 +6404,31 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const field = event.target.dataset.field;
     if (!field) return;
     if (field === "query") {
-      state3.query = event.target.value;
-      render4();
-    } else if (state3.form && (field === "name" || field === "scope")) {
-      state3.form[field] = event.target.value;
+      state4.query = event.target.value;
+      render5();
+    } else if (state4.form && (field === "name" || field === "scope")) {
+      state4.form[field] = event.target.value;
     }
   }
   function onKeydown(event) {
-    if (event.key !== "Enter" || !state3.form || event.target.dataset.field !== "name") return;
+    if (event.key !== "Enter" || !state4.form || event.target.dataset.field !== "name") return;
     event.preventDefault();
-    bar()?.querySelector(state3.form.mode === "save" ? '[data-act="save-confirm"]' : '[data-act="rename-confirm"]')?.click();
+    bar()?.querySelector(state4.form.mode === "save" ? '[data-act="save-confirm"]' : '[data-act="rename-confirm"]')?.click();
   }
   function mount2(container) {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const element = document.createElement("div");
     element.id = BAR_ID;
     element.className = "nfh-cw nfh-mt";
-    element.dataset.page = state3.page;
-    element.addEventListener("click", onClick3);
+    element.dataset.page = state4.page;
+    element.addEventListener("click", onClick4);
     element.addEventListener("input", onInput2);
     element.addEventListener("change", onInput2);
     element.addEventListener("keydown", onKeydown);
     const anchor = page.anchor(container);
     anchor.parentNode.insertBefore(element, anchor);
-    render4();
-    if (!state3.list) load3();
+    render5();
+    if (!state4.list) load3();
   }
   var mail_templates_default = {
     name: "Mail templates",
@@ -5736,7 +6439,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         bar()?.remove();
         return;
       }
-      if (state3.page !== page) Object.assign(state3, freshState(page));
+      if (state4.page !== page) Object.assign(state4, freshState2(page));
       ensureInjected({
         containerSelector: PAGES[page].container,
         isPresent: () => bar()?.dataset.page === page,
@@ -5767,7 +6470,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-error">${escapeHtml(describeError2(error, `Couldn't reach ${BRAND.site}.`))}</div>`;
       return;
     }
-    const state10 = {
+    const state11 = {
       reason: opts.reason && context.reasons.some((r) => r.key === opts.reason) ? opts.reason : "",
       crime: null,
       note: "",
@@ -5775,10 +6478,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       error: null,
       issued: null
     };
-    state10.crime = state10.reason ? defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null) : null;
-    const render10 = () => {
-      if (state10.issued) {
-        const fine = state10.issued;
+    state11.crime = state11.reason ? defaultCrimeFor(context, state11.reason, opts.crime ? opts.crime.id : null) : null;
+    const render11 = () => {
+      if (state11.issued) {
+        const fine = state11.issued;
         container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-done">
         \u2705 ${fine.kind === "warning" ? "Warning" : "Fine"} #${escapeHtml(fine.id)}: ${escapeHtml(fine.reason_label)}, <strong>${escapeHtml(fine.penalty)}</strong>${fine.strike ? ` (strike ${escapeHtml(fine.strike)})` : ""}.
         <div class="nfh-ocf-actions">
@@ -5789,87 +6492,87 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       </div>`;
         return;
       }
-      const reason = context.reasons.find((r) => r.key === state10.reason);
+      const reason = context.reasons.find((r) => r.key === state11.reason);
       const choices = crimeChoices(context, opts.crime);
       const crimeField = !reason || reason.crime === "never" ? reason ? `<div class="nfh-cw-muted">This reason is about not being in a crime, so it names none.</div>` : "" : `<label class="nfh-ocf-field"><span>Crime</span><select class="nfh-cw-input" data-ocf="crime">
             <option value="">None</option>
-            ${choices.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === state10.crime ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}
+            ${choices.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === state11.crime ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}
           </select></label>`;
-      const quote = state10.reason ? quoteLine(context, state10.reason) : "";
+      const quote = state11.reason ? quoteLine(context, state11.reason) : "";
       container.innerHTML = `<div class="nfh-ocf-form">
       <div class="nfh-cw-muted">Fining <strong>${escapeHtml(context.player.name || opts.playerId)}</strong> in ${escapeHtml(context.faction.name)}</div>
       <label class="nfh-ocf-field"><span>Reason</span><select class="nfh-cw-input" data-ocf="reason">
         <option value="">Choose a reason\u2026</option>
-        ${context.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state10.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
+        ${context.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state11.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
       </select></label>
       ${crimeField}
       <label class="nfh-ocf-field"><span>Note${reason && reason.note_required ? " (required)" : ""}</span>
-        <textarea class="nfh-cw-input" data-ocf="note" rows="2" maxlength="1000">${escapeHtml(state10.note)}</textarea></label>
+        <textarea class="nfh-cw-input" data-ocf="note" rows="2" maxlength="1000">${escapeHtml(state11.note)}</textarea></label>
       ${quote ? `<div class="nfh-ocf-quote">${escapeHtml(quote)}</div>` : ""}
-      ${state10.error ? `<div class="nfh-ocf-error">${escapeHtml(state10.error)}</div>` : ""}
+      ${state11.error ? `<div class="nfh-ocf-error">${escapeHtml(state11.error)}</div>` : ""}
       <div class="nfh-ocf-actions">
-        <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-ocf-act="issue"${state10.busy || !state10.reason ? " disabled" : ""}>${state10.busy ? "Issuing\u2026" : "Issue"}</button>
+        <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-ocf-act="issue"${state11.busy || !state11.reason ? " disabled" : ""}>${state11.busy ? "Issuing\u2026" : "Issue"}</button>
         <button type="button" class="nfh-cw-btn" data-ocf-act="close">Cancel</button>
       </div>
       ${(context.record || []).length ? recordHtml(context.record) : ""}
     </div>`;
     };
     const issue = async (force = false) => {
-      state10.busy = true;
-      state10.error = null;
-      render10();
+      state11.busy = true;
+      state11.error = null;
+      render11();
       try {
         const payload = {
           player_id: Number(opts.playerId),
           faction_id: context.faction.id,
-          reason: state10.reason,
+          reason: state11.reason,
           via: "script",
           details: opts.details || {}
         };
-        if (state10.crime) payload.crime_id = Number(state10.crime);
-        if (state10.note.trim()) payload.note = state10.note.trim();
+        if (state11.crime) payload.crime_id = Number(state11.crime);
+        if (state11.note.trim()) payload.note = state11.note.trim();
         if (force) payload.force = true;
         const result = await api("/oc-fines", { method: "POST", data: payload });
-        state10.issued = result.data;
+        state11.issued = result.data;
         document.dispatchEvent(new CustomEvent("nfh:oc-fine-issued"));
         LogInfo(`[oc-fines] issued fine ${result.data.id} to ${opts.playerId}`);
         if (opts.onIssued) opts.onIssued(result.data);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409 && !force) {
-          state10.error = `${describeError2(error, "Already fined.")} Press Issue again to give another anyway.`;
-          state10.forceNext = true;
+          state11.error = `${describeError2(error, "Already fined.")} Press Issue again to give another anyway.`;
+          state11.forceNext = true;
         } else {
-          state10.error = describeError2(error, "Couldn't issue the fine. Try again.");
+          state11.error = describeError2(error, "Couldn't issue the fine. Try again.");
         }
       }
-      state10.busy = false;
-      render10();
+      state11.busy = false;
+      render11();
     };
     container.onchange = (event) => {
       const field = event.target.getAttribute("data-ocf");
       if (field === "reason") {
-        state10.reason = event.target.value;
-        state10.crime = defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null);
-        state10.forceNext = false;
-        render10();
+        state11.reason = event.target.value;
+        state11.crime = defaultCrimeFor(context, state11.reason, opts.crime ? opts.crime.id : null);
+        state11.forceNext = false;
+        render11();
       } else if (field === "crime") {
-        state10.crime = event.target.value || null;
+        state11.crime = event.target.value || null;
       }
     };
     container.oninput = (event) => {
-      if (event.target.getAttribute("data-ocf") === "note") state10.note = event.target.value;
+      if (event.target.getAttribute("data-ocf") === "note") state11.note = event.target.value;
     };
     container.onclick = (event) => {
       const act2 = event.target.closest("[data-ocf-act]");
       if (!act2) return;
-      if (act2.getAttribute("data-ocf-act") === "issue" && !state10.busy) {
-        issue(Boolean(state10.forceNext));
+      if (act2.getAttribute("data-ocf-act") === "issue" && !state11.busy) {
+        issue(Boolean(state11.forceNext));
       } else if (act2.getAttribute("data-ocf-act") === "close") {
         container.innerHTML = "";
         if (opts.onClose) opts.onClose();
       }
     };
-    render10();
+    render11();
   }
   function recordHtml(record) {
     return `<details class="nfh-ocf-record"><summary>Their OC record (${record.length})</summary><ul>${record.map(
@@ -5944,7 +6647,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     try {
       const cached = JSON.parse(localStorage.getItem(MINE_CACHE_KEY) || "null");
       if (cached && Date.now() - cached.at < MINE_TTL_MS) return cached.data;
-    } catch (e) {
+    } catch (e2) {
     }
     try {
       const data = await api("/oc-fines/mine");
@@ -5976,14 +6679,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const anchor = document.querySelector(".content-wrapper") || document.querySelector("#mainContainer");
     if (anchor) anchor.insertAdjacentElement("afterbegin", banner);
   }
-  function init4() {
+  function init5() {
     insertProfileBox();
     showBanner();
   }
   var oc_fines_default = {
     name: "oc-fines",
     pages: [PageType.Profile, PageType.Faction],
-    init: init4
+    init: init5
   };
   var MODAL_ID = "nfh-ocf-modal";
   function openFineModal(opts) {
@@ -6033,8 +6736,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const offsetY = event.clientY - rect.top;
       let moved = null;
       head.setPointerCapture(event.pointerId);
-      const onMove = (e) => {
-        moved = clampPanel(e.clientX - offsetX, e.clientY - offsetY, viewport(), sizes());
+      const onMove = (e2) => {
+        moved = clampPanel(e2.clientX - offsetX, e2.clientY - offsetY, viewport(), sizes());
         place3(moved);
       };
       const onUp = () => {
@@ -6060,69 +6763,6 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function savePanelPosition(pos) {
     setItem(PANEL_KEY, pos ? JSON.stringify(pos) : null);
-  }
-
-  // src/core/torn-action.js
-  var REQUEST2 = "nfh:torn-action";
-  var RESPONSE2 = "nfh:torn-action-done";
-  var TIMEOUT_MS2 = 15e3;
-  var installed = false;
-  var nextId2 = 1;
-  function pageBridge2(requestEvent, responseEvent) {
-    if (window.__nfhTornAction) return;
-    window.__nfhTornAction = true;
-    document.documentElement.setAttribute("data-nfh-torn-action", "1");
-    document.addEventListener(requestEvent, (event) => {
-      let request3;
-      try {
-        request3 = JSON.parse(event.detail);
-      } catch (error) {
-        return;
-      }
-      const answer = (payload) => document.dispatchEvent(new CustomEvent(responseEvent, { detail: JSON.stringify({ id: request3.id, ...payload }) }));
-      fetch(request3.url, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" },
-        body: request3.body
-      }).then((response) => response.text().then((text) => answer({ ok: response.ok, status: response.status, text }))).catch((error) => answer({ ok: false, status: 0, text: String(error && error.message || error) }));
-    });
-  }
-  function install() {
-    if (installed) return;
-    installed = true;
-    runInPage(`(${pageBridge2.toString()})(${JSON.stringify(REQUEST2)}, ${JSON.stringify(RESPONSE2)});`);
-  }
-  function postTornAction(page, fields) {
-    const rfcv = getCookie("rfc_v");
-    if (!rfcv) return Promise.reject(new Error("Torn's page token was not found. Reload the page and try again."));
-    install();
-    if (!document.documentElement.hasAttribute("data-nfh-torn-action")) {
-      return Promise.reject(new Error("Torn's page blocked the script that sends it. Use the Loan box on the row instead."));
-    }
-    const id = nextId2++;
-    const url2 = `/${page}?rfcv=${encodeURIComponent(rfcv)}`;
-    const body = new URLSearchParams(fields).toString();
-    return new Promise((resolve, reject) => {
-      const timer4 = setTimeout(() => {
-        document.removeEventListener(RESPONSE2, listener);
-        reject(new Error("Torn did not answer in time (or the page blocked the request). Check the armoury before trying again."));
-      }, TIMEOUT_MS2);
-      function listener(event) {
-        let answer;
-        try {
-          answer = JSON.parse(event.detail);
-        } catch (error) {
-          return;
-        }
-        if (answer.id !== id) return;
-        clearTimeout(timer4);
-        document.removeEventListener(RESPONSE2, listener);
-        resolve(answer);
-      }
-      document.addEventListener(RESPONSE2, listener);
-      document.dispatchEvent(new CustomEvent(REQUEST2, { detail: JSON.stringify({ id, url: url2, body }) }));
-    });
   }
 
   // src/features/oc-items/armoury.js
@@ -6282,7 +6922,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
 
   // src/features/oc-items/index.js
-  var PANEL_ID2 = "nfh-oc-items";
+  var PANEL_ID3 = "nfh-oc-items";
   var WANTED_TAB_KEY = "nfhOcItemsTab";
   var FILL_CLASS = "nfh-oci-fill";
   var BADGE_CLASS = "nfh-oci-badge";
@@ -6292,7 +6932,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     crimes: { container: "#faction-crimes-root", insert: (container) => container.parentElement.insertBefore(panelElement(), container) },
     armoury: { container: "#faction-armoury-tabs", insert: (container) => container.parentElement.insertBefore(panelElement(), container) }
   };
-  var state4 = {
+  var state5 = {
     data: null,
     fetchedAt: 0,
     loading: null,
@@ -6318,50 +6958,50 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function panelElement() {
-    const panel2 = document.createElement("div");
-    panel2.id = PANEL_ID2;
-    panel2.className = "nfh-cw nfh-oci";
-    panel2.addEventListener("click", onPanelClick);
-    return panel2;
+    const panel3 = document.createElement("div");
+    panel3.id = PANEL_ID3;
+    panel3.className = "nfh-cw nfh-oci";
+    panel3.addEventListener("click", onPanelClick);
+    return panel3;
   }
   async function load4() {
-    if (state4.loading) return state4.loading;
-    if (state4.data && Date.now() - state4.fetchedAt < FRESH_MS) return state4.data;
-    state4.loading = api("/oc/items").then((answer) => {
-      state4.data = answer.data || answer;
-      state4.fetchedAt = Date.now();
-      state4.error = null;
+    if (state5.loading) return state5.loading;
+    if (state5.data && Date.now() - state5.fetchedAt < FRESH_MS) return state5.data;
+    state5.loading = api("/oc/items").then((answer) => {
+      state5.data = answer.data || answer;
+      state5.fetchedAt = Date.now();
+      state5.error = null;
       settingsListeners.forEach((listener) => listener());
-      return state4.data;
+      return state5.data;
     }).catch((error) => {
-      state4.error = error instanceof ApiError && error.status === 403 ? null : `${BRAND.site} could not be reached for OC items.`;
+      state5.error = error instanceof ApiError && error.status === 403 ? null : `${BRAND.site} could not be reached for OC items.`;
       LogInfo("[oc-items]", error);
       return null;
     }).finally(() => {
-      state4.loading = null;
+      state5.loading = null;
       redraw();
     });
-    return state4.loading;
+    return state5.loading;
   }
   function view() {
-    const data = state4.data;
+    const data = state5.data;
     if (!data || !data.enabled) return null;
     const where = place();
     const tab = where === "armoury" ? openArmouryTab() : null;
     const staff = data.staff;
     const live = where === "armoury" ? readArmoury(Object.keys(TAB_LABELS)) : {};
-    const missing = staff ? stillMissing(staff.missing, state4.loanedNow) : [];
-    const mine = (data.mine || []).filter((entry) => !state4.loanedNow.has(`${entry.player_id}:${entry.item_id}`));
+    const missing = staff ? stillMissing(staff.missing, state5.loanedNow) : [];
+    const mine = (data.mine || []).filter((entry) => !state5.loanedNow.has(`${entry.player_id}:${entry.item_id}`));
     const unused = staff && where === "armoury" ? unusedLoans(currentLoans(staff.loans, live), staff.needs, staff.oc_item_ids) : [];
     return { where, tab, staff, live, missing, mine, unused, show: shown(staff) };
   }
   function shown(staff) {
-    const show = itemShow(staff, state4.data?.faction_id);
+    const show = itemShow(staff, state5.data?.faction_id);
     return { missingPanel: show.missing_panel, missingTags: show.missing_tags, retrievePanel: show.retrieve_panel, retrieveTags: show.retrieve_tags };
   }
   var settingsListeners = /* @__PURE__ */ new Set();
   function itemSettings() {
-    const data = state4.data;
+    const data = state5.data;
     if (!data || !data.enabled || !data.staff) return null;
     const own = ownItemChoices(data.faction_id);
     return {
@@ -6435,27 +7075,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (!copy) return `<span class="nfh-cw-muted">None free in the armoury</span>`;
     const key = `${entry.player_id}:${entry.item_id}`;
     const name = entry.player_name || `#${entry.player_id}`;
-    return `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-act="loan" data-key="${escapeHtml(key)}"${state4.busy.has(key) ? " disabled" : ""}
-    title="Sends Torn one loan request now, as if you used the Loan box">${state4.busy.has(key) ? "Loaning\u2026" : `Loan to ${escapeHtml(name)}`}</button>`;
+    return `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-act="loan" data-key="${escapeHtml(key)}"${state5.busy.has(key) ? " disabled" : ""}
+    title="Sends Torn one loan request now, as if you used the Loan box">${state5.busy.has(key) ? "Loaning\u2026" : `Loan to ${escapeHtml(name)}`}</button>`;
   }
-  function block(title, count, rows2) {
+  function block2(title, count, rows2) {
     return `<div class="nfh-cw-section nfh-oci-section"><div class="nfh-cw-heading nfh-oci-heading">${title}${count ? ` <span class="nfh-cw-muted">${count}</span>` : ""}</div>${rows2.join("")}</div>`;
   }
   function renderMissing(v) {
-    const parts = [];
-    if (!v.missing.length) parts.push(`<div class="nfh-oci-row nfh-cw-muted">Everyone in a crime has their item.</div>`);
+    const parts2 = [];
+    if (!v.missing.length) parts2.push(`<div class="nfh-oci-row nfh-cw-muted">Everyone in a crime has their item.</div>`);
     for (const entry of v.missing) {
-      parts.push(`<div class="nfh-oci-row">
+      parts2.push(`<div class="nfh-oci-row">
       <span class="nfh-oci-who"><a href="/profiles.php?XID=${entry.player_id}">${escapeHtml(entry.player_name || `#${entry.player_id}`)}</a></span>
       <span class="nfh-oci-what"><strong>${escapeHtml(entry.item_name || `Item ${entry.item_id}`)}</strong>
         <span class="nfh-cw-muted">${escapeHtml(entry.position)} \xB7 ${escapeHtml(entry.crime)}</span></span>
       <span class="nfh-cw-actions">${missingAction(entry, v)}</span></div>`);
     }
-    return [block("Missing items", v.missing.length, parts)];
+    return [block2("Missing items", v.missing.length, parts2)];
   }
   function renderStaff(v) {
-    const parts = [];
-    if (v.show.missingPanel) parts.push(...renderMissing(v));
+    const parts2 = [];
+    if (v.show.missingPanel) parts2.push(...renderMissing(v));
     if (v.where === "armoury" && v.show.retrievePanel) {
       const rows2 = [];
       if (!v.unused.length) rows2.push(`<div class="nfh-oci-row nfh-cw-muted">No OC items are out with members who don't need them.</div>`);
@@ -6471,18 +7111,18 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       rows2.push(
         `<div class="nfh-cw-muted nfh-oci-foot">${staff.loans_error ? escapeHtml(staff.loans_error) + " Open each armoury tab to check it here." : `Loans from Torn's armoury list${when ? ` at ${when} TCT` : ""} (Torn updates it up to hourly). Tabs you open here are read live.`}</div>`
       );
-      parts.push(block("Loaned, not needed", v.unused.length, rows2));
+      parts2.push(block2("Loaned, not needed", v.unused.length, rows2));
     }
-    return parts.join("");
+    return parts2.join("");
   }
-  function render5(v) {
-    const panel2 = document.getElementById(PANEL_ID2);
-    if (!panel2) return;
+  function render6(v) {
+    const panel3 = document.getElementById(PANEL_ID3);
+    if (!panel3) return;
     const staffPanel = v?.staff && (v.show.missingPanel || v.where === "armoury" && v.show.retrievePanel);
     const show = v && (v.mine.length || staffPanel);
-    panel2.hidden = !show && !state4.error;
+    panel3.hidden = !show && !state5.error;
     if (!show) {
-      panel2.innerHTML = state4.error ? `<div class="nfh-cw-bar"><span class="nfh-cw-error">${escapeHtml(state4.error)}</span></div>` : "";
+      panel3.innerHTML = state5.error ? `<div class="nfh-cw-bar"><span class="nfh-cw-error">${escapeHtml(state5.error)}</span></div>` : "";
       return;
     }
     const counts = [];
@@ -6492,16 +7132,16 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (missingShown) counts.push(`${v.missing.length} missing`);
     if (retrieveShown) counts.push(`${v.unused.length} to retrieve`);
     const attention = v.mine.length || missingShown && v.missing.length || retrieveShown && v.unused.length;
-    panel2.classList.toggle("nfh-cw--attn", !!attention);
+    panel3.classList.toggle("nfh-cw--attn", !!attention);
     const isCollapsed = collapsed();
-    const tone = state4.message && state4.message.tone === "ok" ? "success" : "danger";
-    const message = state4.message ? `<div class="nfh-msg nfh-msg--${tone} nfh-oci-message nfh-oci-message--${state4.message.tone}" role="status"><span class="nfh-msg__mark" aria-hidden="true">${tone === "success" ? "\u2713" : "!"}</span><span class="nfh-msg__text">${escapeHtml(state4.message.text)}</span></div>` : "";
+    const tone = state5.message && state5.message.tone === "ok" ? "success" : "danger";
+    const message = state5.message ? `<div class="nfh-msg nfh-msg--${tone} nfh-oci-message nfh-oci-message--${state5.message.tone}" role="status"><span class="nfh-msg__mark" aria-hidden="true">${tone === "success" ? "\u2713" : "!"}</span><span class="nfh-msg__text">${escapeHtml(state5.message.text)}</span></div>` : "";
     const hint = wantedTabHint(v);
     const html = `<div class="nfh-cw-bar">
       <button type="button" class="nfh-cw-toggle" data-act="toggle" aria-expanded="${!isCollapsed}"><span class="nfh-cw-caret">${isCollapsed ? "\u25B8" : "\u25BE"}</span> OC items</button>
       <span class="nfh-cw-status">${escapeHtml(counts.join(" \xB7 "))}</span>
     </div>${isCollapsed ? "" : `<div class="nfh-oci-body">${hint}${message}${renderMine(v.mine, v.where)}${staffPanel ? renderStaff(v) : ""}</div>`}`;
-    if (panel2.innerHTML !== html) panel2.innerHTML = html;
+    if (panel3.innerHTML !== html) panel3.innerHTML = html;
   }
   function decorate(v) {
     if (!v || !v.staff || v.where !== "armoury" || !v.tab) return;
@@ -6511,8 +7151,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const row3 of rows2) {
       let badge = null;
       if (!row3.loanedTo && v.show.missingTags && needers.has(row3.itemId)) {
-        const who = needers.get(row3.itemId);
-        badge = { kind: "need", text: `Need \xD7${who.length}`, title: `Needed by ${who.map((entry) => `${entry.player_name || entry.player_id} (${entry.position}, ${entry.crime})`).join(", ")}` };
+        const who2 = needers.get(row3.itemId);
+        badge = { kind: "need", text: `Need \xD7${who2.length}`, title: `Needed by ${who2.map((entry) => `${entry.player_name || entry.player_id} (${entry.position}, ${entry.crime})`).join(", ")}` };
       } else if (row3.loanedTo && v.show.retrieveTags && retrieve.has(`${row3.loanedTo}:${row3.itemId}`)) {
         const loan2 = retrieve.get(`${row3.loanedTo}:${row3.itemId}`);
         badge = { kind: "retrieve", text: "Retrieve", title: `${loan2.player_name || loan2.player_id}: ${loan2.reason}` };
@@ -6524,8 +7164,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!box3 || !box3.box.contains(fill2)) fill2.remove();
     });
     if (box3 && needers.has(box3.itemId)) {
-      const who = needers.get(box3.itemId);
-      const html = `<span class="nfh-cw-muted">Fill in:</span> ${who.map((entry) => `<button type="button" class="nfh-cw-chip" data-fill="${escapeHtml(`${entry.player_name} [${entry.player_id}]`)}">${escapeHtml(entry.player_name || entry.player_id)}</button>`).join(" ")}`;
+      const who2 = needers.get(box3.itemId);
+      const html = `<span class="nfh-cw-muted">Fill in:</span> ${who2.map((entry) => `<button type="button" class="nfh-cw-chip" data-fill="${escapeHtml(`${entry.player_name} [${entry.player_id}]`)}">${escapeHtml(entry.player_name || entry.player_id)}</button>`).join(" ")}`;
       let fill2 = box3.box.querySelector(`.${FILL_CLASS}`);
       if (!fill2) {
         fill2 = document.createElement("div");
@@ -6560,14 +7200,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function redraw() {
     const v = view();
-    render5(v);
+    render6(v);
     decorate(v);
   }
   function scheduleRedraw() {
     clearTimeout(redrawTimer);
     redrawTimer = setTimeout(redraw, 250);
   }
-  var ourNode = (node) => node.nodeType !== 1 || node.id === PANEL_ID2 || node.classList.contains(BADGE_CLASS) || node.classList.contains(FILL_CLASS) || !!node.closest?.(`#${PANEL_ID2}`);
+  var ourNode = (node) => node.nodeType !== 1 || node.id === PANEL_ID3 || node.classList.contains(BADGE_CLASS) || node.classList.contains(FILL_CLASS) || !!node.closest?.(`#${PANEL_ID3}`);
   function isOurs(record) {
     if (record.type === "attributes") {
       const before = new Set(String(record.oldValue || "").split(/\s+/).filter((name) => name && !name.startsWith("nfh-")));
@@ -6589,11 +7229,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   async function loan(key) {
     const v = view();
     const entry = v?.missing.find((candidate) => `${candidate.player_id}:${candidate.item_id}` === key);
-    if (!entry || state4.busy.has(key)) return;
+    if (!entry || state5.busy.has(key)) return;
     const copy = availableCopy(v.live[entry.tab], entry.item_id);
     if (!copy) return;
-    state4.busy.add(key);
-    state4.message = null;
+    state5.busy.add(key);
+    state5.message = null;
     redraw();
     try {
       const answer = await postTornAction("factions.php", {
@@ -6608,15 +7248,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       });
       const result = readLoanAnswer(answer.text);
       if (answer.ok && result.ok) {
-        state4.loanedNow.add(key);
-        state4.message = { tone: "ok", text: result.message || `Loaned ${entry.item_name} to ${entry.player_name}. The armoury list updates when Torn redraws it.` };
+        state5.loanedNow.add(key);
+        state5.message = { tone: "ok", text: result.message || `Loaned ${entry.item_name} to ${entry.player_name}. The armoury list updates when Torn redraws it.` };
       } else {
-        state4.message = { tone: "error", text: `Torn did not loan it${result.message ? `: ${result.message}` : ` (status ${answer.status})`}. Use the Loan box on the row instead.` };
+        state5.message = { tone: "error", text: `Torn did not loan it${result.message ? `: ${result.message}` : ` (status ${answer.status})`}. Use the Loan box on the row instead.` };
       }
     } catch (error) {
-      state4.message = { tone: "error", text: error.message };
+      state5.message = { tone: "error", text: error.message };
     } finally {
-      state4.busy.delete(key);
+      state5.busy.delete(key);
       redraw();
     }
   }
@@ -6649,25 +7289,25 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     init() {
       const where = place();
       if (!where) {
-        document.getElementById(PANEL_ID2)?.remove();
+        document.getElementById(PANEL_ID3)?.remove();
         observer2?.disconnect();
         observed = null;
         return;
       }
-      const settle = (container2) => {
-        if (!document.getElementById(PANEL_ID2)) PLACES[where].insert(container2);
+      const settle2 = (container2) => {
+        if (!document.getElementById(PANEL_ID3)) PLACES[where].insert(container2);
         watch(where === "armoury" ? document.getElementById("faction-armoury") || container2 : container2.parentElement || container2);
         redraw();
         load4();
       };
       const container = document.querySelector(PLACES[where].container);
-      if (container) settle(container);
+      if (container) settle2(container);
       let tries = 10;
       const again = () => {
         const now = document.querySelector(PLACES[where].container);
-        if (now && (!document.getElementById(PANEL_ID2) || document.getElementById(PANEL_ID2).nextElementSibling !== now)) {
-          document.getElementById(PANEL_ID2)?.remove();
-          settle(now);
+        if (now && (!document.getElementById(PANEL_ID3) || document.getElementById(PANEL_ID3).nextElementSibling !== now)) {
+          document.getElementById(PANEL_ID3)?.remove();
+          settle2(now);
         }
         if (--tries > 0 && place() === where) setTimeout(again, 400);
       };
@@ -6777,7 +7417,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let saved2 = null;
     try {
       saved2 = JSON.parse(getItem(KEY2) || "null");
-    } catch (e) {
+    } catch (e2) {
       saved2 = null;
     }
     return {
@@ -6795,7 +7435,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function getWeightsPref() {
     try {
       return JSON.parse(getItem(WEIGHTS_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -6851,14 +7491,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     try {
       const cached = JSON.parse(localStorage.getItem(CACHE_KEY3) || "null");
       if (cached && Date.now() - cached.at < (cached.refused ? REFUSED_TTL_MS : TTL_MS3)) return cached;
-    } catch (e) {
+    } catch (e2) {
     }
     return null;
   }
   function writeCache(entry) {
     try {
       localStorage.setItem(CACHE_KEY3, JSON.stringify({ at: Date.now(), ...entry }));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   async function loadStatus() {
@@ -6962,9 +7602,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const free = (tier.seeking || 0) + (tier.back_later || 0);
     const verdict = tier.spawn > 0 ? `<span class="nfh-oc-plan__verdict nfh-oc-plan__verdict--spawn">Spawn ${tier.spawn}${forLevels(tier)}</span><span class="nfh-oc-plan__muted">${tier.spawn * tier.scope_cost} scope</span>` : tier.waiting > 0 ? `<span class="nfh-oc-plan__verdict nfh-oc-plan__verdict--wait">${escapeHtml(tier.waiting)} wait</span>` : '<span class="nfh-oc-plan__verdict nfh-oc-plan__verdict--ok">Enough open</span>';
     const quiet = tier.below_productive || tier.below_minimum;
-    const summary = [plural(free, "member free soon", "members free soon"), plural(tier.open_slots_taken || 0, "open slot fits", "open slots fit")];
+    const summary2 = [plural(free, "member free soon", "members free soon"), plural(tier.open_slots_taken || 0, "open slot fits", "open slots fit")];
     const why = (tier.reasons || []).map((reason) => `<li>${escapeHtml(reason)}</li>`).join("");
-    return `<details class="nfh-oc-plan__row${quiet ? " nfh-oc-plan__row--quiet" : ""}" data-nfh-key="tier-${escapeHtml(tier.tier)}"><summary><span class="nfh-oc-plan__symbol" aria-hidden="true">${SYMBOLS[tier.tier] || ""}</span><span class="nfh-oc-plan__name">${escapeHtml(tier.label)} <span class="nfh-oc-plan__muted">${levelsHtml(tier)}</span></span>` + verdict + `<span class="nfh-oc-plan__summary">${summary.join(" \xB7 ")}</span></summary><ul class="nfh-oc-plan__why">${why}</ul></details>`;
+    return `<details class="nfh-oc-plan__row${quiet ? " nfh-oc-plan__row--quiet" : ""}" data-nfh-key="tier-${escapeHtml(tier.tier)}"><summary><span class="nfh-oc-plan__symbol" aria-hidden="true">${SYMBOLS[tier.tier] || ""}</span><span class="nfh-oc-plan__name">${escapeHtml(tier.label)} <span class="nfh-oc-plan__muted">${levelsHtml(tier)}</span></span>` + verdict + `<span class="nfh-oc-plan__summary">${summary2.join(" \xB7 ")}</span></summary><ul class="nfh-oc-plan__why">${why}</ul></details>`;
   }
   function risksHtml(risks) {
     if (!risks.length) return "";
@@ -6991,12 +7631,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var FRESH_MS2 = 5 * 60 * 1e3;
   var REFUSED_MS = 12 * 60 * 60 * 1e3;
   var SPAWNER_SELECTOR = '[class*="manualSpawnerContainer"]';
-  var PANEL_ID3 = "nfh-oc-plan";
+  var PANEL_ID4 = "nfh-oc-plan";
   var BADGE_CLASS2 = "nfh-oc-plan-badge";
   function readCache3() {
     try {
       return JSON.parse(localStorage.getItem(PLAN_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -7027,7 +7667,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function isSpawnPlanElement(node) {
     const element = node && node.nodeType === Node.ELEMENT_NODE ? node : node && node.parentElement;
-    return Boolean(element && element.closest && element.closest(`#${PANEL_ID3}, .${BADGE_CLASS2}`));
+    return Boolean(element && element.closest && element.closest(`#${PANEL_ID4}, .${BADGE_CLASS2}`));
   }
   function renderSpawnPlan(root4, plan) {
     const spawner = root4.querySelector(SPAWNER_SELECTOR);
@@ -7052,23 +7692,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (el.title !== badge.title) el.title = badge.title;
       }
     }
-    let panel2 = document.getElementById(PANEL_ID3);
+    let panel3 = document.getElementById(PANEL_ID4);
     const html = spawner && plan ? spawnPanelHtml(plan) : "";
     if (!html) {
-      if (panel2) panel2.remove();
+      if (panel3) panel3.remove();
       return;
     }
-    if (!panel2) {
-      panel2 = document.createElement("div");
-      panel2.id = PANEL_ID3;
-      panel2.className = "nfh-oc-plan";
+    if (!panel3) {
+      panel3 = document.createElement("div");
+      panel3.id = PANEL_ID4;
+      panel3.className = "nfh-oc-plan";
     }
-    if (panel2.previousElementSibling !== spawner) spawner.after(panel2);
-    if (panel2.dataset.nfhHtml !== html) {
-      const open = new Set([...panel2.querySelectorAll("details[open]")].map((el) => el.dataset.nfhKey));
-      panel2.dataset.nfhHtml = html;
-      panel2.innerHTML = html;
-      for (const el of panel2.querySelectorAll("details[data-nfh-key]")) {
+    if (panel3.previousElementSibling !== spawner) spawner.after(panel3);
+    if (panel3.dataset.nfhHtml !== html) {
+      const open = new Set([...panel3.querySelectorAll("details[open]")].map((el) => el.dataset.nfhKey));
+      panel3.dataset.nfhHtml = html;
+      panel3.innerHTML = html;
+      for (const el of panel3.querySelectorAll("details[data-nfh-key]")) {
         if (open.has(el.dataset.nfhKey)) el.open = true;
       }
     }
@@ -7135,8 +7775,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     if (element.title !== chip.title) element.title = chip.title;
     element.classList.add(CHIP_CLASS);
-    for (const state10 of CHIP_STATES) {
-      element.classList.toggle(`${CHIP_CLASS}--${state10}`, state10 === chip.state);
+    for (const state11 of CHIP_STATES) {
+      element.classList.toggle(`${CHIP_CLASS}--${state11}`, state11 === chip.state);
     }
     if (!existing) slot.headerEl.insertAdjacentElement("afterend", element);
   }
@@ -7163,8 +7803,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var FLAG_KINDS = [Flag.Unqualified, Flag.Unproductive, Flag.UnderLevel];
   function staffHtml(staff, after = "") {
     const shown3 = FLAG_KINDS.filter((kind2) => staff.prefs.show[kind2]);
-    const summary = shown3.length === 0 ? "all hidden" : shown3.map((kind2) => `${staff.counts[kind2] || 0} ${FLAG_LABELS[kind2].toLowerCase()}`).join(", ");
-    return `<span class="nfh-oc-staff"><span class="nfh-oc-bar-muted">Staff flags on this page:</span> ${escapeHtml(summary)} ${after}</span>`;
+    const summary2 = shown3.length === 0 ? "all hidden" : shown3.map((kind2) => `${staff.counts[kind2] || 0} ${FLAG_LABELS[kind2].toLowerCase()}`).join(", ");
+    return `<span class="nfh-oc-staff"><span class="nfh-oc-bar-muted">Staff flags on this page:</span> ${escapeHtml(summary2)} ${after}</span>`;
   }
   function staffSettingsHtml(staff) {
     const toggles = FLAG_KINDS.map(
@@ -7279,10 +7919,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const crimes = count === 1 ? "1 stalled crime further down the list has" : `${count} stalled crimes further down the list have`;
     return ` <span class="nfh-oc-bar-muted" data-nfh-oc-stalled-hint>${escapeHtml(crimes)} an open slot your CPR is not known for yet. Scroll down to check it.</span>`;
   }
-  function barHtml(state10) {
+  function barHtml(state11) {
     const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
-    if (state10.kind === "best") {
-      const [best, ...rest] = state10.suggestions;
+    if (state11.kind === "best") {
+      const [best, ...rest] = state11.suggestions;
       const { slot, minCpr } = best.rated;
       const others = rest.filter((suggestion2) => !suggestion2.crime.offPage);
       const flawed = suggestionCaveats(best).length > 0;
@@ -7292,16 +7932,16 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const late = best.productive ? "" : ` <strong class="nfh-oc-bar-warning">That is later than the ${escapeHtml(best.thresholdHours)} hours that count as productive,</strong> <span class="nfh-oc-bar-muted">but nothing open would start you sooner.</span>`;
       const belowLevel = best.belowLevel ? ` <strong class="nfh-oc-bar-warning">This crime is below your level (${escapeHtml(best.memberLevel)}).</strong>` : "";
       let lead = flawed ? "Best slot available: " : "Best slot for you: ";
-      if (state10.warning) {
-        lead = `<strong class="nfh-oc-bar-warning">${escapeHtml(state10.warning)}</strong> ${flawed ? "The best slot available: " : "A better slot: "}`;
+      if (state11.warning) {
+        lead = `<strong class="nfh-oc-bar-warning">${escapeHtml(state11.warning)}</strong> ${flawed ? "The best slot available: " : "A better slot: "}`;
       }
-      return `${label}<span class="nfh-oc-bar-text">${lead}<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), <strong>${escapeHtml(slot.name)}</strong>. Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ${best.pooled === false && !best.stalled ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state10.hiddenStalled)}</span><button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`;
+      return `${label}<span class="nfh-oc-bar-text">${lead}<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), <strong>${escapeHtml(slot.name)}</strong>. Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ${best.pooled === false && !best.stalled ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state11.hiddenStalled)}</span><button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`;
     }
-    if (state10.kind === "joined") {
-      return `${label}<span class="nfh-oc-bar-text">You are in <strong>${escapeHtml(state10.crime)}</strong> (level ${escapeHtml(state10.level ?? "?")}) as <strong>${escapeHtml(state10.role)}</strong>, so no other slot is suggested.</span>`;
+    if (state11.kind === "joined") {
+      return `${label}<span class="nfh-oc-bar-text">You are in <strong>${escapeHtml(state11.crime)}</strong> (level ${escapeHtml(state11.level ?? "?")}) as <strong>${escapeHtml(state11.role)}</strong>, so no other slot is suggested.</span>`;
     }
-    if (state10.kind === "warning") {
-      return `${label}<span class="nfh-oc-bar-text"><strong class="nfh-oc-bar-warning">${escapeHtml(state10.warning)}</strong></span>`;
+    if (state11.kind === "warning") {
+      return `${label}<span class="nfh-oc-bar-text"><strong class="nfh-oc-bar-warning">${escapeHtml(state11.warning)}</strong></span>`;
     }
     const messages = {
       none: "None of the open slots loaded so far meets your faction's minimum CPR for you. Scroll down to load more crimes.",
@@ -7309,8 +7949,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       full: "No open slot is loaded yet. Scroll down to load more crimes.",
       low: "The open slots you qualify for are all in crimes below your level, so none is suggested."
     };
-    const hint = state10.kind === "blocked" ? "" : stalledHint(state10.hiddenStalled);
-    return `${label}<span class="nfh-oc-bar-text">${messages[state10.kind]}${hint}</span>`;
+    const hint = state11.kind === "blocked" ? "" : stalledHint(state11.hiddenStalled);
+    return `${label}<span class="nfh-oc-bar-text">${messages[state11.kind]}${hint}</span>`;
   }
   function renderBar3(root4, html) {
     let bar2 = document.getElementById(BAR_ID2);
@@ -7432,7 +8072,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return window.location.search.includes("step=your") && IsPage(PageType.FactionCrimes);
   }
   var permissionsAsked = false;
-  function render6() {
+  function render7() {
     const root4 = document.querySelector(CRIMES_ROOT_SELECTOR);
     if (!root4 || !isOwnFactionCrimesTab()) return;
     const config = ocConfigStore.data;
@@ -7519,16 +8159,16 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let memberPart = "";
     if (features2.enabled && recruiting && crimes.length > 0) {
       if (features2.suggest) {
-        let state10;
+        let state11;
         const hiddenStalled = result.hiddenStalled;
-        if (suggestions.length > 0) state10 = { kind: "best", suggestions, warning, hiddenStalled };
-        else if (warning) state10 = { kind: "warning", warning };
-        else if (own) state10 = { kind: "joined", crime: own.crime.name, level: own.crime.level, role: own.crime.slots[own.index].name };
-        else if (joining === JoinState.Blocked) state10 = { kind: "blocked" };
-        else if (joining === JoinState.Open && result.withheld > 0) state10 = { kind: "low", hiddenStalled };
-        else if (joining === JoinState.Full) state10 = { kind: "full", hiddenStalled };
-        else state10 = { kind: "none", hiddenStalled };
-        memberPart = barHtml(state10);
+        if (suggestions.length > 0) state11 = { kind: "best", suggestions, warning, hiddenStalled };
+        else if (warning) state11 = { kind: "warning", warning };
+        else if (own) state11 = { kind: "joined", crime: own.crime.name, level: own.crime.level, role: own.crime.slots[own.index].name };
+        else if (joining === JoinState.Blocked) state11 = { kind: "blocked" };
+        else if (joining === JoinState.Open && result.withheld > 0) state11 = { kind: "low", hiddenStalled };
+        else if (joining === JoinState.Full) state11 = { kind: "full", hiddenStalled };
+        else state11 = { kind: "none", hiddenStalled };
+        memberPart = barHtml(state11);
       } else if (warning) {
         memberPart = barHtml({ kind: "warning", warning });
       }
@@ -7549,11 +8189,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2.addEventListener("change", (event) => {
         const flag = event.target.getAttribute("data-nfh-oc-flag");
         const limit = event.target.getAttribute("data-nfh-oc-limit");
-        const item = event.target.getAttribute("data-nfh-oc-item");
-        if (item) {
+        const item2 = event.target.getAttribute("data-nfh-oc-item");
+        if (item2) {
           const items = itemSettings();
           if (!items) return;
-          setItemChoice(items.factionId, item, event.target.checked);
+          setItemChoice(items.factionId, item2, event.target.checked);
           itemSettingsChanged();
         } else if (event.target.hasAttribute("data-nfh-oc-spawn-plan")) {
           setStaffPrefs({ spawnPlan: event.target.checked });
@@ -7630,7 +8270,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     renderTimer = setTimeout(() => {
       renderTimer = null;
       try {
-        render6();
+        render7();
       } catch (error) {
         console.error("[NFH] OC Assistant failed to render:", error);
       }
@@ -7667,7 +8307,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     observer3.observe(root4, { childList: true, subtree: true });
     LogInfo("OC Assistant watching the crimes list");
   }
-  function init5() {
+  function init6() {
     if (!isOwnFactionCrimesTab()) return;
     if (!subscribed) {
       subscribed = true;
@@ -7682,7 +8322,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var organized_crimes_default = {
     name: "organized-crimes",
     pages: [PageType.FactionCrimes],
-    init: init5
+    init: init6
   };
 
   // src/features/profile-panel/family.js
@@ -7782,7 +8422,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     <div class="nfh-block__actions"><button type="button" class="torn-btn" data-pps="done">Done</button></div>
   </div>`;
   }
-  function onChange2(event) {
+  function onChange3(event) {
     const control = event.target.closest("[data-pps]");
     if (!control) return;
     const key = control.dataset.pps;
@@ -7797,7 +8437,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     refreshPanel();
   }
   document.addEventListener("change", (event) => {
-    if (event.target.closest(".nfh-pp-settings")) onChange2(event);
+    if (event.target.closest(".nfh-pp-settings")) onChange3(event);
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest('.nfh-pp-settings [data-pps="done"]')) return;
@@ -8041,7 +8681,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let stored = null;
     try {
       stored = JSON.parse(getItem(STORAGE_KEY2) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     prefs2 = sanitize2(stored);
     return prefs2;
@@ -8069,7 +8709,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var UPLOAD_RETRY_MS = 5 * 60 * 1e3;
   var UPLOAD_MAX = 300;
   var STALE_MS = 60 * 1e3;
-  var state5 = {
+  var state6 = {
     target: null,
     // whose war is open: "" for your own faction's, else a faction id
     war: void 0,
@@ -8109,20 +8749,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return id && /^\d+$/.test(id) ? id : null;
   }
   function watch3(target) {
-    if (state5.target === target) return;
-    state5.target = target;
-    state5.war = void 0;
-    state5.members = {};
+    if (state6.target === target) return;
+    state6.target = target;
+    state6.war = void 0;
+    state6.members = {};
     for (const source of SOURCES) {
-      state5.held[source] = {};
-      state5.fresh[source] = /* @__PURE__ */ new Set();
+      state6.held[source] = {};
+      state6.fresh[source] = /* @__PURE__ */ new Set();
       pending3[source].clear();
     }
-    state5.statsAt = 0;
-    state5.uploadAfter = 0;
-    state5.fetchedAt = 0;
-    state5.nextPollAt = 0;
-    state5.error = false;
+    state6.statsAt = 0;
+    state6.uploadAfter = 0;
+    state6.fetchedAt = 0;
+    state6.nextPollAt = 0;
+    state6.error = false;
     memos.clear();
   }
   function setAttr(element, name, value) {
@@ -8173,9 +8813,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return cell && Number(cell.textContent.replace(/,/g, "")) || 0;
   }
   function noteForUpload(id, onPage2) {
-    if (!BRAND.sharesEstimates || state5.statsAt === 0 || Date.now() < state5.uploadAfter) return;
+    if (!BRAND.sharesEstimates || state6.statsAt === 0 || Date.now() < state6.uploadAfter) return;
     for (const source of SOURCES) {
-      if (!onPage2[source] || state5.fresh[source].has(id) || pending3[source].has(id)) continue;
+      if (!onPage2[source] || state6.fresh[source].has(id) || pending3[source].has(id)) continue;
       pending3[source].set(id, onPage2[source]);
       clearTimeout(uploadTimer2);
       uploadTimer2 = setTimeout(upload2, UPLOAD_DELAY_MS2);
@@ -8183,7 +8823,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function upload2() {
     uploadTimer2 = null;
-    const target = state5.target;
+    const target = state6.target;
     for (const source of SOURCES) {
       const batch = [...pending3[source].entries()].slice(0, UPLOAD_MAX);
       if (batch.length === 0) continue;
@@ -8197,11 +8837,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
             estimates: batch.map(([id, total]) => ({ id: Number(id), total }))
           }
         });
-        if (state5.target !== target) return;
-        for (const [id] of batch) state5.fresh[source].add(id);
+        if (state6.target !== target) return;
+        for (const [id] of batch) state6.fresh[source].add(id);
         LogInfo(`War board sent ${batch.length} ${source} estimates`);
       } catch (error) {
-        state5.uploadAfter = Date.now() + UPLOAD_RETRY_MS;
+        state6.uploadAfter = Date.now() + UPLOAD_RETRY_MS;
         console.error(`[NFH] Could not send stat estimates to ${BRAND.site}:`, error);
       }
     }
@@ -8226,12 +8866,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     written = /* @__PURE__ */ new WeakMap();
   }
   function hasData() {
-    return !!state5.war && Date.now() - state5.fetchedAt < STALE_MS;
+    return !!state6.war && Date.now() - state6.fetchedAt < STALE_MS;
   }
   function decorate2(lists) {
     const prefs4 = getPrefs2();
     const live = hasData();
-    const now = Date.now() + state5.clockOffset;
+    const now = Date.now() + state6.clockOffset;
     const compare = live ? comparatorFor(prefs4.sort, prefs4.then) : null;
     let anyStats = false;
     let heldShown = false;
@@ -8246,10 +8886,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
         const statusCell = cellOf(row3, "status");
         const pageKind = pageKindOf(statusCell);
-        const entry = classify(state5.members[id], pageKind, now, memos.get(id));
+        const entry = classify(state6.members[id], pageKind, now, memos.get(id));
         memos.set(id, entry.memo);
         const onPage2 = pageEstimatesOf(row3);
-        const held = { bsp: state5.held.bsp[id], ffscouter: state5.held.ffscouter[id] };
+        const held = { bsp: state6.held.bsp[id], ffscouter: state6.held.ffscouter[id] };
         const estimate = pickEstimate(onPage2, held, prefs4.source);
         noteForUpload(id, onPage2);
         for (const source of SOURCES) {
@@ -8274,9 +8914,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       }
       if (compare && !list.closest(FF_BUSY_SELECTOR)) reorder(list, entries, compare);
     }
-    state5.anyStats = anyStats;
-    state5.heldShown = heldShown;
-    state5.sources = sources;
+    state6.anyStats = anyStats;
+    state6.heldShown = heldShown;
+    state6.sources = sources;
   }
   function reorder(list, entries, compare) {
     const sorted = [...entries].sort(compare);
@@ -8286,17 +8926,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     list.insertBefore(fragment, list.firstChild);
   }
   function statusText() {
-    if (state5.war === null) {
-      return state5.target ? `${BRAND.site} found no ranked war on for this faction.` : `${BRAND.site} has no ranked war on for your faction yet.`;
+    if (state6.war === null) {
+      return state6.target ? `${BRAND.site} found no ranked war on for this faction.` : `${BRAND.site} has no ranked war on for your faction yet.`;
     }
-    if (state5.error && !hasData()) return `Could not reach ${BRAND.site}. Trying again shortly.`;
+    if (state6.error && !hasData()) return `Could not reach ${BRAND.site}. Trying again shortly.`;
     if (!hasData()) return "Loading statuses\u2026";
-    const age = Math.round((Date.now() - state5.fetchedAt) / 1e3);
+    const age = Math.round((Date.now() - state6.fetchedAt) / 1e3);
     return age < 15 ? "Live" : `Updated ${age}s ago`;
   }
   function thenSelect(prefs4) {
     const options2 = [
-      ...state5.anyStats ? [[Then.StatsAsc, "lowest stats"], [Then.StatsDesc, "highest stats"]] : [],
+      ...state6.anyStats ? [[Then.StatsAsc, "lowest stats"], [Then.StatsDesc, "highest stats"]] : [],
       [Then.ScoreDesc, "highest score"],
       [Then.ScoreAsc, "lowest score"],
       [Then.Recent, "latest out of hospital"]
@@ -8307,7 +8947,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function renderBar4() {
     const prefs4 = getPrefs2();
     const chip = (mode, label, title) => `<button type="button" class="nfh-cw-chip${prefs4.sort === mode ? " is-armed" : ""}" data-sort="${mode}" title="${title}">${label}</button>`;
-    return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state5.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state5.anyStats ? chip(SortMode.StatsAsc, "Stats \u25B2", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats \u25BC", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state5.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state5.heldShown || state5.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
+    return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state6.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state6.anyStats ? chip(SortMode.StatsAsc, "Stats \u25B2", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats \u25BC", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state6.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state6.heldShown || state6.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
   }
   function ensureBar() {
     let bar2 = document.getElementById(BAR_ID3);
@@ -8317,8 +8957,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2 = document.createElement("div");
       bar2.id = BAR_ID3;
       bar2.className = "nfh-cw nfh-war-bar";
-      bar2.addEventListener("click", onClick4);
-      bar2.addEventListener("change", onChange3);
+      bar2.addEventListener("click", onClick5);
+      bar2.addEventListener("change", onChange4);
       anchor.insertAdjacentElement("beforebegin", bar2);
       barHtml2 = "";
     }
@@ -8328,13 +8968,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2.innerHTML = html;
     }
   }
-  function onClick4(event) {
+  function onClick5(event) {
     const button3 = event.target.closest("[data-sort]");
     if (!button3) return;
     setPrefs2({ sort: button3.dataset.sort });
     refresh();
   }
-  function onChange3(event) {
+  function onChange4(event) {
     const pref = event.target.dataset.pref;
     if (pref === "showStats") {
       setPrefs2({ showStats: event.target.checked });
@@ -8356,39 +8996,39 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function poll2() {
-    const wantStats = BRAND.sharesEstimates && Date.now() - state5.statsAt > STATS_REFRESH_MS;
-    const target = state5.target;
+    const wantStats = BRAND.sharesEstimates && Date.now() - state6.statsAt > STATS_REFRESH_MS;
+    const target = state6.target;
     const query = [target ? `faction_id=${target}` : "", wantStats ? "stats=1" : ""].filter(Boolean).join("&");
-    state5.loading = true;
+    state6.loading = true;
     try {
       const response = await api("/war/board" + (query ? `?${query}` : ""));
-      if (state5.target !== target) return;
+      if (state6.target !== target) return;
       const data = response.data || {};
-      state5.error = false;
+      state6.error = false;
       if (!data.war) {
-        state5.war = null;
-        state5.nextPollAt = Date.now() + (data.recheck_seconds || 600) * 1e3;
+        state6.war = null;
+        state6.nextPollAt = Date.now() + (data.recheck_seconds || 600) * 1e3;
         return;
       }
-      state5.war = data.war;
-      state5.members = data.members || {};
-      state5.fetchedAt = Date.now();
-      state5.clockOffset = data.server_time * 1e3 - Date.now();
-      state5.nextPollAt = Date.now() + (data.poll_seconds * 1e3 || DEFAULT_POLL_MS);
+      state6.war = data.war;
+      state6.members = data.members || {};
+      state6.fetchedAt = Date.now();
+      state6.clockOffset = data.server_time * 1e3 - Date.now();
+      state6.nextPollAt = Date.now() + (data.poll_seconds * 1e3 || DEFAULT_POLL_MS);
       if (data.estimates) {
         for (const source of SOURCES) {
-          state5.held[source] = data.estimates[source] || {};
-          state5.fresh[source] = new Set(((data.estimates_fresh || {})[source] || []).map(String));
+          state6.held[source] = data.estimates[source] || {};
+          state6.fresh[source] = new Set(((data.estimates_fresh || {})[source] || []).map(String));
         }
-        state5.statsAt = Date.now();
+        state6.statsAt = Date.now();
       }
     } catch (error) {
-      if (state5.target !== target) return;
-      state5.error = true;
-      state5.nextPollAt = Date.now() + ERROR_RETRY_MS;
+      if (state6.target !== target) return;
+      state6.error = true;
+      state6.nextPollAt = Date.now() + ERROR_RETRY_MS;
       console.error(`[NFH] Could not load the war board from ${BRAND.site}:`, error);
     } finally {
-      state5.loading = false;
+      state6.loading = false;
       refresh();
     }
   }
@@ -8404,7 +9044,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (lists.length === 0) return;
     decorate2(lists);
     ensureBar();
-    if (!state5.loading && Date.now() >= state5.nextPollAt) {
+    if (!state6.loading && Date.now() >= state6.nextPollAt) {
       poll2();
     }
   }
@@ -8420,7 +9060,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const source of SOURCES) pending3[source].clear();
     LogInfo("War board stopped");
   }
-  function init6() {
+  function init7() {
     if (viewedWar() === null) {
       if (ticker2) stop2();
       return;
@@ -8433,7 +9073,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var ranked_war_default = {
     name: "ranked-war",
     pages: [PageType.Faction],
-    init: init6
+    init: init7
   };
 
   // src/features/recruiting.js
@@ -8472,11 +9112,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const explanation = data.explanation || {};
     function driverLine(items, marker, tone) {
       if (!items || !items.length) return "";
-      const parts = items.slice(0, 3).map(function(d) {
+      const parts2 = items.slice(0, 3).map(function(d) {
         const tip = d.value === null || d.value === void 0 ? d.label : `${d.label} = ${d.value}`;
         return `<span title="${escapeHtml(tip)}">${escapeHtml(d.label)}</span>`;
       });
-      return `<div class="nfh-rs-driver nfh-${tone}">${marker} ${parts.join(" \xB7 ")}</div>`;
+      return `<div class="nfh-rs-driver nfh-${tone}">${marker} ${parts2.join(" \xB7 ")}</div>`;
     }
     const compositeTone = scoreTone(data.composite);
     let html = `<div class="nfh-rs-total"><b class="nfh-rs-total__value${compositeTone ? ` nfh-${compositeTone}` : ""}">${escapeHtml(data.composite ?? "\u2013")}</b><span class="nfh-muted">/ 100${data.feature_set === "public" ? " \xB7 public model, no battle stats" : ""}</span></div>`;
@@ -8524,22 +9164,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
   }
   function attemptParts(attempt, now) {
-    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
+    const who2 = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
     return {
       when: whenText(attempt.at, now),
-      who,
+      who: who2,
       faction: attempt.faction?.name || null,
       score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite)))
     };
   }
   function noteMeta(note, attempts = []) {
     const author = note.author?.name || "Someone";
-    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
-    if (note.at) parts.push(shortDate(note.at));
+    const parts2 = [note.author?.faction ? `${author} (${note.author.faction})` : author];
+    if (note.at) parts2.push(shortDate(note.at));
     const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
-    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
-    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
-    return parts.join(" \xB7 ");
+    if (attempt) parts2.push(`with the attempt of ${shortDate(attempt.at)}`);
+    if (note.edited) parts2.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
+    return parts2.join(" \xB7 ");
   }
 
   // src/features/recruiting-scores/logic.js
@@ -8612,7 +9252,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     return next;
   }
-  function isFinished(status) {
+  function isFinished2(status) {
     return status === "completed" || status === "failed" || status === "cancelled";
   }
   function lookupLeftBehind(pendingIds, pageIds) {
@@ -8659,7 +9299,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function progressText(lookup, results) {
     if (!lookup) return "";
     const failed2 = [...results.values()].filter((result) => result.state === "failed").length;
-    if (!isFinished(lookup.status)) return `Scoring ${lookup.done} of ${lookup.total}\u2026`;
+    if (!isFinished2(lookup.status)) return `Scoring ${lookup.done} of ${lookup.total}\u2026`;
     if (lookup.status === "failed") return `Stopped after ${lookup.done} of ${lookup.total}.`;
     if (lookup.status === "cancelled") return `Stopped after ${lookup.done} of ${lookup.total}.`;
     return failed2 ? `Scored ${lookup.total - failed2} of ${lookup.total} (${failed2} couldn't be read).` : `Scored ${lookup.total} ${lookup.total === 1 ? "player" : "players"}.`;
@@ -8787,25 +9427,25 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
   }
   function badgeHtml2(data) {
-    const parts = badgeParts(data);
+    const parts2 = badgeParts(data);
     const tier = (value) => value.tier ? ` nfh-rs--${value.tier}` : "";
-    const subs = [...parts.subs].sort((a, b) => Number(!!b.highlight) - Number(!!a.highlight));
-    return `<b class="nfh-rs-c${tier(parts.composite)}">${escapeHtml(parts.composite.text)}</b>` + subs.map((sub) => `<span class="nfh-rs-sub${sub.highlight ? " nfh-rs-sub--ks" : ""}${tier(sub)}">${escapeHtml(sub.short)}${escapeHtml(sub.text)}</span>`).join("");
+    const subs = [...parts2.subs].sort((a, b) => Number(!!b.highlight) - Number(!!a.highlight));
+    return `<b class="nfh-rs-c${tier(parts2.composite)}">${escapeHtml(parts2.composite.text)}</b>` + subs.map((sub) => `<span class="nfh-rs-sub${sub.highlight ? " nfh-rs-sub--ks" : ""}${tier(sub)}">${escapeHtml(sub.short)}${escapeHtml(sub.text)}</span>`).join("");
   }
-  function slotContent(state10) {
-    if (state10.kind === "score") {
+  function slotContent(state11) {
+    if (state11.kind === "score") {
       return {
-        html: `<button type="button" class="nfh-rs-badge" data-rs-action="toggle">${badgeHtml2(state10.data)}</button>`,
-        title: badgeTitle(state10.data)
+        html: `<button type="button" class="nfh-rs-badge" data-rs-action="toggle">${badgeHtml2(state11.data)}</button>`,
+        title: badgeTitle(state11.data)
       };
     }
-    if (state10.kind === "busy") return { html: `<span class="nfh-rs-note">${escapeHtml(state10.text || "\u2026")}</span>`, title: "Scoring\u2026" };
-    if (state10.kind === "action") {
-      return { html: `<button type="button" class="nfh-rs-action" data-rs-action="${escapeHtml(state10.action)}">${escapeHtml(state10.label)}</button>`, title: state10.title || "" };
+    if (state11.kind === "busy") return { html: `<span class="nfh-rs-note">${escapeHtml(state11.text || "\u2026")}</span>`, title: "Scoring\u2026" };
+    if (state11.kind === "action") {
+      return { html: `<button type="button" class="nfh-rs-action" data-rs-action="${escapeHtml(state11.action)}">${escapeHtml(state11.label)}</button>`, title: state11.title || "" };
     }
-    return { html: `<span class="nfh-rs-note">${escapeHtml(state10.text)}</span>`, title: state10.title || "" };
+    return { html: `<span class="nfh-rs-note">${escapeHtml(state11.text)}</span>`, title: state11.title || "" };
   }
-  function upsertSlot(entry, state10, onAction3, { compact = false } = {}) {
+  function upsertSlot(entry, state11, onAction3, { compact = false } = {}) {
     let slot = entry.host.nextElementSibling;
     entry.row?.querySelectorAll(`.nfh-rs-slot[data-player="${entry.id}"]`).forEach((old) => old !== slot && old.remove());
     if (!slot || !slot.classList.contains("nfh-rs-slot") || Number(slot.dataset.player) !== entry.id) {
@@ -8821,12 +9461,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       });
       entry.host.insertAdjacentElement("afterend", slot);
     }
-    if (!state10) {
+    if (!state11) {
       slot.remove();
       return null;
     }
     slot.classList.toggle("nfh-rs-slot--compact", compact);
-    const { html, title } = slotContent(state10);
+    const { html, title } = slotContent(state11);
     if (slot.dataset.rendered !== html) {
       slot.innerHTML = html;
       slot.dataset.rendered = html;
@@ -8837,41 +9477,41 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function setDetail(entry, data, onClose) {
     const container = entry.row?.tagName === "TR" ? entry.host.closest("td") || entry.row : entry.row;
     if (!container) return;
-    let panel2 = container.querySelector(`:scope > .nfh-rs-detail[data-player="${entry.id}"]`);
+    let panel3 = container.querySelector(`:scope > .nfh-rs-detail[data-player="${entry.id}"]`);
     if (!data) {
-      panel2?.remove();
+      panel3?.remove();
       return;
     }
-    if (!panel2) {
-      panel2 = document.createElement("div");
-      panel2.className = "nfh-cw nfh-rs-detail";
-      panel2.dataset.player = String(entry.id);
-      panel2.addEventListener("click", (event) => {
+    if (!panel3) {
+      panel3 = document.createElement("div");
+      panel3.className = "nfh-cw nfh-rs-detail";
+      panel3.dataset.player = String(entry.id);
+      panel3.addEventListener("click", (event) => {
         if (event.target.closest('[data-rs-action="close"]')) {
           event.preventDefault();
           event.stopPropagation();
           onClose(entry.id);
         }
       });
-      container.appendChild(panel2);
+      container.appendChild(panel3);
     }
-    if (panel2.dataset.rendered === JSON.stringify(data)) return;
-    panel2.dataset.rendered = JSON.stringify(data);
+    if (panel3.dataset.rendered === JSON.stringify(data)) return;
+    panel3.dataset.rendered = JSON.stringify(data);
     const body = document.createElement("div");
     body.className = "nfh-rs-detail-body";
     renderRecruitingScore(body, data);
     showRecentActivity(body, entry.id);
     const scored = data.scored_at ? ` \xB7 scored ${escapeHtml(data.scored_at.slice(0, 10))}` : "";
-    panel2.innerHTML = `<button type="button" class="nfh-cw-btn nfh-rs-close" data-rs-action="close" aria-label="Close">\u2715</button>
+    panel3.innerHTML = `<button type="button" class="nfh-cw-btn nfh-rs-close" data-rs-action="close" aria-label="Close">\u2715</button>
     <div class="nfh-cw-muted nfh-rs-detail-note">\u25B2 raised the score \xB7 \u25BC lowered it${scored}</div>`;
-    panel2.appendChild(body);
+    panel3.appendChild(body);
   }
   function clearAll3(root4 = document) {
     root4.querySelectorAll(".nfh-rs-slot, .nfh-rs-detail").forEach((element) => element.remove());
   }
 
   // src/features/recruiting-scores/applications.js
-  var state6 = {
+  var state7 = {
     allowed: null,
     // permission check result, once known
     scores: /* @__PURE__ */ new Map(),
@@ -8897,25 +9537,25 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return IsPage(PageType.FactionControlApplications) && location.search.includes("step=your");
   }
   async function fetchScores(ids) {
-    ids.forEach((id) => state6.asked.add(id));
+    ids.forEach((id) => state7.asked.add(id));
     try {
       const answer = await api("/candidate-score/applicants", { method: "POST", data: { player_ids: ids } });
-      for (const applicant of answer.applicants || []) state6.scores.set(applicant.player_id, applicant);
-      state6.loadError = null;
+      for (const applicant of answer.applicants || []) state7.scores.set(applicant.player_id, applicant);
+      state7.loadError = null;
     } catch (error) {
       LogInfo("[recruiting-scores] applicants", error);
-      ids.forEach((id) => state6.asked.delete(id));
-      if (error instanceof ApiError && error.status === 403) state6.allowed = false;
-      else state6.loadError = "Couldn't load recruiting scores from nuke.family.";
+      ids.forEach((id) => state7.asked.delete(id));
+      if (error instanceof ApiError && error.status === 403) state7.allowed = false;
+      else state7.loadError = "Couldn't load recruiting scores from nuke.family.";
     }
     schedule2(0);
   }
   function slotState(id) {
-    if (state6.busy.has(id)) return { kind: "busy", text: "Scoring\u2026" };
-    if (state6.notes.has(id)) return { kind: "note", text: "Score unavailable", title: state6.notes.get(id) };
-    const applicant = state6.scores.get(id);
+    if (state7.busy.has(id)) return { kind: "busy", text: "Scoring\u2026" };
+    if (state7.notes.has(id)) return { kind: "note", text: "Score unavailable", title: state7.notes.get(id) };
+    const applicant = state7.scores.get(id);
     if (!applicant) {
-      return state6.loadError ? { kind: "action", action: "retry", label: "Retry scores", title: state6.loadError } : state6.asked.has(id) ? { kind: "busy" } : null;
+      return state7.loadError ? { kind: "action", action: "retry", label: "Retry scores", title: state7.loadError } : state7.asked.has(id) ? { kind: "busy" } : null;
     }
     if (applicant.state === "scored") return { kind: "score", data: applicant };
     if (applicant.state === "unscored") {
@@ -8930,28 +9570,28 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function onAction(id, action) {
     if (action === "toggle") {
-      state6.open.has(id) ? state6.open.delete(id) : state6.open.add(id);
+      state7.open.has(id) ? state7.open.delete(id) : state7.open.add(id);
       schedule2(0);
       return;
     }
     if (action === "retry") {
-      state6.loadError = null;
+      state7.loadError = null;
       schedule2(0);
       return;
     }
-    if (state6.busy.has(id)) return;
-    state6.busy.add(id);
-    state6.notes.delete(id);
+    if (state7.busy.has(id)) return;
+    state7.busy.add(id);
+    state7.notes.delete(id);
     schedule2(0);
     try {
-      const applicant = state6.scores.get(id);
+      const applicant = state7.scores.get(id);
       const data = action === "score-application" && applicant?.application_id ? await scoreApplication(applicant.application_id) : await getRecruitingScoreForPlayer(id);
-      state6.scores.set(id, { ...applicant, ...data, player_id: id, state: "scored" });
-      state6.open.add(id);
+      state7.scores.set(id, { ...applicant, ...data, player_id: id, state: "scored" });
+      state7.open.add(id);
     } catch (error) {
-      state6.notes.set(id, error.message || "Scoring failed.");
+      state7.notes.set(id, error.message || "Scoring failed.");
     } finally {
-      state6.busy.delete(id);
+      state7.busy.delete(id);
       schedule2(0);
     }
   }
@@ -8981,7 +9621,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       return;
     }
     const key = `${narrow}|${JSON.stringify(slotFor)}`;
-    let mode = narrow ? "line" : state6.fit.get(entry.id)?.key === key ? state6.fit.get(entry.id).mode : null;
+    let mode = narrow ? "line" : state7.fit.get(entry.id)?.key === key ? state7.fit.get(entry.id).mode : null;
     if (!mode) {
       const img = entry.host.querySelector?.("img");
       const loading = img && !img.complete;
@@ -8994,24 +9634,24 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       }
       mode || (mode = "line");
       if (loading) img.addEventListener("load", () => schedule2(0), { once: true });
-      else state6.fit.set(entry.id, { key, mode });
+      else state7.fit.set(entry.id, { key, mode });
     }
     upsertSlot(mode === "line" && line ? line : entry, slotFor, onAction, { compact: mode === "compact" });
   }
   function redraw2() {
     if (!onPage()) return;
     const element = root2();
-    if (!element || state6.allowed !== true) return;
+    if (!element || state7.allowed !== true) return;
     observe2(element);
     const narrow = window.matchMedia("(max-width: 784px)").matches;
     const entries = playerEntries(element, { within: PERSON });
-    const missing = entries.map((entry) => entry.id).filter((id) => !state6.scores.has(id) && !state6.asked.has(id));
-    if (missing.length && !state6.loadError) fetchScores(missing.slice(0, 100));
+    const missing = entries.map((entry) => entry.id).filter((id) => !state7.scores.has(id) && !state7.asked.has(id));
+    if (missing.length && !state7.loadError) fetchScores(missing.slice(0, 100));
     for (const entry of entries) {
       place2(entry, slotState(entry.id), narrow);
-      const applicant = state6.scores.get(entry.id);
-      setDetail(entry, state6.open.has(entry.id) && applicant?.state === "scored" ? applicant : null, (id) => {
-        state6.open.delete(id);
+      const applicant = state7.scores.get(entry.id);
+      setDetail(entry, state7.open.has(entry.id) && applicant?.state === "scored" ? applicant : null, (id) => {
+        state7.open.delete(id);
         schedule2(0);
       });
     }
@@ -9042,11 +9682,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         observed2 = null;
         return;
       }
-      if (state6.allowed === null) {
+      if (state7.allowed === null) {
         const permissions = await getOwnPermissions();
-        state6.allowed = permissions.includes(RECRUITING_PERMISSION);
+        state7.allowed = permissions.includes(RECRUITING_PERMISSION);
       }
-      if (!state6.allowed) {
+      if (!state7.allowed) {
         clearAll3();
         return;
       }
@@ -9124,7 +9764,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var MAX_PLAYERS = 100;
   var CACHE_KEY4 = SCORE_CACHE_KEY;
   var AUTO_WARNED_KEY = "nfhRsAutoWarned";
-  var state7 = {
+  var state8 = {
     allowed: null,
     results: /* @__PURE__ */ new Map(),
     // player id -> result (kept while the page is open, across its own list changes)
@@ -9167,33 +9807,33 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function fillFromCache(ids) {
-    const missing = ids.filter((id) => !state7.results.has(id) && !state7.pending.has(id));
+    const missing = ids.filter((id) => !state8.results.has(id) && !state8.pending.has(id));
     if (!missing.length) return;
     const cache = readCache5();
     const now = Date.now();
     for (const id of missing) {
       const result = cachedResult(cache, id, now);
-      if (result) state7.results.set(id, result);
+      if (result) state8.results.set(id, result);
     }
   }
   function barHtml3(entries) {
     const ids = entries.map((entry) => entry.id);
-    const todo = unscoredIds(ids, state7.results).filter((id) => !state7.pending.has(id));
-    const running = state7.lookup && !isFinished(state7.lookup.status);
-    const scoredHere = ids.filter((id) => state7.results.get(id)?.state === "scored").length;
+    const todo = unscoredIds(ids, state8.results).filter((id) => !state8.pending.has(id));
+    const running = state8.lookup && !isFinished2(state8.lookup.status);
+    const scoredHere = ids.filter((id) => state8.results.get(id)?.state === "scored").length;
     const head = (status2) => `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Recruiting scores</span><span class="nfh-cw-status">${status2}</span></div>`;
-    if (state7.confirmingAuto) {
+    if (state8.confirmingAuto) {
       return `${head(`${ids.length} players on this page`)}<div class="nfh-rs-bar-body">
       <div class="nfh-msg nfh-msg--warning"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text nfh-rs-auto-warn"><b>Auto-score uses Torn API reads and nuke.family's work</b><span>It scores every page of this list as you open it, and turns itself off when you leave. Use it while you're actively recruiting.</span></span>
       <span class="nfh-rs-auto-end"><button type="button" class="nfh-link-btn" data-rs-bar="auto-no">Not now</button>
       <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="auto-yes">Turn it on</button></span></div></div>`;
     }
     let label;
-    if (!scoredHere && !state7.pending.size) label = `Score this page (${Math.min(todo.length, MAX_PLAYERS)})`;
+    if (!scoredHere && !state8.pending.size) label = `Score this page (${Math.min(todo.length, MAX_PLAYERS)})`;
     else label = `Score ${Math.min(todo.length, MAX_PLAYERS)} more`;
-    const button3 = todo.length && !running && !state7.auto ? `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="score"${state7.starting ? " disabled" : ""}>${escapeHtml(label)}</button>` : "";
-    const auto = `<label class="nfh-rs-auto" title="Score each page of this list as it opens. Turns itself off when you leave this page."><input type="checkbox" data-rs-bar="auto"${state7.auto ? " checked" : ""}> Auto-score each page</label>`;
-    const status = state7.error ? `<span class="nfh-cw-error">${escapeHtml(state7.error)}</span>` : `<span class="nfh-cw-muted">${escapeHtml(state7.lookup ? progressText(state7.lookup, state7.results) : "Click a badge for its reasons.")}</span>`;
+    const button3 = todo.length && !running && !state8.auto ? `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-rs-bar="score"${state8.starting ? " disabled" : ""}>${escapeHtml(label)}</button>` : "";
+    const auto = `<label class="nfh-rs-auto" title="Score each page of this list as it opens. Turns itself off when you leave this page."><input type="checkbox" data-rs-bar="auto"${state8.auto ? " checked" : ""}> Auto-score each page</label>`;
+    const status = state8.error ? `<span class="nfh-cw-error">${escapeHtml(state8.error)}</span>` : `<span class="nfh-cw-muted">${escapeHtml(state8.lookup ? progressText(state8.lookup, state8.results) : "Click a badge for its reasons.")}</span>`;
     return `${head(`${ids.length} players on this page`)}<div class="nfh-rs-bar-body"><div class="nfh-cw-footer">${button3}${auto}<span class="nfh-rs-bar-status">${status}</span></div></div>`;
   }
   function onBarClick(event) {
@@ -9207,11 +9847,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         setItem(AUTO_WARNED_KEY, "true");
       } catch (error) {
       }
-      state7.confirmingAuto = false;
+      state8.confirmingAuto = false;
       setAuto(true);
     }
     if (action === "auto-no") {
-      state7.confirmingAuto = false;
+      state8.confirmingAuto = false;
       schedule3(0);
     }
   }
@@ -9231,19 +9871,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       setAuto(true);
     } else {
       box3.checked = false;
-      state7.confirmingAuto = true;
+      state8.confirmingAuto = true;
       schedule3(0);
     }
   }
   function setAuto(on) {
-    state7.auto = on;
-    state7.autoKind = on ? kind() : null;
-    if (on) state7.error = null;
+    state8.auto = on;
+    state8.autoKind = on ? kind() : null;
+    if (on) state8.error = null;
     schedule3(0);
   }
   function renderBar5(container, entries) {
     let bar2 = document.getElementById("nfh-rs-bar");
-    if (!entries.length && !state7.lookup) {
+    if (!entries.length && !state8.lookup) {
       bar2?.remove();
       return;
     }
@@ -9270,14 +9910,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function start() {
-    if (state7.starting || state7.lookup && !isFinished(state7.lookup.status)) return;
+    if (state8.starting || state8.lookup && !isFinished2(state8.lookup.status)) return;
     const ids = unscoredIds(
       entriesOnPage().map((entry) => entry.id),
-      state7.results
+      state8.results
     ).slice(0, MAX_PLAYERS);
     if (!ids.length) return;
-    state7.starting = true;
-    state7.error = null;
+    state8.starting = true;
+    state8.error = null;
     schedule3(0);
     try {
       const answer = await api("/candidate-score/bulk", {
@@ -9285,39 +9925,39 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         data: { player_ids: ids, page: kind() }
       });
       ids.forEach((id) => {
-        state7.results.delete(id);
-        state7.pending.add(id);
+        state8.results.delete(id);
+        state8.pending.add(id);
       });
       track(answer, 0);
     } catch (error) {
       LogInfo("[recruiting-scores] bulk", error);
-      state7.error = errorText2(error);
-      if (state7.auto) {
-        state7.auto = false;
-        state7.error = `Auto-score turned off. ${state7.error}`;
+      state8.error = errorText2(error);
+      if (state8.auto) {
+        state8.auto = false;
+        state8.error = `Auto-score turned off. ${state8.error}`;
       }
     } finally {
-      state7.starting = false;
+      state8.starting = false;
       schedule3(0);
     }
   }
   async function cancelLookup() {
-    const lookup = state7.lookup;
-    if (!lookup || isFinished(lookup.status)) return;
+    const lookup = state8.lookup;
+    if (!lookup || isFinished2(lookup.status)) return;
     clearTimeout(pollTimer2);
     pollTimer2 = null;
-    state7.lookup = { ...lookup, status: "cancelled" };
-    state7.pending.clear();
+    state8.lookup = { ...lookup, status: "cancelled" };
+    state8.pending.clear();
     try {
-      const answer = await api(`/candidate-score/bulk/${lookup.id}/cancel?after=${state7.cursor}`, { method: "POST" });
-      if (state7.lookup?.id === lookup.id) {
-        state7.lookup = {
+      const answer = await api(`/candidate-score/bulk/${lookup.id}/cancel?after=${state8.cursor}`, { method: "POST" });
+      if (state8.lookup?.id === lookup.id) {
+        state8.lookup = {
           id: answer.id,
           status: answer.status,
           total: answer.total,
           done: answer.done
         };
-        state7.cursor = applyProgress(state7.results, answer, state7.cursor);
+        state8.cursor = applyProgress(state8.results, answer, state8.cursor);
         keepScores(answer.results);
       }
     } catch (error) {
@@ -9334,17 +9974,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return "Couldn't reach nuke.family. Try again in a moment.";
   }
   function track(answer, cursor) {
-    state7.lookup = {
+    state8.lookup = {
       id: answer.id,
       status: answer.status,
       total: answer.total,
       done: answer.done
     };
-    state7.cursor = applyProgress(state7.results, answer, cursor);
+    state8.cursor = applyProgress(state8.results, answer, cursor);
     keepScores(answer.results);
-    for (const result of answer.results || []) state7.pending.delete(result.player_id);
-    if (isFinished(answer.status)) {
-      state7.pending.clear();
+    for (const result of answer.results || []) state8.pending.delete(result.player_id);
+    if (isFinished2(answer.status)) {
+      state8.pending.clear();
       return;
     }
     clearTimeout(pollTimer2);
@@ -9352,31 +9992,31 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function poll3() {
     pollTimer2 = null;
-    const lookup = state7.lookup;
-    if (!lookup || isFinished(lookup.status) || !kind()) return;
+    const lookup = state8.lookup;
+    if (!lookup || isFinished2(lookup.status) || !kind()) return;
     if (document.visibilityState !== "visible") return;
     try {
-      const answer = await api(`/candidate-score/bulk/${lookup.id}?after=${state7.cursor}`);
-      if (state7.lookup?.id !== lookup.id) return;
-      track(answer, state7.cursor);
-      state7.error = null;
+      const answer = await api(`/candidate-score/bulk/${lookup.id}?after=${state8.cursor}`);
+      if (state8.lookup?.id !== lookup.id) return;
+      track(answer, state8.cursor);
+      state8.error = null;
     } catch (error) {
       LogInfo("[recruiting-scores] poll", error);
       if (error instanceof ApiError && error.status === 404) {
-        state7.lookup = null;
-        state7.pending.clear();
+        state8.lookup = null;
+        state8.pending.clear();
       } else {
-        state7.error = "Lost touch with nuke.family; still trying.";
+        state8.error = "Lost touch with nuke.family; still trying.";
         pollTimer2 = setTimeout(poll3, POLL_MS2 * 3);
       }
     }
     schedule3(0);
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && !pollTimer2 && state7.lookup && !isFinished(state7.lookup.status) && kind()) poll3();
+    if (document.visibilityState === "visible" && !pollTimer2 && state8.lookup && !isFinished2(state8.lookup.status) && kind()) poll3();
   });
   function slotState2(id) {
-    const result = state7.results.get(id);
+    const result = state8.results.get(id);
     if (result?.state === "scored") return { kind: "score", data: result };
     if (result?.state === "failed")
       return {
@@ -9384,33 +10024,33 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         text: "?",
         title: result.error || "Couldn't be scored."
       };
-    if (state7.pending.has(id)) return { kind: "busy" };
+    if (state8.pending.has(id)) return { kind: "busy" };
     return null;
   }
   function onAction2(id, action) {
     if (action !== "toggle") return;
-    state7.open.has(id) ? state7.open.delete(id) : state7.open.add(id);
+    state8.open.has(id) ? state8.open.delete(id) : state8.open.add(id);
     schedule3(0);
   }
   function redraw3() {
     const container = contentRoot();
-    if (!kind() || !container || state7.allowed !== true) return;
+    if (!kind() || !container || state8.allowed !== true) return;
     observe3(container);
     const entries = entriesOnPage();
     const ids = entries.map((entry) => entry.id);
     fillFromCache(ids);
-    if (state7.lookup && !isFinished(state7.lookup.status) && lookupLeftBehind(state7.pending, ids)) cancelLookup();
-    if (state7.auto && state7.autoKind !== kind()) state7.auto = false;
-    if (state7.auto && !state7.starting && !(state7.lookup && !isFinished(state7.lookup.status))) {
-      const todo = unscoredIds(ids, state7.results).filter((id) => !state7.pending.has(id) && !state7.results.has(id));
+    if (state8.lookup && !isFinished2(state8.lookup.status) && lookupLeftBehind(state8.pending, ids)) cancelLookup();
+    if (state8.auto && state8.autoKind !== kind()) state8.auto = false;
+    if (state8.auto && !state8.starting && !(state8.lookup && !isFinished2(state8.lookup.status))) {
+      const todo = unscoredIds(ids, state8.results).filter((id) => !state8.pending.has(id) && !state8.results.has(id));
       if (todo.length) start();
     }
     renderBar5(container, entries);
     for (const entry of entries) {
       upsertSlot(entry, slotState2(entry.id), onAction2, { compact: true });
-      const result = state7.results.get(entry.id);
-      setDetail(entry, state7.open.has(entry.id) && result?.state === "scored" ? result : null, (id) => {
-        state7.open.delete(id);
+      const result = state8.results.get(entry.id);
+      setDetail(entry, state8.open.has(entry.id) && result?.state === "scored" ? result : null, (id) => {
+        state8.open.delete(id);
         schedule3(0);
       });
     }
@@ -9441,22 +10081,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!kind()) {
         observer5?.disconnect();
         observed3 = null;
-        state7.auto = false;
-        if (state7.lookup && !isFinished(state7.lookup.status)) cancelLookup();
+        state8.auto = false;
+        if (state8.lookup && !isFinished2(state8.lookup.status)) cancelLookup();
         document.getElementById("nfh-rs-bar")?.remove();
         return;
       }
-      if (state7.allowed === null) {
+      if (state8.allowed === null) {
         const permissions = await getOwnPermissions();
-        state7.allowed = permissions.includes(RECRUITING_PERMISSION);
-        if (state7.allowed) {
+        state8.allowed = permissions.includes(RECRUITING_PERMISSION);
+        if (state8.allowed) {
           try {
             localStorage.setItem(CACHE_KEY4, JSON.stringify(pruneScoreCache(readCache5(), Date.now())));
           } catch (error) {
           }
         }
       }
-      if (!state7.allowed) {
+      if (!state8.allowed) {
         clearAll3();
         return;
       }
@@ -9490,7 +10130,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const element = (name) => {
       const body = document.createElement("div");
       body.className = `nfh-rn nfh-rn--${name}`;
-      body.addEventListener("click", (event) => onClick5(event));
+      body.addEventListener("click", (event) => onClick6(event));
       return body;
     };
     return {
@@ -9517,7 +10157,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     if (playerId !== getPlayerId()) return;
     if (!box || box.playerId !== playerId) box = newBox(playerId);
-    render7();
+    render8();
     if (!box.data && !box.loading) load5(box);
   }
   async function load5(current2) {
@@ -9532,22 +10172,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } finally {
       current2.loading = false;
     }
-    if (current2 === box) render7();
+    if (current2 === box) render8();
   }
-  function render7() {
+  function render8() {
     if (!box) return;
     renderAttempts();
     renderNotes2();
   }
   function attemptRow(attempt, now) {
-    const parts = attemptParts(attempt, now);
+    const parts2 = attemptParts(attempt, now);
     const days = daysSince2(attempt.at, now);
     const remove = box.confirming && box.confirming.kind === "attempt" && box.confirming.id === attempt.id ? `<span class="nfh-rn-confirm">Take it back? <button type="button" class="nfh-link-btn" data-rn="remove-attempt" data-id="${attempt.id}">Yes</button> <button type="button" class="nfh-link-btn" data-rn="cancel">No</button></span>` : attempt.can_remove ? `<button type="button" class="nfh-link-btn" data-rn="confirm-attempt" data-id="${attempt.id}">Take back</button>` : "";
     return `<div class="nfh-rn-attempt">
     <span title="${escapeHtml(days === null ? "" : agoText(days))}">${escapeHtml(shortDate(attempt.at))}</span>
-    <span>${escapeHtml(parts.who)}</span>
-    <span class="nfh-muted">${escapeHtml(parts.faction || "")}</span>
-    ${allowed(SCORES) ? `<span class="nfh-num">${escapeHtml(parts.score || "\u2013")}</span>` : ""}
+    <span>${escapeHtml(parts2.who)}</span>
+    <span class="nfh-muted">${escapeHtml(parts2.faction || "")}</span>
+    ${allowed(SCORES) ? `<span class="nfh-num">${escapeHtml(parts2.score || "\u2013")}</span>` : ""}
     <span class="nfh-num">${remove}</span>
   </div>`;
   }
@@ -9652,7 +10292,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     box.busy = true;
     box.error = null;
     box.errorAt = null;
-    render7();
+    render8();
     try {
       const answer = await api(path, { method: "POST", data });
       box.data = answer.data;
@@ -9665,10 +10305,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       box.errorAt = where;
     } finally {
       box.busy = false;
-      render7();
+      render8();
     }
   }
-  function onClick5(event) {
+  function onClick6(event) {
     const control = event.target.closest("[data-rn]");
     if (!control || !box || box.busy) return;
     event.preventDefault();
@@ -9686,7 +10326,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         box.confirming = null;
         box.focus = true;
         reset();
-        render7();
+        render8();
         break;
       case "edit":
         box.editing = id;
@@ -9694,19 +10334,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         box.confirming = null;
         box.focus = true;
         reset();
-        render7();
+        render8();
         break;
       case "confirm-attempt":
       case "confirm-note":
         box.confirming = { kind: control.dataset.rn === "confirm-note" ? "note" : "attempt", id };
-        render7();
+        render8();
         break;
       case "cancel":
         box.mode = null;
         box.editing = null;
         box.confirming = null;
         reset();
-        render7();
+        render8();
         break;
       case "save-attempt":
         send(`/recruiting/players/${box.playerId}/attempts`, { name: getPlayerName() || void 0, note: text("attempt") || void 0 }, "attempts");
@@ -9759,9 +10399,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     if (playerId !== getPlayerId()) return;
     if (!box2 || box2.playerId !== playerId) box2 = newBox2(playerId);
-    render8();
+    render9();
   }
-  function render8() {
+  function render9() {
     const body = box2.body;
     let meta = "staff only";
     const compact = [];
@@ -9801,7 +10441,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   async function checkScore() {
     box2.busy = true;
     box2.error = null;
-    render8();
+    render9();
     const current2 = box2;
     try {
       current2.score = await getRecruitingScoreForPlayer(current2.playerId);
@@ -9812,7 +10452,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       current2.error = error.message;
     } finally {
       current2.busy = false;
-      if (current2 === box2) render8();
+      if (current2 === box2) render9();
     }
   }
   var profile_default = {
@@ -9843,7 +10483,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const send2 = (source, detail) => {
       try {
         document.dispatchEvent(new CustomEvent(eventName, { detail: JSON.stringify({ source, ...detail }) }));
-      } catch (e) {
+      } catch (e2) {
       }
     };
     const findFeed = (value, depth) => {
@@ -9862,7 +10502,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         const feed = findFeed(body, 0);
         if (feed) send2(source, { feed: pick(feed, body && body.userFactionID), keys: Object.keys(body || {}).slice(0, 20) });
         else send2(source, { feed: null, keys: Object.keys(body || {}).slice(0, 20) });
-      } catch (e) {
+      } catch (e2) {
         send2(source, { feed: null, error: "not_json" });
       }
     };
@@ -9883,7 +10523,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
         return sendRequest.apply(this, arguments);
       };
-    } catch (e) {
+    } catch (e2) {
       send2("xhr", { feed: null, error: "wrap_failed" });
     }
     try {
@@ -9897,12 +10537,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
               answer.then((response) => response.clone().text()).then((text) => fromBody("fetch", text)).catch(() => {
               });
             }
-          } catch (e) {
+          } catch (e2) {
           }
           return answer;
         };
       }
-    } catch (e) {
+    } catch (e2) {
       send2("fetch", { feed: null, error: "wrap_failed" });
     }
     let lastSeen = "";
@@ -9958,8 +10598,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let key;
     try {
       key = Object.keys(element).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
-    } catch (e) {
-      noteLocal(`cannot look at the list (${e.message})`);
+    } catch (e2) {
+      noteLocal(`cannot look at the list (${e2.message})`);
       return null;
     }
     if (!key) {
@@ -9997,7 +10637,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       let detail;
       try {
         detail = JSON.parse(event.detail);
-      } catch (e) {
+      } catch (e2) {
         return;
       }
       if (detail.ready) {
@@ -10013,8 +10653,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
     try {
       runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, ${JSON.stringify(!BRAND.alertsUnfocused)});`);
-    } catch (e) {
-      LogInfo("[retals] could not add the page script", e);
+    } catch (e2) {
+      LogInfo("[retals] could not add the page script", e2);
     }
     setTimeout(() => {
       if (!pageTapRan) LogInfo("[retals] page script did not run (the page may block added scripts); reading from the script only");
@@ -10107,8 +10747,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function retalsToAnnounce(retals, announced, nowSeconds, minSeconds) {
     return visibleRetals(retals, nowSeconds).filter((retal) => {
-      const state10 = retalState(retal, nowSeconds);
-      return (state10 === "free" || state10 === "mine") && retal.expires_at - nowSeconds >= minSeconds && !announced.has(noticeKey(retal));
+      const state11 = retalState(retal, nowSeconds);
+      return (state11 === "free" || state11 === "mine") && retal.expires_at - nowSeconds >= minSeconds && !announced.has(noticeKey(retal));
     });
   }
 
@@ -10122,7 +10762,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     try {
       const stored = JSON.parse(localStorage.getItem(SENT_KEY) || "{}");
       for (const [id, at] of Object.entries(stored)) sent.set(id, Number(at));
-    } catch (e) {
+    } catch (e2) {
     }
     return sent;
   }
@@ -10131,7 +10771,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const [id, at] of sent) if (at < oldest) sent.delete(id);
     try {
       localStorage.setItem(SENT_KEY, JSON.stringify(Object.fromEntries(sent)));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function sentIds() {
@@ -10210,7 +10850,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let stored = null;
     try {
       stored = JSON.parse(getItem(STORAGE_KEY3) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     prefs3 = sanitize3(stored);
     return prefs3;
@@ -10234,7 +10874,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function loadAnnounced() {
     try {
       return JSON.parse(localStorage.getItem(ANNOUNCED_KEY) || "{}") || {};
-    } catch (e) {
+    } catch (e2) {
       return {};
     }
   }
@@ -10242,7 +10882,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const [key, at] of Object.entries(list)) if (at < nowSeconds - KEEP_SECONDS) delete list[key];
     try {
       localStorage.setItem(ANNOUNCED_KEY, JSON.stringify(list));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function desktopSupported() {
@@ -10256,7 +10896,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (window.Notification.permission !== "default") return window.Notification.permission;
     try {
       return await window.Notification.requestPermission();
-    } catch (e) {
+    } catch (e2) {
       return "denied";
     }
   }
@@ -10278,7 +10918,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         oscillator.start(at);
         oscillator.stop(at + 0.16);
       });
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function describe(retal, nowSeconds) {
@@ -10328,7 +10968,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         window.focus();
         notice.close();
       };
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function announce(retals, nowSeconds, onAttack) {
@@ -10395,7 +11035,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const stored = JSON.parse(window.localStorage.getItem(`tdup.battleStatsPredictor.cache.prediction.${enemyId}`) || "null");
       const total = Number(stored && stored.TBS);
       return total > 0 ? total : null;
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -10448,38 +11088,38 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const more = list.length > 1 ? ` +${list.length - 1}` : "";
     return `<span class="nfh-rt-muted">hit ${first}${more}</span>`;
   }
-  function buttons(retal, state10, ui) {
+  function buttons(retal, state11, ui) {
     const busy2 = ui.busy === retal.enemy_id ? " disabled" : "";
     const id = escapeHtml(retal.enemy_id);
-    const claim = state10 === "mine" ? `<button type="button" class="nfh-cw-btn" data-action="unclaim" data-enemy="${id}"${busy2}>Unclaim</button>` : state10 === "free" ? `<button type="button" class="nfh-cw-btn" data-action="claim" data-enemy="${id}"${busy2}>Claim</button>` : "";
+    const claim = state11 === "mine" ? `<button type="button" class="nfh-cw-btn" data-action="unclaim" data-enemy="${id}"${busy2}>Unclaim</button>` : state11 === "free" ? `<button type="button" class="nfh-cw-btn" data-action="claim" data-enemy="${id}"${busy2}>Claim</button>` : "";
     const attack2 = `<a class="nfh-cw-btn nfh-cw-btn--primary nfh-rt-attack" href="${attackUrl(retal.enemy_id)}" data-action="attack" data-enemy="${id}">Attack</a>`;
     return `<span class="nfh-rt-actions">${claim}${attack2}</span>`;
   }
   function row2(retal, now, ui) {
-    const state10 = retalState(retal, now);
+    const state11 = retalState(retal, now);
     const id = escapeHtml(retal.enemy_id);
-    if (state10 === "done") {
+    if (state11 === "done") {
       const by = retal.done_by && retal.done_by.name ? ` by ${escapeHtml(retal.done_by.name)}` : "";
       return `<li class="nfh-rt-row is-done" data-enemy="${id}"><span class="nfh-rt-main">${enemyName(retal)} <span class="nfh-rt-muted">retal done${by}</span></span></li>`;
     }
     const left = retal.expires_at - now;
-    const hold = state10 === "mine" ? `<span class="nfh-rt-held is-mine">Claimed by you</span>` : state10 === "taken" ? `<span class="nfh-rt-held">Claimed by ${escapeHtml(retal.claimed_by.name || "someone")}</span>` : "";
+    const hold = state11 === "mine" ? `<span class="nfh-rt-held is-mine">Claimed by you</span>` : state11 === "taken" ? `<span class="nfh-rt-held">Claimed by ${escapeHtml(retal.claimed_by.name || "someone")}</span>` : "";
     const warning = ui.warn && ui.warn.enemyId === retal.enemy_id ? `<div class="nfh-rt-warn" role="alert">${escapeHtml(ui.warn.name || "Someone")} has claimed this retal.
           <a class="nfh-cw-btn" href="${attackUrl(retal.enemy_id)}" data-action="attack-anyway" data-enemy="${id}">Attack anyway</a>
           <button type="button" class="nfh-cw-btn" data-action="dismiss" data-enemy="${id}">Cancel</button></div>` : "";
-    return `<li class="nfh-rt-row is-${state10}${left <= 60 ? " is-ending" : ""}" data-enemy="${id}">
+    return `<li class="nfh-rt-row is-${state11}${left <= 60 ? " is-ending" : ""}" data-enemy="${id}">
     <span class="nfh-rt-main">${enemyName(retal)} ${victims(retal)}</span>
     <span class="nfh-rt-left" title="Time left to retaliate">${formatLeft(left)}</span>
     ${hold}
-    ${buttons(retal, state10, ui)}
+    ${buttons(retal, state11, ui)}
     ${warning}
   </li>`;
   }
   function renderHead(retals, now, prefs4, ui = {}) {
     const open = prefs4.show ? visibleRetals(retals, now).filter((retal) => !retal.done_at).length : 0;
-    const summary = !prefs4.show ? "off" : open ? `${open} open` : "none open";
+    const summary2 = !prefs4.show ? "off" : open ? `${open} open` : "none open";
     return `<div class="nfh-rt-head">
-    <span><span class="nfh-rt-title">Retals</span> <span class="nfh-rt-muted">${summary}</span></span>
+    <span><span class="nfh-rt-title">Retals</span> <span class="nfh-rt-muted">${summary2}</span></span>
     <button type="button" class="nfh-cw-chip${ui.settingsOpen ? " is-armed" : ""}" data-action="settings" aria-expanded="${ui.settingsOpen ? "true" : "false"}">Settings</button>
   </div>`;
   }
@@ -10518,7 +11158,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var POLL_OPEN_MS = 5 * 1e3;
   var POLL_CLOSED_MS = 10 * 1e3;
   var ERROR_MS = 6e3;
-  var state8 = {
+  var state9 = {
     retals: [],
     offset: 0,
     // server clock minus ours, in seconds
@@ -10537,23 +11177,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var regions2 = null;
   var rendered = {};
   var ticker3 = null;
-  var serverNow = () => Math.floor(Date.now() / 1e3) + state8.offset;
+  var serverNow = () => Math.floor(Date.now() / 1e3) + state9.offset;
   function take(answer) {
     if (!answer || !Array.isArray(answer.retals)) return;
-    state8.retals = answer.retals;
-    if (answer.server_now) state8.offset = answer.server_now - Math.floor(Date.now() / 1e3);
-    state8.lastAnswerAt = Date.now();
-    forgetTags(state8.retals);
-    if (getPrefs3().show && pageInUse()) announce(state8.retals, serverNow(), attack);
-    render9();
+    state9.retals = answer.retals;
+    if (answer.server_now) state9.offset = answer.server_now - Math.floor(Date.now() / 1e3);
+    state9.lastAnswerAt = Date.now();
+    forgetTags(state9.retals);
+    if (getPrefs3().show && pageInUse()) announce(state9.retals, serverNow(), attack);
+    render10();
   }
   function isRefusal(error) {
     return error instanceof ApiError && (error.status === 403 || error.status === 423 || error.status === 404 && !(error.body && error.body.retals));
   }
   function showError(text) {
-    state8.ui.error = text;
-    state8.errorUntil = Date.now() + ERROR_MS;
-    render9();
+    state9.ui.error = text;
+    state9.errorUntil = Date.now() + ERROR_MS;
+    render10();
   }
   function unmount() {
     if (root3) root3.remove();
@@ -10562,13 +11202,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     rendered = {};
   }
   function stop3() {
-    state8.refused = true;
+    state9.refused = true;
     if (ticker3) clearInterval(ticker3);
     ticker3 = null;
     unmount();
   }
   function onFeed(feed, source, keys) {
-    if (!isOwnFactionMainTab() || state8.refused) return;
+    if (!isOwnFactionMainTab() || state9.refused) return;
     if (!sourcesSeen.has(source)) {
       sourcesSeen.add(source);
       LogInfo(`[retals] first chain feed from ${source}`, { answer_keys: keys, sample: feed.recentAttacks[0] });
@@ -10620,14 +11260,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     regions2[name].hidden = html === "";
     return true;
   }
-  function render9() {
+  function render10() {
     if (!root3) return;
-    if (state8.ui.error && Date.now() > state8.errorUntil) state8.ui.error = null;
+    if (state9.ui.error && Date.now() > state9.errorUntil) state9.ui.error = null;
     const prefs4 = getPrefs3();
     const now = serverNow();
-    setRegion2("head", renderHead(state8.retals, now, prefs4, state8.ui));
-    setRegion2("settings", state8.ui.settingsOpen ? renderSettings2(prefs4, desktopPermission()) : "");
-    if (setRegion2("list", prefs4.show ? renderList(state8.retals, now, state8.ui) : "")) applyTags(regions2.list);
+    setRegion2("head", renderHead(state9.retals, now, prefs4, state9.ui));
+    setRegion2("settings", state9.ui.settingsOpen ? renderSettings2(prefs4, desktopPermission()) : "");
+    if (setRegion2("list", prefs4.show ? renderList(state9.retals, now, state9.ui) : "")) applyTags(regions2.list);
   }
   function mount3() {
     const anchor = document.querySelector(ANCHOR_SELECTOR3);
@@ -10646,48 +11286,48 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         regions2[name].dataset.region = name;
         root3.appendChild(regions2[name]);
       }
-      root3.addEventListener("click", onClick6);
-      root3.addEventListener("change", onChange4);
-      root3.addEventListener("input", onChange4);
+      root3.addEventListener("click", onClick7);
+      root3.addEventListener("change", onChange5);
+      root3.addEventListener("input", onChange5);
       anchor.insertAdjacentElement("afterend", root3);
     }
-    render9();
+    render10();
     return true;
   }
   function start2() {
-    if (state8.refused || !getApiToken() || !isOwnFactionMainTab()) return;
+    if (state9.refused || !getApiToken() || !isOwnFactionMainTab()) return;
     mount3();
     if (!ticker3) ticker3 = setInterval(tick3, 1e3);
   }
   function tick3() {
-    if (state8.refused || !isOwnFactionMainTab()) {
+    if (state9.refused || !isOwnFactionMainTab()) {
       clearInterval(ticker3);
       ticker3 = null;
       unmount();
       return;
     }
     const open = mount3();
-    if (open) captureTags(state8.retals);
+    if (open) captureTags(state9.retals);
     const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
-    if (getPrefs3().show && !document.hidden && !state8.polling && Date.now() - state8.lastAnswerAt >= every) poll4();
+    if (getPrefs3().show && !document.hidden && !state9.polling && Date.now() - state9.lastAnswerAt >= every) poll4();
   }
   async function poll4() {
-    state8.polling = true;
+    state9.polling = true;
     try {
       take(await fetchRetals());
     } catch (error) {
       if (isRefusal(error)) stop3();
-      state8.lastAnswerAt = Date.now();
+      state9.lastAnswerAt = Date.now();
     } finally {
-      state8.polling = false;
+      state9.polling = false;
     }
   }
   function find(enemyId) {
-    return state8.retals.find((retal) => retal.enemy_id === enemyId);
+    return state9.retals.find((retal) => retal.enemy_id === enemyId);
   }
   async function changeClaim(enemyId, change) {
-    state8.ui.busy = enemyId;
-    render9();
+    state9.ui.busy = enemyId;
+    render10();
     try {
       take(await change(enemyId));
       return { ok: true };
@@ -10698,8 +11338,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (isRefusal(error)) stop3();
       return { ok: false, failed: true };
     } finally {
-      state8.ui.busy = null;
-      render9();
+      state9.ui.busy = null;
+      render10();
     }
   }
   function openAttack(enemyId, tab = null) {
@@ -10715,7 +11355,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (isPda) return null;
     try {
       return window.open("", "_blank");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -10724,8 +11364,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const now = serverNow();
     const current2 = retal ? retalState(retal, now) : "free";
     if (current2 === "taken") {
-      state8.ui.warn = { enemyId, name: retal.claimed_by.name };
-      render9();
+      state9.ui.warn = { enemyId, name: retal.claimed_by.name };
+      render10();
       return;
     }
     if (current2 === "mine" || current2 === "done") {
@@ -10737,14 +11377,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const result = await changeClaim(enemyId, claimRetal);
     if (result.takenBy) {
       if (tab) tab.close();
-      state8.ui.warn = { enemyId, name: result.takenBy.name };
-      render9();
+      state9.ui.warn = { enemyId, name: result.takenBy.name };
+      render10();
       return;
     }
     if (result.failed) showError(`Could not claim it on ${BRAND.site}; attacking anyway.`);
     openAttack(enemyId, tab);
   }
-  function onClick6(event) {
+  function onClick7(event) {
     const target = event.target.closest("[data-action]");
     if (!target || !root3.contains(target)) return;
     const enemyId = Number(target.dataset.enemy);
@@ -10754,8 +11394,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (action === "claim") {
       changeClaim(enemyId, claimRetal).then((result) => {
         if (result.takenBy) {
-          state8.ui.warn = { enemyId, name: result.takenBy.name };
-          render9();
+          state9.ui.warn = { enemyId, name: result.takenBy.name };
+          render10();
         } else if (result.failed) showError(`Could not reach ${BRAND.site} to claim it.`);
       });
     } else if (action === "unclaim") {
@@ -10765,20 +11405,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else if (action === "attack") {
       attack(enemyId);
     } else if (action === "attack-anyway") {
-      state8.ui.warn = null;
-      render9();
+      state9.ui.warn = null;
+      render10();
       openAttack(enemyId);
     } else if (action === "dismiss") {
-      state8.ui.warn = null;
-      render9();
+      state9.ui.warn = null;
+      render10();
     } else if (action === "settings") {
-      state8.ui.settingsOpen = !state8.ui.settingsOpen;
-      render9();
+      state9.ui.settingsOpen = !state9.ui.settingsOpen;
+      render10();
     } else if (action === "test-sound") {
       chime(getPrefs3().volume);
     }
   }
-  async function onChange4(event) {
+  async function onChange5(event) {
     const input = event.target.closest("[data-pref]");
     if (!input || !root3 || !root3.contains(input)) return;
     const pref = input.dataset.pref;
@@ -10796,14 +11436,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else {
       setPrefs3({ [pref]: Number(input.value) });
     }
-    if (pref === "show" && input.checked) state8.lastAnswerAt = 0;
-    if (pref !== "volume") render9();
+    if (pref === "show" && input.checked) state9.lastAnswerAt = 0;
+    if (pref !== "volume") render10();
   }
   var retals_default = {
     name: "retals",
     pages: [PageType.Faction],
     init() {
-      if (!isOwnFactionMainTab() || state8.refused) return;
+      if (!isOwnFactionMainTab() || state9.refused) return;
       startCapture(onFeed);
       start2();
     }
@@ -11019,7 +11659,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     setSection("shitlist", spec);
   }
-  function init7() {
+  function init8() {
     LogInfo("Profile page detected");
     updateShitlist();
     waitForElm(FACTION_LINK2).then(() => updateShitlist());
@@ -11027,7 +11667,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var profile_default2 = {
     name: "shitlist-profile",
     pages: [PageType.Profile],
-    init: init7
+    init: init8
   };
 
   // src/features/stocks/logic.js
@@ -11079,7 +11719,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var DENIED_KEY2 = "nfhStockSignalsDenied";
   var CACHE_MS2 = 2 * 60 * 1e3;
   var DENIED_MS2 = 12 * 60 * 60 * 1e3;
-  var state9 = { data: null, loading: null };
+  var state10 = { data: null, loading: null };
   var observer6 = null;
   var observedRoot3 = null;
   var timer3 = null;
@@ -11097,17 +11737,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function load7() {
-    if (state9.data) return state9.data;
-    if (state9.loading) return state9.loading;
+    if (state10.data) return state10.data;
+    if (state10.loading) return state10.loading;
     const denied = readJson4(DENIED_KEY2);
     if (denied && Date.now() - denied < DENIED_MS2) return null;
     const cached = readJson4(CACHE_KEY5);
     if (cached && Date.now() - cached.at < CACHE_MS2) {
-      state9.data = cached.data;
-      return state9.data;
+      state10.data = cached.data;
+      return state10.data;
     }
-    state9.loading = api("/stocks/signals").then((data) => {
-      state9.data = data;
+    state10.loading = api("/stocks/signals").then((data) => {
+      state10.data = data;
       writeJson2(CACHE_KEY5, { at: Date.now(), data });
       return data;
     }).catch((error) => {
@@ -11115,13 +11755,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       LogInfo("[stocks]", error);
       return null;
     }).finally(() => {
-      state9.loading = null;
+      state10.loading = null;
       schedule4(0);
     });
-    return state9.loading;
+    return state10.loading;
   }
-  var both = () => (state9.data?.portfolios || []).length > 1;
-  var hasAnything = () => (state9.data?.portfolios || []).length > 0 || (state9.data?.lots || []).length > 0;
+  var both = () => (state10.data?.portfolios || []).length > 1;
+  var hasAnything = () => (state10.data?.portfolios || []).length > 0 || (state10.data?.lots || []).length > 0;
   function renderBar6(root4) {
     let bar2 = document.getElementById(BAR_ID4);
     if (!hasAnything()) {
@@ -11136,19 +11776,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2.className = "nfh-cw nfh-st-bar";
       market.parentElement.insertBefore(bar2, market);
     }
-    const lines = (state9.data.portfolios || []).map(
+    const lines = (state10.data.portfolios || []).map(
       (portfolio) => `<div><strong>${escapeHtml(BUCKET_LABELS[portfolio.bucket] || portfolio.bucket)}:</strong> ${escapeHtml(portfolio.summary)}</div>`
     );
     if (!lines.length) lines.push(`<div class="nfh-cw-muted">Signals are off: your blocks are labelled, but nothing says buy or sell.</div>`);
     const html = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Stock tracker</span><span class="nfh-cw-status"></span>
-    <a class="nfh-cw-btn" href="${escapeHtml(state9.data.tracker_url)}" target="_blank" rel="noopener">Open the tracker \u2197</a></div>
+    <a class="nfh-cw-btn" href="${escapeHtml(state10.data.tracker_url)}" target="_blank" rel="noopener">Open the tracker \u2197</a></div>
     <div class="nfh-st-body"><div class="nfh-st-lines">${lines.join("")}</div></div>`;
     if (bar2.innerHTML !== html) bar2.innerHTML = html;
   }
   function tagRows(root4) {
     for (const row3 of root4.querySelectorAll('ul[id][class*="stock___"]')) {
       const stockId = Number(row3.id);
-      const tags = rowTags(signalsFor(state9.data, stockId));
+      const tags = rowTags(signalsFor(state10.data, stockId));
       const host = row3.querySelector('[class*="nameContainer___"]') || row3.querySelector('[class*="stockName___"]');
       if (!host) continue;
       let element = host.querySelector(".nfh-st-tags");
@@ -11166,23 +11806,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function decoratePanel(root4) {
-    const panel2 = root4.querySelector("#panel-ownedTab");
-    if (!panel2) return;
-    const stockRow = panel2.previousElementSibling?.matches('ul[id][class*="stock___"]') ? panel2.previousElementSibling : panel2.closest("[id]")?.previousElementSibling;
-    const stockId = Number(stockRow?.id || panel2.parentElement?.querySelector('ul[id][class*="stock___"]')?.id);
+    const panel3 = root4.querySelector("#panel-ownedTab");
+    if (!panel3) return;
+    const stockRow = panel3.previousElementSibling?.matches('ul[id][class*="stock___"]') ? panel3.previousElementSibling : panel3.closest("[id]")?.previousElementSibling;
+    const stockId = Number(stockRow?.id || panel3.parentElement?.querySelector('ul[id][class*="stock___"]')?.id);
     if (!stockId) return;
-    const signals = signalsFor(state9.data, stockId);
-    const lots = (state9.data.lots || []).filter((lot) => lot.stock_id === stockId);
+    const signals = signalsFor(state10.data, stockId);
+    const lots = (state10.data.lots || []).filter((lot) => lot.stock_id === stockId);
     const lines = [];
     for (const signal of signals) {
-      const who = both() || signal.bucket === "faction" ? `${BUCKET_LABELS[signal.bucket]}: ` : "";
-      if (signal.action === "BUY") lines.push(`<div class="nfh-st-buy">${escapeHtml(who)}<strong>Buy ~${escapeHtml(shares(signal.buy_shares))} shares</strong> (${escapeHtml(money(signal.buy_amount))}).</div>`);
-      else if (signal.action === "SELL") lines.push(`<div class="nfh-st-sell">${escapeHtml(who)}<strong>Sell the blocks marked SELL</strong>${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
-      else if (signal.action === "HOLD") lines.push(`<div>${escapeHtml(who)}Hold${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
-      else if (signal.note) lines.push(`<div class="nfh-cw-muted">${escapeHtml(who)}${escapeHtml(signal.note)}</div>`);
+      const who2 = both() || signal.bucket === "faction" ? `${BUCKET_LABELS[signal.bucket]}: ` : "";
+      if (signal.action === "BUY") lines.push(`<div class="nfh-st-buy">${escapeHtml(who2)}<strong>Buy ~${escapeHtml(shares(signal.buy_shares))} shares</strong> (${escapeHtml(money(signal.buy_amount))}).</div>`);
+      else if (signal.action === "SELL") lines.push(`<div class="nfh-st-sell">${escapeHtml(who2)}<strong>Sell the blocks marked SELL</strong>${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
+      else if (signal.action === "HOLD") lines.push(`<div>${escapeHtml(who2)}Hold${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
+      else if (signal.note) lines.push(`<div class="nfh-cw-muted">${escapeHtml(who2)}${escapeHtml(signal.note)}</div>`);
     }
-    const anchor = panel2.querySelector('[class*="transactionsContainer___"]') || panel2.querySelector('[class*="manageTab___"]');
-    let box3 = panel2.querySelector(".nfh-st-advice");
+    const anchor = panel3.querySelector('[class*="transactionsContainer___"]') || panel3.querySelector('[class*="manageTab___"]');
+    let box3 = panel3.querySelector(".nfh-st-advice");
     if (lines.length && anchor) {
       if (!box3) {
         box3 = document.createElement("div");
@@ -11194,12 +11834,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else {
       box3?.remove();
     }
-    const rows2 = [...panel2.querySelectorAll('ul[class*="transaction___"]')];
-    const read2 = rows2.map((row3) => ({
+    const rows2 = [...panel3.querySelectorAll('ul[class*="transaction___"]')];
+    const read3 = rows2.map((row3) => ({
       shares: parseNumber(row3.querySelector('[class*="shares___"]')?.textContent),
       price: parseNumber(row3.querySelector('[class*="bought___"]')?.textContent)
     }));
-    const matched = matchTransactions(read2, lots);
+    const matched = matchTransactions(read3, lots);
     rows2.forEach((row3, index) => {
       const label = lotLabel(matched[index], both());
       const next = row3.nextElementSibling;
@@ -11223,7 +11863,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function redraw4() {
     const root4 = document.querySelector(ROOT3);
-    if (!root4 || !state9.data) return;
+    if (!root4 || !state10.data) return;
     renderBar6(root4);
     tagRows(root4);
     decoratePanel(root4);
@@ -11301,6 +11941,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     oc_fines_default,
     hospital_default,
     faction_buttons_default,
+    batch_pay_default,
     chain_watch_default,
     retals_default,
     ranked_war_default,
@@ -13020,6 +13661,115 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 
 .nfh-oc-pick--good > .nfh-oc-tag {
     background-color: #1565c0;
+}
+
+/* Batch pay, above Torn's "give to user" section on the controls page */
+.nfh-bp {
+    margin: 10px 0;
+}
+
+.nfh-bp a {
+    color: var(--nfh-link);
+}
+
+.nfh-bp-pad {
+    padding: 8px 10px;
+}
+
+.nfh-bp-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.nfh-bp-block .nfh-facts + .nfh-bp-pad,
+.nfh-bp-block > .nfh-facts {
+    margin: 8px 10px 0;
+}
+
+.nfh-bp-row--settled > * {
+    color: var(--nfh-muted);
+}
+
+.nfh-bp-table:has(.nfh-table__head > :nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.nfh-bp-who {
+    line-height: 16px;
+}
+
+.nfh-bp-source,
+.nfh-bp-choice {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    line-height: 16px;
+    cursor: pointer;
+}
+
+.nfh-bp-source input,
+.nfh-bp-choice input {
+    margin-top: 2px;
+}
+
+.nfh-bp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+.nfh-bp-choices .nfh-bp-choice {
+    border-bottom: 0;
+}
+
+.nfh-bp-links {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 4px;
+}
+
+.nfh-bp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 8px 10px;
+}
+
+.nfh-bp-pad .nfh-bp-actions {
+    padding: 8px 0 0;
+}
+
+.nfh-bp-hint {
+    margin: 6px 0 0;
+    line-height: 16px;
+}
+
+.nfh-bp-mark {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    line-height: 18px;
+}
+
+.nfh-bp-confirm {
+    line-height: 18px;
+}
+
+.nfh-bp-error {
+    color: var(--nfh-danger-fg);
+}
+
+@media (max-width: 600px) {
+    .nfh-bp .torn-btn,
+    .nfh-bp .nfh-btn {
+        min-height: 34px;
+    }
 }
 
 /* The script's panel on the faction controls page, and its debug report

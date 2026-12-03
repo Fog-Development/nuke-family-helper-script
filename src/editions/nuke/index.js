@@ -1,4 +1,5 @@
 // The Nuke edition: every module. Imported as "#edition" by main.js.
+import batchPay from "../../features/batch-pay/index.js";
 import chainWatch from "../../features/chain-watch/index.js";
 import contracts, { contractsStore } from "../../features/contracts.js";
 import factionButtons from "../../features/faction-buttons.js";
@@ -39,6 +40,7 @@ export const features = [
   ocFines,
   hospital,
   factionButtons,
+  batchPay,
   chainWatch,
   retals,
   rankedWar,

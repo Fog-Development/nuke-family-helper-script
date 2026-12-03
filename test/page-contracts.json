@@ -56,6 +56,31 @@
       ]
     },
     {
+      "id": "batch-pay",
+      "feature": "batch-pay",
+      "description": "Batch pay sits above the give-to-user section and reads the balance list for names and who has left",
+      "url": "factions\\.php\\?step=your.*tab=controls",
+      "when": "#faction-give-to-user-root",
+      "expect": [
+        {
+          "selector": "#faction-give-to-user-root",
+          "note": "batch-pay/page.js: the panel goes just before it"
+        },
+        {
+          "selector": "#faction-give-to-user-root [class*=\"userListWrap___\"] li a[href*=\"profiles.php?XID=\"]",
+          "note": "Members with a balance: id and name"
+        },
+        {
+          "selector": "#faction-give-to-user-root [class*=\"userListWrap___\"] li [class*=\"inactive___\"]",
+          "note": "A member no longer in the faction",
+          "min": 0
+        }
+      ],
+      "fixtures": [
+        "factions-controls"
+      ]
+    },
+    {
       "id": "chain-box",
       "feature": "chain-watch",
       "description": "Chain box the watch bar and timer alert read",

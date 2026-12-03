@@ -3,6 +3,7 @@
 // not in the public file; test/unit/editions.test.mjs holds the list to that.
 // `requires` is the site's feature key: a module stays off until the member's
 // plan has it (core/capabilities.js).
+import batchPay from "../../features/batch-pay/index.js";
 import chainWatch from "../../features/chain-watch/index.js";
 import factionButtons from "../../features/faction-buttons.js";
 import kickRisk from "../../features/kick-risk/index.js";
@@ -22,6 +23,8 @@ export const initTokenCapture = null;
 export const features = [
   profilePanel,
   factionButtons,
+  // A batch pay link works for anyone; the site's payouts are asked for only with OC or war reports.
+  batchPay,
   { ...chainWatch, requires: "chain.watch" },
   { ...retals, requires: "war.reports" },
   { ...rankedWar, requires: "war.reports" },
