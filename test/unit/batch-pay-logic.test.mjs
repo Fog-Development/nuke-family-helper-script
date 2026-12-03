@@ -20,6 +20,7 @@ import {
   summary,
   unmarked,
   waitLeft,
+  withNames,
 } from "../../src/features/batch-pay/logic.js";
 
 const SOURCES = [
@@ -144,5 +145,13 @@ describe("a run", () => {
     assert.equal(list.length, HISTORY_LIMIT);
     assert.equal(list[0].id, HISTORY_LIMIT + 1);
     assert.equal(addToHistory(list, { id: list[3].id }).length, HISTORY_LIMIT);
+  });
+
+  it("fills in only the names a run is missing", () => {
+    const run = { items: [{ id: 1, name: null }, { id: 2, name: "Kept" }, { id: 3, name: null }] };
+    const names = new Map([[1, { name: "Ann" }], [2, { name: "Other" }]]);
+    assert.deepEqual(withNames(run, names).items.map((entry) => entry.name), ["Ann", "Kept", null]);
+    assert.equal(withNames(run, new Map()), run, "the same run when nothing changes");
+    assert.equal(withNames(null, names), null);
   });
 });

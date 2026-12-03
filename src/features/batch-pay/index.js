@@ -18,6 +18,7 @@ import {
   settle,
   unmarked,
   waitLeft,
+  withNames,
 } from "./logic.js";
 import { HOST_SELECTOR, readDepositors } from "./page.js";
 import { renderBody, renderTitle } from "./view.js";
@@ -43,16 +44,18 @@ const PANEL_ID = "nfh-batch-pay";
 
 let state = null;
 let waitTimer = null;
+let listWatcher = null;
 
 function freshState() {
   const link = parseLink(location.hash);
-  const run = savedRun();
+  const people = readDepositors();
+  const run = withNames(savedRun(), people);
   return {
     link,
     linkMatches: matchesLink(run, link),
     run,
     history: history(),
-    people: readDepositors(),
+    people,
     open: !!link,
     site: { asked: false, loading: false, sources: [], canMail: false },
     picked: new Set(),
@@ -265,6 +268,30 @@ function onChange(event) {
   }
 }
 
+// Torn draws the balance list (the members' names) after its section, often
+// after the panel: draw again when the names it has change.
+function namesKey(people) {
+  return [...people].map(([id, person]) => `${id}:${person.name}:${person.inFaction}`).join("|");
+}
+
+function watchNames(host) {
+  listWatcher?.disconnect();
+  let timer = null;
+  listWatcher = new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!state) return;
+      const people = readDepositors();
+      if (namesKey(people) === namesKey(state.people)) return;
+      state.people = people;
+      const run = withNames(state.run, people);
+      if (run !== state.run) update({ run });
+      else render();
+    }, 150);
+  });
+  listWatcher.observe(host, { childList: true, subtree: true });
+}
+
 function init() {
   // Run again when the public edition learns the member's plan: ask the site now if the open panel is waiting on it.
   if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
@@ -277,6 +304,7 @@ function init() {
     isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"),
     inject: (host) => {
       host.setAttribute("data-nfh-bp", "1");
+      watchNames(host);
       if (panel()) {
         render();
         return;

@@ -829,6 +829,10 @@ ${text}`) && onclick?.();
   function item(row2) {
     return { id: row2.id, name: row2.name || null, amount: row2.amount, parts: row2.parts || [], status: "pending" };
   }
+  function withNames(run, names) {
+    if (!run || !run.items.some((entry) => !entry.name && names.get(entry.id)?.name)) return run;
+    return { ...run, items: run.items.map((entry) => entry.name || !names.get(entry.id)?.name ? entry : { ...entry, name: names.get(entry.id).name }) };
+  }
   function runFromLink(link, names, now) {
     return { id: now, created: now, origin: "link", action: link.action, asset: link.asset, sources: [], items: link.entries.map(([id, amount]) => item({ id, amount, name: names.get(id)?.name })) };
   }
@@ -1142,10 +1146,12 @@ ${text}`) && onclick?.();
   var PANEL_ID = "nfh-batch-pay";
   var state = null;
   var waitTimer = null;
+  var listWatcher = null;
   function freshState() {
     const link = parseLink(location.hash);
-    const run = savedRun();
-    return { link, linkMatches: matchesLink(run, link), run, history: history2(), people: readDepositors(), open: !!link, site: { asked: false, loading: false, sources: [], canMail: false }, picked: /* @__PURE__ */ new Set(), action: "add", paying: false, lastAt: 0, problem: null, confirm: null, marking: false, mailing: false, mailError: null, historyOpen: false };
+    const people = readDepositors();
+    const run = withNames(savedRun(), people);
+    return { link, linkMatches: matchesLink(run, link), run, history: history2(), people, open: !!link, site: { asked: false, loading: false, sources: [], canMail: false }, picked: /* @__PURE__ */ new Set(), action: "add", paying: false, lastAt: 0, problem: null, confirm: null, marking: false, mailing: false, mailError: null, historyOpen: false };
   }
   function panel() {
     return document.getElementById(PANEL_ID);
@@ -1321,6 +1327,26 @@ ${text}`) && onclick?.();
       update({ action: target.value });
     }
   }
+  function namesKey(people) {
+    return [...people].map(([id, person]) => `${id}:${person.name}:${person.inFaction}`).join("|");
+  }
+  function watchNames(host) {
+    listWatcher?.disconnect();
+    let timer2 = null;
+    listWatcher = new MutationObserver(() => {
+      clearTimeout(timer2);
+      timer2 = setTimeout(() => {
+        if (!state) return;
+        const people = readDepositors();
+        if (namesKey(people) === namesKey(state.people)) return;
+        state.people = people;
+        const run = withNames(state.run, people);
+        if (run !== state.run) update({ run });
+        else render();
+      }, 150);
+    });
+    listWatcher.observe(host, { childList: true, subtree: true });
+  }
   function init() {
     if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
       if (needsSite()) loadSite();
@@ -1328,6 +1354,7 @@ ${text}`) && onclick?.();
     }
     ensureInjected({ containerSelector: HOST_SELECTOR, isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"), inject: (host) => {
       host.setAttribute("data-nfh-bp", "1");
+      watchNames(host);
       if (panel()) {
         render();
         return;

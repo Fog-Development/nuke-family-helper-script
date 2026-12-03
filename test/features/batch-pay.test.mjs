@@ -233,6 +233,32 @@ describe("batch pay", () => {
     }
   });
 
+  it("fills in names when Torn draws the balance list after the panel", async () => {
+    const link = `${CONTROLS}&batbal_uids=${ANN},${BEN}&batbal_amounts=25,40`;
+    const { page, close } = await openTornPage(browser, { page: "factions-controls", url: link });
+    try {
+      await page.locator(`${PANEL} [data-nfh-bp="start-link"]`).waitFor();
+      const name = await page.evaluate((id) => document.querySelector(`[class*="userListWrap___"] a[href*="XID=${id}"]`).textContent.trim(), ANN);
+      // Take the list away, as before Torn has drawn it, then bring it back.
+      await page.evaluate(() => {
+        const list = document.querySelector('[class*="userListWrap___"] ul');
+        window.__list = list.innerHTML;
+        list.innerHTML = "";
+      });
+      await page.waitForFunction((selector) => !document.querySelector(selector).innerText.includes("Not in faction") && /Player \[/.test(document.querySelector(selector).innerText), PANEL);
+      await page.locator(`${PANEL} [data-nfh-bp="start-link"]`).click();
+      assert.ok((await page.locator(`${PANEL} [data-nfh-bp="pay"]`).innerText()).toUpperCase().includes(`PLAYER [${ANN}]`));
+      await page.evaluate(() => {
+        document.querySelector('[class*="userListWrap___"] ul').innerHTML = window.__list;
+      });
+      // The run started without names picks them up, and keeps them saved.
+      await page.waitForFunction((who) => document.querySelector('[data-nfh-bp="pay"]')?.innerText.toUpperCase().includes(who), `${name} [${ANN}]`.toUpperCase());
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nfhBatchPay")).items[0].name), name);
+    } finally {
+      await close();
+    }
+  });
+
   it("explains a broken link", async () => {
     const { page, close } = await openTornPage(browser, { page: "factions-controls", url: `${CONTROLS}&batbal_uids=1,2&batbal_amounts=5` });
     try {

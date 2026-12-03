@@ -1112,6 +1112,10 @@ ${text}`) && onclick?.();
   function item(row3) {
     return { id: row3.id, name: row3.name || null, amount: row3.amount, parts: row3.parts || [], status: "pending" };
   }
+  function withNames(run, names) {
+    if (!run || !run.items.some((entry) => !entry.name && names.get(entry.id)?.name)) return run;
+    return { ...run, items: run.items.map((entry) => entry.name || !names.get(entry.id)?.name ? entry : { ...entry, name: names.get(entry.id).name }) };
+  }
   function runFromLink(link, names, now) {
     return {
       id: now,
@@ -1524,15 +1528,17 @@ ${text}`) && onclick?.();
   var PANEL_ID = "nfh-batch-pay";
   var state = null;
   var waitTimer = null;
+  var listWatcher = null;
   function freshState() {
     const link = parseLink(location.hash);
-    const run = savedRun();
+    const people = readDepositors();
+    const run = withNames(savedRun(), people);
     return {
       link,
       linkMatches: matchesLink(run, link),
       run,
       history: history2(),
-      people: readDepositors(),
+      people,
       open: !!link,
       site: { asked: false, loading: false, sources: [], canMail: false },
       picked: /* @__PURE__ */ new Set(),
@@ -1725,6 +1731,26 @@ ${text}`) && onclick?.();
       update({ action: target.value });
     }
   }
+  function namesKey(people) {
+    return [...people].map(([id, person]) => `${id}:${person.name}:${person.inFaction}`).join("|");
+  }
+  function watchNames(host) {
+    listWatcher?.disconnect();
+    let timer4 = null;
+    listWatcher = new MutationObserver(() => {
+      clearTimeout(timer4);
+      timer4 = setTimeout(() => {
+        if (!state) return;
+        const people = readDepositors();
+        if (namesKey(people) === namesKey(state.people)) return;
+        state.people = people;
+        const run = withNames(state.run, people);
+        if (run !== state.run) update({ run });
+        else render();
+      }, 150);
+    });
+    listWatcher.observe(host, { childList: true, subtree: true });
+  }
   function init() {
     if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
       if (needsSite()) loadSite();
@@ -1735,6 +1761,7 @@ ${text}`) && onclick?.();
       isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"),
       inject: (host) => {
         host.setAttribute("data-nfh-bp", "1");
+        watchNames(host);
         if (panel()) {
           render();
           return;

@@ -76,6 +76,13 @@ function item(row) {
   return { id: row.id, name: row.name || null, amount: row.amount, parts: row.parts || [], status: "pending" };
 }
 
+// Fills in names the run doesn't have yet from the balance list (which Torn
+// may draw after the run was started); the same run when nothing changes.
+export function withNames(run, names) {
+  if (!run || !run.items.some((entry) => !entry.name && names.get(entry.id)?.name)) return run;
+  return { ...run, items: run.items.map((entry) => (entry.name || !names.get(entry.id)?.name ? entry : { ...entry, name: names.get(entry.id).name })) };
+}
+
 export function runFromLink(link, names, now) {
   return {
     id: now,
