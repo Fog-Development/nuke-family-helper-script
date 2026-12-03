@@ -1379,7 +1379,13 @@ ${text}`) && onclick?.();
   function sourcesBlock(state11) {
     const site = state11.site;
     if (site.loading) return block("Payouts waiting", "", '<div class="nfh-bp-pad nfh-muted">Loading\u2026</div>');
-    if (!site.sources.length) return "";
+    if (!site.asked) {
+      if (state11.link && state11.siteAvailable) {
+        return `<div class="nfh-bp-actions nfh-bp-actions--bare"><button type="button" class="nfh-btn" data-nfh-bp="load-site">Show payouts waiting on ${e(BRAND.site)}</button></div>`;
+      }
+      return state11.link ? "" : msg("info", "Open a batch pay link to pay a list of members here.");
+    }
+    if (!site.sources.length) return msg("info", `No payouts waiting on ${e(BRAND.site)}.`);
     const rows2 = combine(site.sources, [...state11.picked]);
     const total = rows2.reduce((sum, row3) => sum + row3.amount, 0);
     const choices = site.sources.map(
@@ -1486,6 +1492,19 @@ ${text}`) && onclick?.();
     ).join("") : ""}
   </div>`;
   }
+  function titleStatus(state11) {
+    const run = state11.run;
+    if (!run) return "";
+    const totals = summary(run);
+    if (!isFinished(run)) return `Paying: ${totals.paidCount} of ${totals.count} paid`;
+    const left = unmarked(run).length;
+    return left ? `${left} still to mark paid` : "Done: finish the run";
+  }
+  function renderTitle(state11) {
+    const status = state11.open ? "" : titleStatus(state11);
+    return `<span class="nfh-bp-title">Batch pay${status ? ` <span class="nfh-bp-status">\xB7 ${e(status)}</span>` : ""}</span>
+    <span class="nfh-panel__tools"><button type="button" class="nfh-btn" data-nfh-bp="toggle" aria-expanded="${state11.open}" aria-controls="nfh-batch-pay-body">${state11.open ? "Hide" : "Show"}</button></span>`;
+  }
   function renderBody(state11) {
     const run = state11.run;
     const sections2 = [];
@@ -1499,9 +1518,6 @@ ${text}`) && onclick?.();
     }
     sections2.push(historyBlock(state11));
     return sections2.filter(Boolean).join("");
-  }
-  function hasContent(state11) {
-    return !!(state11.run || state11.link || state11.site.sources.length || state11.history.length);
   }
 
   // src/features/batch-pay/index.js
@@ -1517,7 +1533,8 @@ ${text}`) && onclick?.();
       run,
       history: history2(),
       people: readDepositors(),
-      site: { loading: false, sources: [], canMail: false },
+      open: !!link,
+      site: { asked: false, loading: false, sources: [], canMail: false },
       picked: /* @__PURE__ */ new Set(),
       action: "add",
       paying: false,
@@ -1527,8 +1544,7 @@ ${text}`) && onclick?.();
       marking: false,
       mailing: false,
       mailError: null,
-      historyOpen: false,
-      siteAsked: false
+      historyOpen: false
     };
   }
   function panel() {
@@ -1538,22 +1554,18 @@ ${text}`) && onclick?.();
     const host = document.querySelector(HOST_SELECTOR);
     if (!host || !state) return;
     state.people = readDepositors();
+    state.siteAvailable = siteHasPayouts();
     let box3 = panel();
-    if (!hasContent(state)) {
-      box3?.remove();
-      return;
-    }
     if (!box3) {
       box3 = document.createElement("section");
       box3.id = PANEL_ID;
       box3.className = "nfh-panel nfh-bp";
       box3.setAttribute("aria-label", "Batch pay");
-      box3.innerHTML = '<div class="nfh-panel__title title-black top-round"><span>Batch pay</span></div><div class="nfh-panel__body"></div>';
       box3.addEventListener("click", onClick);
       box3.addEventListener("change", onChange);
       host.before(box3);
     }
-    box3.querySelector(".nfh-panel__body").innerHTML = renderBody(state);
+    box3.innerHTML = `<div class="nfh-panel__title title-black top-round">${renderTitle(state)}</div>${state.open ? `<div class="nfh-panel__body" id="${PANEL_ID}-body">${renderBody(state)}</div>` : ""}`;
     clearTimeout(waitTimer);
     const wait2 = waitLeft(state.lastAt, Date.now());
     if (wait2) waitTimer = setTimeout(render, wait2 + 20);
@@ -1563,13 +1575,15 @@ ${text}`) && onclick?.();
     if (changes.run !== void 0) saveRun(state.run);
     render();
   }
+  function needsSite() {
+    return state.open && !state.site.asked && (state.run ? isFinished(state.run) : !state.link);
+  }
   async function loadSite() {
     if (!siteHasPayouts()) return;
-    state.siteAsked = true;
-    state.site = { ...state.site, loading: true };
+    state.site = { ...state.site, asked: true, loading: true };
     render();
     const site = await loadSources();
-    state.site = { loading: false, sources: site.sources, canMail: site.canMail };
+    state.site = { asked: true, loading: false, sources: site.sources, canMail: site.canMail };
     state.picked = new Set(site.sources.map((source) => source.key));
     render();
   }
@@ -1620,8 +1634,8 @@ ${text}`) && onclick?.();
   }
   function finish() {
     if (state.run.items.some((entry) => entry.status === "paid")) remember(historyEntry(state.run, Date.now()));
-    update({ run: null, confirm: null, problem: null, history: history2(), linkMatches: false });
-    loadSite();
+    update({ run: null, confirm: null, problem: null, history: history2(), linkMatches: false, site: { asked: false, loading: false, sources: [], canMail: false } });
+    if (needsSite()) loadSite();
   }
   function needsReviveCheck(keys) {
     return state.run.sources.some((source) => keys.includes(source.key) && source.kind === "revive" && !source.marked);
@@ -1633,6 +1647,13 @@ ${text}`) && onclick?.();
     const key = button3.dataset.nfhBpKey;
     const now = Date.now();
     switch (what) {
+      case "toggle":
+        update({ open: !state.open });
+        if (needsSite()) loadSite();
+        break;
+      case "load-site":
+        loadSite();
+        break;
       case "pay":
         pay();
         break;
@@ -1705,8 +1726,9 @@ ${text}`) && onclick?.();
     }
   }
   function init() {
-    if (state && !state.siteAsked && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp") && (!state.run || isFinished(state.run))) {
-      loadSite();
+    if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
+      if (needsSite()) loadSite();
+      else if (state.siteAvailable !== siteHasPayouts()) render();
     }
     ensureInjected({
       containerSelector: HOST_SELECTOR,
@@ -1719,7 +1741,6 @@ ${text}`) && onclick?.();
         }
         state = freshState();
         render();
-        if (!state.run || isFinished(state.run)) loadSite();
       }
     });
   }
@@ -3216,7 +3237,7 @@ ${text}`) && onclick?.();
     queueMicrotask(async () => {
       renderQueued = false;
       if (!IsPage(PageType.Profile)) return;
-      if (!hasContent2()) {
+      if (!hasContent()) {
         if (panel2) panel2.root.remove();
         return;
       }
@@ -3224,7 +3245,7 @@ ${text}`) && onclick?.();
       render3();
     });
   }
-  function hasContent2() {
+  function hasContent() {
     for (const spec of sections.values()) {
       if (spec.message || spec.fact || spec.block) return true;
     }
@@ -13670,6 +13691,22 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 
 .nfh-bp a {
     color: var(--nfh-link);
+}
+
+/* Closed, the panel is just this one line */
+.nfh-bp-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.nfh-bp-status {
+    font-weight: normal;
+}
+
+.nfh-bp-actions--bare {
+    padding: 0;
 }
 
 .nfh-bp-pad {

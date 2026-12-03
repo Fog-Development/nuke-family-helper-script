@@ -84,7 +84,14 @@ function linkBlock(state) {
 function sourcesBlock(state) {
   const site = state.site;
   if (site.loading) return block("Payouts waiting", "", '<div class="nfh-bp-pad nfh-muted">Loading…</div>');
-  if (!site.sources.length) return "";
+  if (!site.asked) {
+    // With a link open the site is only asked when the member wants it.
+    if (state.link && state.siteAvailable) {
+      return `<div class="nfh-bp-actions nfh-bp-actions--bare"><button type="button" class="nfh-btn" data-nfh-bp="load-site">Show payouts waiting on ${e(BRAND.site)}</button></div>`;
+    }
+    return state.link ? "" : msg("info", "Open a batch pay link to pay a list of members here.");
+  }
+  if (!site.sources.length) return msg("info", `No payouts waiting on ${e(BRAND.site)}.`);
   const rows = combine(site.sources, [...state.picked]);
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   const choices = site.sources
@@ -230,7 +237,25 @@ function historyBlock(state) {
   </div>`;
 }
 
-// The panel's body; empty when there is nothing to show.
+// The few words beside the title while the panel is closed, so a run in
+// progress or a payout still to mark paid isn't forgotten.
+export function titleStatus(state) {
+  const run = state.run;
+  if (!run) return "";
+  const totals = summary(run);
+  if (!isFinished(run)) return `Paying: ${totals.paidCount} of ${totals.count} paid`;
+  const left = unmarked(run).length;
+  return left ? `${left} still to mark paid` : "Done: finish the run";
+}
+
+// The title bar: one line, and the panel's only line until it is opened.
+export function renderTitle(state) {
+  const status = state.open ? "" : titleStatus(state);
+  return `<span class="nfh-bp-title">Batch pay${status ? ` <span class="nfh-bp-status">· ${e(status)}</span>` : ""}</span>
+    <span class="nfh-panel__tools"><button type="button" class="nfh-btn" data-nfh-bp="toggle" aria-expanded="${state.open}" aria-controls="nfh-batch-pay-body">${state.open ? "Hide" : "Show"}</button></span>`;
+}
+
+// The panel's body, while it is open.
 export function renderBody(state) {
   const run = state.run;
   const sections = [];
@@ -246,6 +271,3 @@ export function renderBody(state) {
   return sections.filter(Boolean).join("");
 }
 
-export function hasContent(state) {
-  return !!(state.run || state.link || state.site.sources.length || state.history.length);
-}

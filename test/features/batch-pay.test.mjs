@@ -64,6 +64,11 @@ async function tornAnswers(page, answer = () => ({ body: '{"success":true}' })) 
   return sent;
 }
 
+// Opens the closed panel; the site is asked for payouts only then.
+async function openPanel(page) {
+  await page.locator(`${PANEL} [data-nfh-bp="toggle"]`).click();
+}
+
 async function payNext(page) {
   const button = page.locator(`${PANEL} [data-nfh-bp="pay"]`);
   await button.waitFor();
@@ -77,6 +82,13 @@ describe("batch pay", () => {
       const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "factions-controls", theme, api: sources(), before: withToken });
       try {
         const sent = await tornAnswers(page);
+        // Closed, the panel is one line and the site hasn't been asked.
+        await page.locator(`${PANEL} [data-nfh-bp="toggle"][aria-expanded="false"]`).waitFor();
+        assert.equal(await page.locator(`${PANEL} .nfh-panel__body`).count(), 0);
+        assert.ok((await page.locator(PANEL).boundingBox()).height < 40);
+        assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, 0);
+        await screenshot(page.locator(PANEL), `batch-pay-closed-${theme}`);
+        await openPanel(page);
         await page.waitForSelector(`${PANEL} [data-nfh-bp="start-site"]`);
         // Above Torn's own give-to-user section.
         assert.ok(await page.evaluate((selector) => document.querySelector(selector).nextElementSibling.id === "faction-give-to-user-root", PANEL));
@@ -150,6 +162,10 @@ describe("batch pay", () => {
     };
     const { page, apiCalls, close } = await openTornPage(browser, { page: "factions-controls", api: sources(), localStorage: { nfhBatchPay: run } });
     try {
+      // Closed, the title still says what's left.
+      await page.locator(`${PANEL} [data-nfh-bp="toggle"]`).waitFor();
+      assert.match(await page.locator(PANEL).innerText(), /2 still to mark paid/);
+      await openPanel(page);
       await page.locator(`${PANEL} [data-nfh-bp="mark"][data-nfh-bp-key="oc:4"]`).click();
       await page.waitForFunction((selector) => !document.querySelector(`${selector} [data-nfh-bp-key="oc:4"]`), PANEL);
       assert.deepEqual(JSON.parse(apiCalls.find((call) => call.path === "/batch-pay/mark-paid").data).sources, [{ key: "oc:4" }]);
@@ -171,6 +187,8 @@ describe("batch pay", () => {
     const { page, apiCalls, errors, close } = await openTornPage(browser, { page: "factions-controls", url: link, before: withToken });
     try {
       const sent = await tornAnswers(page, (n) => (n === 1 ? { contentType: "text/html", body: "<html>Please log in</html>" } : { body: '{"success":true}' }));
+      // A link opens the panel, filled from the link.
+      assert.equal(await page.locator(`${PANEL} [data-nfh-bp="toggle"]`).getAttribute("aria-expanded"), "true");
       await page.locator(`${PANEL} [data-nfh-bp="start-link"]`).click();
       assert.match(await page.locator(`${PANEL} [data-nfh-bp="pay"]`).innerText(), new RegExp(`Give 25 points to .* \\[${ANN}\\]`, "i"));
       await payNext(page);
@@ -225,12 +243,30 @@ describe("batch pay", () => {
     }
   });
 
-  it("draws nothing with nothing to pay", async () => {
+  it("asks the site only once opened, and says when nothing is waiting", async () => {
     const { page, apiCalls, close } = await openTornPage(browser, { page: "factions-controls", api: { "GET /batch-pay": { sources: [], can_mail: false } } });
     try {
-      await page.waitForSelector("#nfh-check-updates-btn");
+      await page.locator(`${PANEL} [data-nfh-bp="toggle"]`).waitFor();
       await page.waitForTimeout(500);
-      assert.equal(await page.locator(PANEL).count(), 0);
+      assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, 0);
+      await openPanel(page);
+      await page.locator(`${PANEL} .nfh-msg--info`).waitFor();
+      assert.match(await page.locator(PANEL).innerText(), /No payouts waiting/);
+      await openPanel(page);
+      await openPanel(page);
+      assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, 1, "asked once");
+    } finally {
+      await close();
+    }
+  });
+
+  it("with a link open, shows the site's payouts only when asked", async () => {
+    const link = `${CONTROLS}&batbal_uids=${ANN}&batbal_amounts=25`;
+    const { page, apiCalls, close } = await openTornPage(browser, { page: "factions-controls", url: link, api: sources() });
+    try {
+      await page.locator(`${PANEL} [data-nfh-bp="load-site"]`).click();
+      await page.locator(`${PANEL} [data-nfh-bp="start-site"]`).waitFor();
+      await page.locator(`${PANEL} [data-nfh-bp="start-link"]`).waitFor();
       assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, 1);
     } finally {
       await close();
@@ -248,6 +284,7 @@ describe("batch pay", () => {
       });
       try {
         await page.waitForSelector(".nfh-script-panel");
+        await openPanel(page);
         if (asks) await page.locator(`${PANEL} [data-nfh-bp="start-site"]`).waitFor();
         else await page.waitForTimeout(800);
         assert.equal(apiCalls.filter((call) => call.path === "/batch-pay").length, asks, features.join() || "no features");

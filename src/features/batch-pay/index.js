@@ -20,13 +20,17 @@ import {
   waitLeft,
 } from "./logic.js";
 import { HOST_SELECTOR, readDepositors } from "./page.js";
-import { hasContent, renderBody } from "./view.js";
+import { renderBody, renderTitle } from "./view.js";
 
 // Batch pay, on your own faction's controls page above Torn's "give to user"
 // section: pays many members their faction balance (or money) one click at a
 // time, from a batch pay link (the old Batch Balance script's `batbal_*`
 // parameters) or from the payouts waiting on the site (monthly OC pay, war and
 // chain pay, revive pay), combined per member.
+//
+// The panel is one closed line until the member opens it, and the site is
+// asked for payouts only then: most visits to the controls page aren't to pay
+// anyone. A batch pay link opens it at once, filled from the link.
 //
 // Torn's rules: each payment is one request to Torn made by the member's click
 // on a button that names it ("Add $1,000,000 to Alice [1]'s balance"), through
@@ -49,7 +53,8 @@ function freshState() {
     run,
     history: history(),
     people: readDepositors(),
-    site: { loading: false, sources: [], canMail: false },
+    open: !!link,
+    site: { asked: false, loading: false, sources: [], canMail: false },
     picked: new Set(),
     action: "add",
     paying: false,
@@ -60,7 +65,6 @@ function freshState() {
     mailing: false,
     mailError: null,
     historyOpen: false,
-    siteAsked: false,
   };
 }
 
@@ -72,22 +76,20 @@ function render() {
   const host = document.querySelector(HOST_SELECTOR);
   if (!host || !state) return;
   state.people = readDepositors();
+  state.siteAvailable = siteHasPayouts();
   let box = panel();
-  if (!hasContent(state)) {
-    box?.remove();
-    return;
-  }
   if (!box) {
     box = document.createElement("section");
     box.id = PANEL_ID;
     box.className = "nfh-panel nfh-bp";
     box.setAttribute("aria-label", "Batch pay");
-    box.innerHTML = '<div class="nfh-panel__title title-black top-round"><span>Batch pay</span></div><div class="nfh-panel__body"></div>';
     box.addEventListener("click", onClick);
     box.addEventListener("change", onChange);
     host.before(box);
   }
-  box.querySelector(".nfh-panel__body").innerHTML = renderBody(state);
+  box.innerHTML = `<div class="nfh-panel__title title-black top-round">${renderTitle(state)}</div>${
+    state.open ? `<div class="nfh-panel__body" id="${PANEL_ID}-body">${renderBody(state)}</div>` : ""
+  }`;
 
   // Turn the pay button back on once the gap since the last payment is over.
   clearTimeout(waitTimer);
@@ -101,13 +103,18 @@ function update(changes) {
   render();
 }
 
+// Whether the open panel needs the site's payouts: to pick from with no run
+// and no link, or to know whether a finished run can make a mail.
+function needsSite() {
+  return state.open && !state.site.asked && (state.run ? isFinished(state.run) : !state.link);
+}
+
 async function loadSite() {
   if (!siteHasPayouts()) return;
-  state.siteAsked = true;
-  state.site = { ...state.site, loading: true };
+  state.site = { ...state.site, asked: true, loading: true };
   render();
   const site = await loadSources();
-  state.site = { loading: false, sources: site.sources, canMail: site.canMail };
+  state.site = { asked: true, loading: false, sources: site.sources, canMail: site.canMail };
   state.picked = new Set(site.sources.map((source) => source.key));
   render();
 }
@@ -163,8 +170,8 @@ async function makeMail() {
 
 function finish() {
   if (state.run.items.some((entry) => entry.status === "paid")) remember(historyEntry(state.run, Date.now()));
-  update({ run: null, confirm: null, problem: null, history: history(), linkMatches: false });
-  loadSite();
+  update({ run: null, confirm: null, problem: null, history: history(), linkMatches: false, site: { asked: false, loading: false, sources: [], canMail: false } });
+  if (needsSite()) loadSite();
 }
 
 function needsReviveCheck(keys) {
@@ -178,6 +185,13 @@ function onClick(event) {
   const key = button.dataset.nfhBpKey;
   const now = Date.now();
   switch (what) {
+    case "toggle":
+      update({ open: !state.open });
+      if (needsSite()) loadSite();
+      break;
+    case "load-site":
+      loadSite();
+      break;
     case "pay":
       pay();
       break;
@@ -252,12 +266,12 @@ function onChange(event) {
 }
 
 function init() {
-  // Run again when the public edition learns the member's plan: ask the site now if it wasn't asked before.
-  if (state && !state.siteAsked && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp") && (!state.run || isFinished(state.run))) {
-    loadSite();
+  // Run again when the public edition learns the member's plan: ask the site now if the open panel is waiting on it.
+  if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
+    if (needsSite()) loadSite();
+    else if (state.siteAvailable !== siteHasPayouts()) render();
   }
-  // The section Torn draws is marked once it has been set up, so a page that
-  // has nothing to pay draws nothing and asks the site once.
+  // The section Torn draws is marked once it has been set up.
   ensureInjected({
     containerSelector: HOST_SELECTOR,
     isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"),
@@ -269,8 +283,6 @@ function init() {
       }
       state = freshState();
       render();
-      // A run in progress needs the site only once it is paid, to know whether a mail can be made.
-      if (!state.run || isFinished(state.run)) loadSite();
     },
   });
 }

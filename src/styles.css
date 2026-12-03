@@ -1714,6 +1714,22 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     color: var(--nfh-link);
 }
 
+/* Closed, the panel is just this one line */
+.nfh-bp-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.nfh-bp-status {
+    font-weight: normal;
+}
+
+.nfh-bp-actions--bare {
+    padding: 0;
+}
+
 .nfh-bp-pad {
     padding: 8px 10px;
 }
