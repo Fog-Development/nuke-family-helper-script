@@ -59,6 +59,11 @@ export function formatStat(stat) {
   return value === null ? stat.shown || "—" : value;
 }
 
+export function formatTarget(stat) {
+  if (stat?.target_shown) return String(stat.target_shown);
+  return formatStat({ value: stat?.target });
+}
+
 // ---- leave risk, its reasons, and last online -----------------------------------
 
 export function daysSince(iso, now = Date.now()) {

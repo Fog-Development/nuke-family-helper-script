@@ -7,7 +7,7 @@ import { PageType } from "../../core/pages.js";
 import { setInputValue } from "../../core/torn-editor.js";
 import { activeSubTab, CRIMES_ROOT_SELECTOR } from "../organized-crimes/page.js";
 import { cachedBoard, refreshBoard } from "../organized-crimes/remote.js";
-import { awayTier, changeText, daysSince, deltaText, formatStat, kickReason, lastOnlineText, reasonsText, riskTier } from "./logic.js";
+import { awayTier, changeText, daysSince, deltaText, formatStat, formatTarget, kickReason, lastOnlineText, reasonsText, riskTier } from "./logic.js";
 
 // Kick risk on your faction's Controls → Members list, for whoever sees the
 // faction monitor's Kick Risk column (nuke.family decides: `/faction-monitor/
@@ -207,7 +207,7 @@ function decorateRow(row) {
 
 function statHtml(stat, change) {
   const extra = change !== undefined && change !== null ? ` <span class="nfh-kr-change nfh-kr-change--${change < 0 ? "down" : "up"}">${escapeHtml(changeText(change))}</span>` : "";
-  const target = stat.target !== null && stat.target !== undefined ? ` <span class="nfh-cw-muted">target ${escapeHtml(formatStat({ value: stat.target }))}</span>` : "";
+  const target = stat.target !== null && stat.target !== undefined ? ` <span class="nfh-cw-muted">target ${escapeHtml(formatTarget(stat))}</span>` : "";
   return `<span class="nfh-kr-stat${stat.below_target ? " nfh-kr-stat--below" : ""}"><span class="nfh-cw-muted">${escapeHtml(stat.label)}</span> <strong>${escapeHtml(
     formatStat(stat),
   )}</strong>${extra}${stat.below_target ? target : ""}</span>`;

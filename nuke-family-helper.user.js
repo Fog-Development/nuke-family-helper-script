@@ -4571,6 +4571,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const value = number(stat.value);
     return value === null ? stat.shown || "\u2014" : value;
   }
+  function formatTarget(stat) {
+    if (stat?.target_shown) return String(stat.target_shown);
+    return formatStat({ value: stat?.target });
+  }
   function daysSince(iso2, now = Date.now()) {
     if (!iso2) return null;
     const at = Date.parse(iso2);
@@ -4756,7 +4760,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function statHtml(stat, change) {
     const extra = change !== void 0 && change !== null ? ` <span class="nfh-kr-change nfh-kr-change--${change < 0 ? "down" : "up"}">${escapeHtml(changeText(change))}</span>` : "";
-    const target = stat.target !== null && stat.target !== void 0 ? ` <span class="nfh-cw-muted">target ${escapeHtml(formatStat({ value: stat.target }))}</span>` : "";
+    const target = stat.target !== null && stat.target !== void 0 ? ` <span class="nfh-cw-muted">target ${escapeHtml(formatTarget(stat))}</span>` : "";
     return `<span class="nfh-kr-stat${stat.below_target ? " nfh-kr-stat--below" : ""}"><span class="nfh-cw-muted">${escapeHtml(stat.label)}</span> <strong>${escapeHtml(
       formatStat(stat)
     )}</strong>${extra}${stat.below_target ? target : ""}</span>`;
