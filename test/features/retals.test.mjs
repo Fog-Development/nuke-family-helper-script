@@ -696,3 +696,41 @@ describe("retal stat tags", () => {
     }
   });
 });
+
+describe("hybrid unfocused retal polling", () => {
+  it("never captures Torn's chain feed when unfocused, yet polls GET /retals on Nuke when sound alerts are enabled", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const serverRetals = [{
+      enemy_id: ENEMY, enemy_name: "SiTluX", enemy_faction_id: ENEMY_FACTION, enemy_faction_tag: "JFK",
+      victims: [{ id: 3828253, name: "Collibri", at: now - 15 }],
+      first_hit_at: now - 15, last_hit_at: now - 15, expires_at: now + 285,
+      claimed_by: null, claimed_until: null, claimed_by_me: false, done_by: null, done_at: null,
+    }];
+    const { page, apiCalls, close } = await openTornPage(browser, {
+      page: "factions-faction",
+      localStorage: { nfhRetals: { show: true, sound: true, desktop: false } },
+      api: {
+        "POST /retals/report": () => ({ server_now: Math.floor(Date.now() / 1000), retals: serverRetals }),
+        "GET /retals": () => ({ server_now: Math.floor(Date.now() / 1000), retals: serverRetals }),
+      },
+      before: (p) =>
+        p.evaluate(() => {
+          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+          Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+          const el = document.createElement("div");
+          el.className = "chain-attacks-list recent-attacks";
+          document.querySelector("#faction_war_list_id").after(el);
+        }),
+    });
+    try {
+      await tornPolls(page, { warDesc: feed([incoming("unfocused-1")]), userFactionID: OURS });
+      await page.waitForSelector("#nfh-retals .nfh-rt-row", { timeout: 6000 });
+      await page.waitForTimeout(500);
+      assert.deepEqual(reports(apiCalls), []);
+      assert.ok(apiCalls.some((c) => c.path === "/retals"));
+    } finally {
+      await close();
+    }
+  });
+});

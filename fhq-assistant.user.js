@@ -6822,7 +6822,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       onFeed2(detail.feed, detail.source, detail.keys);
     });
     try {
-      runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, ${JSON.stringify(!BRAND.alertsUnfocused)});`);
+      runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, true);`);
     } catch (e) {
       LogInfo("[retals] could not add the page script", e);
     }
@@ -6832,7 +6832,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let lastSeen = "";
     let lastList = null;
     setInterval(() => {
-      if (document.hidden || !pageInUse()) return;
+      if (document.hidden || !viewed()) return;
       const list = document.querySelector(".chain-attacks-list.recent-attacks");
       if (list !== lastList) {
         lastList = list;
@@ -7255,6 +7255,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var ANCHOR_SELECTOR3 = ".chain-attacks-list.recent-attacks";
   var POLL_OPEN_MS = 5 * 1e3;
   var POLL_CLOSED_MS = 10 * 1e3;
+  var POLL_UNFOCUSED_MS = 15 * 1e3;
   var ERROR_MS = 6e3;
   var state6 = { retals: [], offset: 0, lastAnswerAt: 0, polling: false, refused: false, ui: { busy: null, warn: null, error: null, settingsOpen: false }, errorUntil: 0 };
   var sourcesSeen = /* @__PURE__ */ new Set();
@@ -7394,10 +7395,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       unmount();
       return;
     }
-    const open = mount3();
-    if (open) captureTags(state6.retals);
-    const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
-    if (getPrefs3().show && !document.hidden && !state6.polling && Date.now() - state6.lastAnswerAt >= every) poll3();
+    const prefs4 = getPrefs3();
+    if (viewed()) {
+      const open = mount3();
+      if (open) captureTags(state6.retals);
+      const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
+      if (prefs4.show && !state6.polling && Date.now() - state6.lastAnswerAt >= every) poll3();
+      return;
+    }
+    if (!document.hidden) {
+      const open = mount3();
+      if (open) captureTags(state6.retals);
+    }
+    const wantUnfocusedAlerts = BRAND.alertsUnfocused && prefs4.show && (prefs4.sound || prefs4.desktop);
+    if (wantUnfocusedAlerts && !state6.polling && Date.now() - state6.lastAnswerAt >= POLL_UNFOCUSED_MS) poll3();
   }
   async function poll3() {
     state6.polling = true;

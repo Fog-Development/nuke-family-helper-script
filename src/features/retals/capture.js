@@ -1,7 +1,7 @@
 import { BRAND } from "#brand";
 import { runInPage } from "../../core/page-script.js";
 import { LogInfo } from "../../core/log.js";
-import { pageInUse } from "../../core/viewed.js";
+import { viewed } from "../../core/viewed.js";
 
 // Hears Torn's own chain feed (the recent attacks under the chain box) on the
 // member's faction page. The script never asks Torn for anything: it only
@@ -259,7 +259,7 @@ export function startCapture(onFeed) {
   });
 
   try {
-    runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, ${JSON.stringify(!BRAND.alertsUnfocused)});`);
+    runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, true);`);
   } catch (e) {
     LogInfo("[retals] could not add the page script", e);
   }
@@ -267,12 +267,12 @@ export function startCapture(onFeed) {
     if (!pageTapRan) LogInfo("[retals] page script did not run (the page may block added scripts); reading from the script only");
   }, 3000);
 
-  // Read from here too, every 2s while the list is there and the tab is seen.
-  // The controller ignores attacks it has already dealt with.
+  // Read from here too, every 2s while the list is there and the tab is strictly viewed.
+  // Unfocused tabs rely on server-side Torn API polling instead of reading Torn DOM/feed.
   let lastSeen = "";
   let lastList = null;
   setInterval(() => {
-    if (document.hidden || !pageInUse()) return;
+    if (document.hidden || !viewed()) return;
     const list = document.querySelector(".chain-attacks-list.recent-attacks");
     if (list !== lastList) {
       lastList = list;
