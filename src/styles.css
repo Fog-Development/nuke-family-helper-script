@@ -1748,6 +1748,53 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     gap: 14px;
 }
 
+.nfh-script-panel__optin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-script-panel__optin[hidden] {
+    display: none;
+}
+
+.nfh-script-panel__optin-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 999px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.nfh-script-panel__optin-text {
+    flex: 1 1 220px;
+}
+
+.nfh-script-panel__optin-link {
+    color: var(--nfh-link);
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nfh-script-panel__optin-link:hover,
+.nfh-script-panel__optin-link:focus-visible {
+    text-decoration: underline;
+}
+
 .nfh-debug-dialog {
     width: min(640px, 100%);
 }

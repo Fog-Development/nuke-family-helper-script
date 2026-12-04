@@ -31,6 +31,8 @@ export async function refreshUserRole() {
         reviving: typeof result["in_reviving_faction"] === "boolean" ? result["in_reviving_faction"] : null,
         // The family's factions ({ id, name }); null from an older site.
         family: Array.isArray(result["family_factions"]) ? result["family_factions"] : null,
+        // Whether the user opted in to shared pool reads on the site settings page.
+        optionalApiOptIn: typeof result["optional_api_opt_in"] === "boolean" ? result["optional_api_opt_in"] : null,
         timestamp: Date.now(),
       }),
     );
@@ -63,6 +65,13 @@ export function inRevivingFaction() {
 export function familyFactions() {
   const saved = savedRole((role) => Array.isArray(role.family));
   return saved ? saved.family : null;
+}
+
+// Whether the member has opted in to optional API pool usage: true, false, or
+// null when not known yet (triggers a single background role refresh if connected).
+export function optionalApiOptIn() {
+  const saved = savedRole((role) => typeof role.optionalApiOptIn === "boolean");
+  return saved ? saved.optionalApiOptIn : null;
 }
 
 // Whether a faction is one of the family's: true, false, or null when the

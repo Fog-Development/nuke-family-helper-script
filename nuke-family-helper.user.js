@@ -2248,6 +2248,8 @@ ${text}`) && onclick?.();
           reviving: typeof result["in_reviving_faction"] === "boolean" ? result["in_reviving_faction"] : null,
           // The family's factions ({ id, name }); null from an older site.
           family: Array.isArray(result["family_factions"]) ? result["family_factions"] : null,
+          // Whether the user opted in to shared pool reads on the site settings page.
+          optionalApiOptIn: typeof result["optional_api_opt_in"] === "boolean" ? result["optional_api_opt_in"] : null,
           timestamp: Date.now()
         })
       );
@@ -2269,6 +2271,10 @@ ${text}`) && onclick?.();
   function familyFactions() {
     const saved2 = savedRole((role) => Array.isArray(role.family));
     return saved2 ? saved2.family : null;
+  }
+  function optionalApiOptIn() {
+    const saved2 = savedRole((role) => typeof role.optionalApiOptIn === "boolean");
+    return saved2 ? saved2.optionalApiOptIn : null;
   }
   function isFamilyFaction(factionId) {
     const family = familyFactions();
@@ -3179,8 +3185,12 @@ ${text}`) && onclick?.();
   var CACHE_KEY = "nfhCapabilities";
   var TTL_MS = 15 * 60 * 1e3;
   var RETRY_MS = 60 * 1e3;
-  var NOTHING = { known: false, family: null, features: [] };
+  var NOTHING = { known: false, family: null, features: [], optionalApiOptIn: null };
   var current = NOTHING;
+  var capabilitiesListeners = [];
+  function onCapabilitiesRefreshed(listener) {
+    capabilitiesListeners.push(listener);
+  }
   var keyId = () => (getApiToken() || "").split("|")[0];
   function readCache() {
     try {
@@ -3202,12 +3212,14 @@ ${text}`) && onclick?.();
     try {
       const reply = await api("/capabilities");
       const features2 = Array.isArray(reply.features) ? reply.features : [];
+      const optionalApiOptIn2 = typeof reply.optional_api_opt_in === "boolean" ? reply.optional_api_opt_in : null;
       const changed = !current.known || features2.join() !== current.features.join();
-      current = { known: true, family: reply.family || null, features: features2 };
+      current = { known: true, family: reply.family || null, features: features2, optionalApiOptIn: optionalApiOptIn2 };
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: Date.now(), family: current.family, features: features2 }));
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: Date.now(), family: current.family, features: features2, optionalApiOptIn: optionalApiOptIn2 }));
       } catch (e) {
       }
+      for (const listener of capabilitiesListeners) listener();
       return changed;
     } catch (error) {
       LogInfo("[capabilities]", error);
@@ -3220,7 +3232,10 @@ ${text}`) && onclick?.();
       return;
     }
     const saved2 = readCache();
-    if (saved2) current = { known: true, family: saved2.family, features: saved2.features };
+    if (saved2) {
+      const optionalApiOptIn2 = typeof saved2.optionalApiOptIn === "boolean" ? saved2.optionalApiOptIn : null;
+      current = { known: true, family: saved2.family, features: saved2.features, optionalApiOptIn: optionalApiOptIn2 };
+    }
     ready();
     if (saved2 && Date.now() - saved2.at < TTL_MS) return;
     const ask3 = async () => {
@@ -4202,6 +4217,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var CHANGE_KEY_ID = "nfh-change-key-btn";
   var CHECK_UPDATES_ID = "nfh-check-updates-btn";
   var DEBUG_INFO_ID = "nfh-debug-info-btn";
+  var OPTIN_PROMPT_ID = "nfh-optin-prompt";
+  var listenersRegistered = false;
   function buildChangeKeyButton() {
     const btn = document.createElement("button");
     btn.id = CHANGE_KEY_ID;
@@ -4260,25 +4277,49 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
     return btn;
   }
+  function isOptedInValue() {
+    if (BRAND.gated) {
+      return capabilities().optionalApiOptIn;
+    }
+    return optionalApiOptIn();
+  }
+  function syncOptInPrompt() {
+    const prompt2 = document.getElementById(OPTIN_PROMPT_ID);
+    if (!prompt2) return;
+    const optedIn = isOptedInValue();
+    prompt2.hidden = optedIn !== false;
+  }
   function buildPanel2() {
     const panel2 = document.createElement("section");
     panel2.className = "nfh-panel nfh-script-panel";
     panel2.setAttribute("aria-label", BRAND.scriptPanel);
+    const optedIn = isOptedInValue();
     panel2.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
     <div class="nfh-panel__body"><div class="nfh-facts">
       <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">${escapeHtml(refreshNote())}</span></div>
       <div class="nfh-fact nfh-fact--action nfh-script-panel__links"></div>
+    </div>
+    <div id="${OPTIN_PROMPT_ID}" class="nfh-script-panel__optin"${optedIn !== false ? " hidden" : ""}>
+      <span class="nfh-script-panel__optin-badge">API pool</span>
+      <span class="nfh-script-panel__optin-text">Opt in on ${escapeHtml(BRAND.site)} to help power shared tools like the unfocused chain timer and Player Spy (public Torn data only).</span>
+      <a class="nfh-script-panel__optin-link" href="${escapeHtml(BRAND.url)}/user" target="_blank" rel="noopener noreferrer">Open settings</a>
     </div></div>`;
     panel2.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
     panel2.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
     return panel2;
   }
   function init2() {
+    if (!listenersRegistered) {
+      listenersRegistered = true;
+      onUserRoleRefreshed(syncOptInPrompt);
+      onCapabilitiesRefreshed(syncOptInPrompt);
+    }
     ensureInjected({
       containerSelector: CONTAINER_SELECTOR,
       isPresent: () => !!document.getElementById(CHECK_UPDATES_ID),
       inject: (container) => {
         container.appendChild(buildPanel2());
+        syncOptInPrompt();
         LogInfo("Faction control buttons inserted");
       }
     });
@@ -13299,6 +13340,53 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 
 .nfh-script-panel__links {
     gap: 14px;
+}
+
+.nfh-script-panel__optin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-script-panel__optin[hidden] {
+    display: none;
+}
+
+.nfh-script-panel__optin-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 999px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.nfh-script-panel__optin-text {
+    flex: 1 1 220px;
+}
+
+.nfh-script-panel__optin-link {
+    color: var(--nfh-link);
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nfh-script-panel__optin-link:hover,
+.nfh-script-panel__optin-link:focus-visible {
+    text-decoration: underline;
 }
 
 .nfh-debug-dialog {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { launch, openTornPage, respond, screenshot } from "../harness/torn.js";
-import { THEMES } from "../harness/theme.js";
+import { measureContrast, THEMES } from "../harness/theme.js";
 
 let browser;
 before(async () => {
@@ -225,6 +225,43 @@ describe("faction controls buttons", () => {
       }
     });
   });
+
+  for (const theme of THEMES) {
+    it(`shows an accessible opt-in prompt badge when the member is not opted in, and hides when opted in (${theme})`, async () => {
+      const shown = await openTornPage(browser, {
+        page: "factions-controls",
+        theme,
+        api: { "GET /user/get-own-roles": { role: "leader", in_reviving_faction: true, optional_api_opt_in: false } },
+      });
+      try {
+        await shown.page.waitForSelector("#nfh-optin-prompt:not([hidden])");
+        const prompt = shown.page.locator("#nfh-optin-prompt");
+        assert.match(await prompt.innerText(), /API pool/i);
+        assert.match(await prompt.innerText(), /nuke\.family/);
+        assert.equal(await prompt.locator("a").getAttribute("href"), "https://nuke.family/user");
+        const textContrast = await measureContrast(shown.page, ".nfh-script-panel__optin-text");
+        const badgeContrast = await measureContrast(shown.page, ".nfh-script-panel__optin-badge");
+        assert.ok(textContrast.ratio >= 4.5, `text contrast ${textContrast.ratio.toFixed(2)} < 4.5 (${theme})`);
+        assert.ok(badgeContrast.ratio >= 4.5, `badge contrast ${badgeContrast.ratio.toFixed(2)} < 4.5 (${theme})`);
+        await screenshot(shown.page.locator(".nfh-script-panel"), `faction-buttons-optin-${theme}`);
+      } finally {
+        await shown.close();
+      }
+
+      const hidden = await openTornPage(browser, {
+        page: "factions-controls",
+        theme,
+        api: { "GET /user/get-own-roles": { role: "leader", in_reviving_faction: true, optional_api_opt_in: true } },
+      });
+      try {
+        await hidden.page.waitForSelector("#nfh-check-updates-btn");
+        await hidden.page.waitForTimeout(300);
+        assert.equal(await hidden.page.locator("#nfh-optin-prompt").isVisible(), false);
+      } finally {
+        await hidden.close();
+      }
+    });
+  }
 
   it("are repaired after Torn rebuilds the panel", async () => {
     const { page, close } = await openTornPage(browser, { page: "factions-controls" });

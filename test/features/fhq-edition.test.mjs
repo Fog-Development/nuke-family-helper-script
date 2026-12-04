@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { launch, loadPageFixture, openTornPage, respond, screenshot } from "../harness/torn.js";
 import { block, PANEL } from "../harness/profile.js";
-import { THEMES } from "../harness/theme.js";
+import { measureContrast, THEMES } from "../harness/theme.js";
 
 // FHQ Assistant, the public edition, on Torn's pages: what the member's plan
 // includes is on, nothing else, and it keeps to its own name, site and storage.
 
 const ALL = ["oc.fines", "oc.assistant", "faction.monitor"];
 const family = (status = "active", status_label = "Active") => ({ name: "The Customers", status, status_label });
-const plan = (features, of = family()) => ({ "GET /capabilities": { family: of, features } });
+const plan = (features, of = family(), optIn = undefined) => ({
+  "GET /capabilities": optIn === undefined ? { family: of, features } : { family: of, features, optional_api_opt_in: optIn },
+});
 const asked = (apiCalls, path) => apiCalls.filter((call) => call.path.split("?")[0] === path);
 const TOKEN = `12|${"x".repeat(45)}`;
 
@@ -137,15 +139,22 @@ describe("FHQ Assistant: its own name and place", () => {
       }
     });
 
-    it(`has its panel on the controls page (${theme})`, async () => {
-      const { page, close } = await open("factions-controls", { theme, api: plan(ALL) });
+    it(`has its panel on the controls page and prompts for API pool opt-in when not opted in (${theme})`, async () => {
+      const { page, close } = await open("factions-controls", { theme, api: plan(ALL, family(), false) });
       try {
         await page.waitForSelector(".nfh-script-panel");
+        await page.waitForSelector("#nfh-optin-prompt:not([hidden])");
         const text = await page.locator(".nfh-script-panel").innerText();
         assert.match(text, /FHQ Assistant v/);
         assert.match(text, /Check for updates/);
         assert.match(text, /Debug report/);
+        assert.match(text, /API pool/);
         assert.doesNotMatch(text, /Change key|shitlist|Nuke/i);
+        assert.equal(await page.locator("#nfh-optin-prompt a").getAttribute("href"), "https://fhqapp.com/user");
+        const textContrast = await measureContrast(page, ".nfh-script-panel__optin-text");
+        const badgeContrast = await measureContrast(page, ".nfh-script-panel__optin-badge");
+        assert.ok(textContrast.ratio >= 4.5, `text contrast ${textContrast.ratio.toFixed(2)} < 4.5 (${theme})`);
+        assert.ok(badgeContrast.ratio >= 4.5, `badge contrast ${badgeContrast.ratio.toFixed(2)} < 4.5 (${theme})`);
         await screenshot(page.locator(".nfh-script-panel"), `fhq-controls-${theme}`);
       } finally {
         await close();
