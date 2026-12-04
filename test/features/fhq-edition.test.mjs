@@ -374,8 +374,13 @@ describe("FHQ Assistant: chain watch", () => {
     }
   });
 
-  it("alerts only while the page is being viewed", async () => {
-    const { page, close } = await open("factions-faction", { api: api(WATCH) });
+  it("reads the DOM only while viewed and falls back to the chain-timer API while unfocused", async () => {
+    const chainState = {
+      data: { faction_id: 1, active: false, hits: 0, max: 0, timeout: 0, cooldown: 0, fetched_at: 1900000000, expires_at: 1900000010, server_now: 1900000000, cache_seconds: 10, next_poll_ms: 1500 },
+    };
+    const { page, apiCalls, close } = await open("factions-faction", {
+      api: { ...api(WATCH), "GET /chain-watch/chain-timer": () => chainState },
+    });
     try {
       await page.waitForSelector("#nfh-chain-watch .nfh-cw-status");
       const set = (what, value) => page.evaluate(([name, answer]) => {
@@ -386,14 +391,18 @@ describe("FHQ Assistant: chain watch", () => {
       await set("visibilityState", "visible");
       await lowChain(page);
       await flash("attached");
+
+      // Unfocused with an inactive API response detaches the alert even though the DOM box still says 01:10.
       await set("hasFocus", false);
       await flash("detached");
-      await set("hasFocus", true);
-      await flash("attached");
+      await page.waitForSelector("#nfh-chain-watch .nfh-cw-mode");
+      assert.match(await page.locator("#nfh-chain-watch .nfh-cw-mode").innerText(), /API mode · 10s/);
+      assert.ok(asked(apiCalls, "/chain-watch/chain-timer").length >= 1);
+
+      // An active low chain from the API proxy alerts while hidden/unfocused.
+      chainState.data = { faction_id: 1, active: true, hits: 1250, max: 2500, timeout: 70, cooldown: 0, fetched_at: 1900000000, expires_at: 1900000010, server_now: 1900000000, cache_seconds: 10, next_poll_ms: 1500 };
       await set("visibilityState", "hidden");
-      await flash("detached");
-      await page.waitForTimeout(1500);
-      assert.equal(await page.locator("#nfh-chain-flash").count(), 0);
+      await flash("attached");
     } finally {
       await close();
     }

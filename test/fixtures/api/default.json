@@ -107,6 +107,21 @@
   "GET /recruiting/players/1234": { "data": { "player_id": 1234, "family_member": false, "can_mark": true, "attempts": [], "notes": [], "note_max": 2000 } },
   "GET /contracts/active-coverage": { "coverage": [] },
   "GET /chain-watch": { "data": [] },
+  "GET /chain-watch/chain-timer": {
+    "data": {
+      "faction_id": 5678,
+      "active": false,
+      "hits": 0,
+      "max": 0,
+      "timeout": 0,
+      "cooldown": 0,
+      "fetched_at": 1900000000,
+      "expires_at": 1900000010,
+      "server_now": 1900000000,
+      "cache_seconds": 10,
+      "next_poll_ms": 10250
+    }
+  },
   "GET /shit-list-categories": {
     "data": [
       { "id": 1, "name": "Scammer", "description": "Scams people", "is_faction": false, "is_friendly": false },

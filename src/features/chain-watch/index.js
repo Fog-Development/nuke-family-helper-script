@@ -1,8 +1,10 @@
+import { getApiToken } from "../../core/auth.js";
 import { ensureInjected } from "../../core/dom.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
 import { isOwnFactionMainTab } from "../../core/torn-page.js";
-import { readChainTimer, stopAlert, updateAlert } from "./alert.js";
+import { viewed } from "../../core/viewed.js";
+import { MIN_CHAIN_HITS, readChainTimer, stopAlert, updateAlert } from "./alert.js";
 import {
   BOARD_FRESH_MS,
   cachedBoard,
@@ -13,6 +15,7 @@ import {
   clearChainWatchCache,
   errorMessage,
   fetchBoard,
+  fetchChainTimer,
   getActiveWatches,
   leaveSlot,
   respondToPrompt,
@@ -20,6 +23,16 @@ import {
   sendTestDm,
 } from "./data.js";
 import { AlertMode, formatAlertTime, getPrefs, parseAlertTime, setPrefs } from "./prefs.js";
+import {
+  createTimerState,
+  enterApiMode,
+  evaluateApiStatus,
+  projectTimer,
+  recordApiFailure,
+  recordApiSuccess,
+  recordDomReading,
+  shouldPollApi,
+} from "./timer-logic.js";
 import { hasDms, renderBar, renderPanel, renderSettings, slotLabel } from "./view.js";
 
 // Chain watch bar on your own faction's main page, under Torn's war/chain
@@ -72,6 +85,12 @@ let renderedHtml = {};
 let ticker = null;
 let tickCount = 0;
 let searchTimer = null;
+let timerState = createTimerState();
+let timerStatus = evaluateApiStatus(timerState, Date.now(), {
+  armed: false,
+  checkedIn: false,
+  minChainHits: MIN_CHAIN_HITS,
+});
 
 // Wall marking is plain CSS keyed off a body class, so it follows Torn's war
 // lists as they re-render without any polling.
@@ -156,6 +175,7 @@ function render() {
     prefs,
     armed: isArmed(),
     chainActive: state.chainActive,
+    timerStatus,
     flash: state.flash,
     busy: state.busy,
     now,
@@ -256,6 +276,77 @@ function pollDue(now) {
   return now - state.lastFetchAt > interval;
 }
 
+function statusChanged(a, b) {
+  return (
+    a.mode !== b.mode ||
+    a.apiStale !== b.apiStale ||
+    (a.apiStale && a.staleSeconds !== b.staleSeconds) ||
+    a.cacheSeconds !== b.cacheSeconds
+  );
+}
+
+async function pollChainTimer() {
+  timerState.inFlight = true;
+  try {
+    const data = await fetchChainTimer();
+    if (timerState.mode !== "api") {
+      timerState.inFlight = false;
+      return;
+    }
+    recordApiSuccess(timerState, data, Date.now(), { hasWatch: !!state.board });
+  } catch (error) {
+    if (timerState.mode !== "api") {
+      timerState.inFlight = false;
+      return;
+    }
+    LogInfo("Chain timer API fallback failed:", error);
+    recordApiFailure(timerState, Date.now(), {
+      status: error && typeof error.status === "number" ? error.status : 0,
+      hasWatch: !!state.board,
+    });
+  }
+
+  if (root && root.isConnected) {
+    evaluateAndPaint(Date.now());
+  }
+}
+
+function evaluateAndPaint(now) {
+  const armed = isArmed();
+  const timer = projectTimer(timerState, now);
+  const nextStatus = evaluateApiStatus(timerState, now, {
+    armed,
+    checkedIn: isCheckedIn(),
+    minChainHits: MIN_CHAIN_HITS,
+  });
+
+  updateAlert({
+    timer,
+    armed,
+    staleAlert: nextStatus.staleAlert,
+    test: now < state.testUntil,
+  });
+
+  const chainActive = !!timer && timer.active;
+  const needRender =
+    chainActive !== state.chainActive ||
+    statusChanged(timerStatus, nextStatus) ||
+    (state.flash && now > state.flash.until);
+
+  state.chainActive = chainActive;
+  timerStatus = nextStatus;
+  if (state.flash && now > state.flash.until) {
+    state.flash = null;
+  }
+
+  if (needRender) {
+    render();
+  } else if (++tickCount % 15 === 0) {
+    // Keeps the "in 7m" / "checked in 23m" texts moving.
+    render();
+  }
+}
+
 function tick() {
   // Torn rebuilt the panel (or we left the page): stop until init() remounts.
   if (!root || !root.isConnected) {
@@ -264,20 +355,18 @@ function tick() {
   }
 
   const now = Date.now();
-  const timer = readChainTimer();
-  updateAlert({ timer, armed: isArmed(), test: now < state.testUntil });
+  const armed = isArmed();
 
-  const chainActive = !!timer && timer.active;
-  if (chainActive !== state.chainActive) {
-    state.chainActive = chainActive;
-    render();
-  } else if (state.flash && now > state.flash.until) {
-    state.flash = null;
-    render();
-  } else if (++tickCount % 15 === 0) {
-    // Keeps the "in 7m" / "checked in 23m" texts moving.
-    render();
+  if (viewed()) {
+    recordDomReading(timerState, readChainTimer(), now);
+  } else {
+    enterApiMode(timerState, now);
+    if (shouldPollApi(timerState, now, { armed, hasToken: !!getApiToken() })) {
+      pollChainTimer();
+    }
   }
+
+  evaluateAndPaint(now);
 
   if (pollDue(now)) {
     if (state.watchId === null) {
@@ -288,9 +377,18 @@ function tick() {
   }
 }
 
+function onFocusChange() {
+  if (root && root.isConnected) {
+    tick();
+  }
+}
+
 function stop() {
   clearInterval(ticker);
   ticker = null;
+  window.removeEventListener("focus", onFocusChange);
+  window.removeEventListener("blur", onFocusChange);
+  document.removeEventListener("visibilitychange", onFocusChange);
   root = null;
   stopAlert();
 }
@@ -347,7 +445,12 @@ function onClick(event) {
 
     case "test-alert":
       state.testUntil = Date.now() + TEST_ALERT_MS;
-      updateAlert({ timer: readChainTimer(), armed: isArmed(), test: true });
+      updateAlert({
+        timer: projectTimer(timerState, Date.now()),
+        armed: isArmed(),
+        staleAlert: timerStatus.staleAlert,
+        test: true,
+      });
       break;
 
     case "refresh":
@@ -560,12 +663,22 @@ function mount(anchor) {
       setBoard(cached.board);
     }
   }
+  timerState = createTimerState();
+  timerStatus = evaluateApiStatus(timerState, Date.now(), {
+    armed: isArmed(),
+    checkedIn: isCheckedIn(),
+    minChainHits: MIN_CHAIN_HITS,
+  });
   render();
 
+  window.addEventListener("focus", onFocusChange);
+  window.addEventListener("blur", onFocusChange);
+  document.addEventListener("visibilitychange", onFocusChange);
   if (!ticker) {
     ticker = setInterval(tick, 1000);
   }
   load();
+  tick();
   LogInfo("Chain watch bar inserted");
 }
 

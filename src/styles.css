@@ -1099,6 +1099,25 @@ textarea.nfh-input {
     filter: brightness(1.15);
 }
 
+.nfh-cw-mode {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #4d7fa8;
+    border-radius: 4px;
+    background: #1e354a;
+    color: #d6ebff;
+    font: 11px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+}
+
+.nfh-cw-mode.is-error {
+    border-color: #c25547;
+    background: #4e1e18;
+    color: #ffd8d1;
+}
+
 .nfh-cw-picker,
 .nfh-cw-settings select,
 .nfh-cw-bar select,

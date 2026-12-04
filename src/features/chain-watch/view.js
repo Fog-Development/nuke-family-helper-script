@@ -191,9 +191,25 @@ function alertChip(prefs, armed) {
 // not say, and always sent them).
 export const hasDms = (board) => !board || board.discord !== false;
 
+function modeBadge(timerStatus, armed) {
+  if (!armed || !timerStatus || timerStatus.mode !== "api") {
+    return "";
+  }
+  if (timerStatus.apiStale) {
+    return (
+      `<span class="nfh-cw-mode is-error" title="Chain timer updates from ${BRAND.site} are failing — counting down locally from the last reading">` +
+      `API failed · ${timerStatus.staleSeconds}s</span>`
+    );
+  }
+  return (
+    `<span class="nfh-cw-mode" title="Tab is unfocused — checking the chain timer through ${BRAND.site} (${timerStatus.cacheSeconds}s cache)">` +
+    `API mode · ${timerStatus.cacheSeconds}s</span>`
+  );
+}
+
 // The always-visible bar. `flash` is a transient { text, error } message that
 // temporarily replaces the status line.
-export function renderBar({ board, watches, prefs, armed, chainActive, flash, busy, now }) {
+export function renderBar({ board, watches, prefs, armed, chainActive, timerStatus = null, flash, busy, now }) {
   const summary = board ? summarize(board, now) : null;
   const state = summary
     ? barState(board, summary, now)
@@ -216,10 +232,17 @@ export function renderBar({ board, watches, prefs, armed, chainActive, flash, bu
     state.actions = button("checkin", "Check in");
   }
 
+  let effectiveText = state.text;
+  let effectiveTone = state.tone;
+  if (armed && timerStatus && timerStatus.apiStale) {
+    effectiveTone = "attn";
+    effectiveText = `<span class="nfh-cw-error">Chain timer API offline (${timerStatus.staleSeconds}s) — counting down locally</span>`;
+  }
+
   const title = board && board.title ? `<span class="nfh-cw-title">${escapeHtml(board.title)}</span>` : "";
   const status = flash
     ? `<span class="${flash.error ? "nfh-cw-error" : "nfh-cw-ok"}">${escapeHtml(flash.text)}</span>`
-    : state.text;
+    : effectiveText;
 
   const expandable = !!board;
   const expanded = expandable && prefs.expanded;
@@ -234,13 +257,14 @@ export function renderBar({ board, watches, prefs, armed, chainActive, flash, bu
       : title;
 
   return {
-    tone: state.tone,
+    tone: effectiveTone,
     html:
       `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"}` +
       ` aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? (expanded ? "▾" : "▸") : "·"}</span>Chain Watch</button>` +
       picker +
       `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span>` +
       `<span class="nfh-cw-actions${busy ? " is-busy" : ""}">${state.actions}</span>` +
+      modeBadge(timerStatus, armed) +
       alertChip(prefs, armed),
   };
 }

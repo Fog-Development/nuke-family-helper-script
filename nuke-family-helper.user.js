@@ -253,6 +253,248 @@ ${text}`) && onclick?.();
     settingKeys: ["hiddenShitlistCategories", "nfhShowReputation", "nfhShowActiveContract", "nfhChainWatch", "nfhRetals", "nfhRankedWar", "nfhRsAutoWarned"]
   };
 
+  // src/core/storage.js
+  var MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfhConnectPending"];
+  var LOCAL_KEYS = [
+    ...BRAND.settingKeys,
+    "nfhOcStaffPrefs",
+    "nfhOcWeights",
+    "nfhOcHint",
+    "nfhOcItemShow",
+    "nfhOcFinePanel",
+    "nfhPanelPlacement",
+    "nfhPanelView",
+    "nfhPanelRemember",
+    "nfhPanelCollapsed",
+    "nfhPanelSectionsOff",
+    "nfhFamilyMark",
+    "nfhFamilyHospital"
+  ];
+  var UNSAVED_KEY = "nfhNativeStorageUnsaved";
+  var LOAD_TIMEOUT_MS = 3e3;
+  var native = null;
+  var mirror = {};
+  var info = { backend: "default", present: false, migrated: [], restored: [], error: null, write_error: null };
+  function nativeStore() {
+    try {
+      const store = typeof PDA_storage !== "undefined" ? PDA_storage : null;
+      return store && typeof store.loadAll === "function" && typeof store.setMany === "function" ? store : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function hasNativeStorage() {
+    return nativeStore() !== null;
+  }
+  function isManagerKey(key) {
+    return MANAGER_KEYS.includes(key);
+  }
+  function legacyRead(key) {
+    try {
+      if (isManagerKey(key)) return GM_getValue(key, void 0);
+      const value = localStorage.getItem(key);
+      return value === null ? void 0 : value;
+    } catch (e) {
+      return void 0;
+    }
+  }
+  function legacyWrite(key, value) {
+    try {
+      if (isManagerKey(key)) GM_setValue(key, value);
+      else localStorage.setItem(key, value);
+    } catch (e) {
+    }
+  }
+  function unsavedKeys() {
+    try {
+      const keys = JSON.parse(localStorage.getItem(UNSAVED_KEY) || "[]");
+      return Array.isArray(keys) ? keys : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function setUnsaved(keys) {
+    try {
+      if (keys.length === 0) localStorage.removeItem(UNSAVED_KEY);
+      else localStorage.setItem(UNSAVED_KEY, JSON.stringify(keys));
+    } catch (e) {
+    }
+  }
+  function push(pairs) {
+    const keys = Object.keys(pairs);
+    if (!native || keys.length === 0) return Promise.resolve();
+    setUnsaved([.../* @__PURE__ */ new Set([...unsavedKeys(), ...keys])]);
+    return Promise.resolve().then(() => native.setMany(pairs)).then(() => {
+      setUnsaved(unsavedKeys().filter((key) => !keys.includes(key)));
+      info.write_error = null;
+    }).catch((error) => {
+      info.write_error = String(error && (error.code || error.message) || error);
+    });
+  }
+  function withTimeout(promise, ms) {
+    return new Promise((resolve, reject) => {
+      const timer4 = setTimeout(() => reject(new Error("timed out")), ms);
+      Promise.resolve(promise).then(
+        (value) => {
+          clearTimeout(timer4);
+          resolve(value);
+        },
+        (error) => {
+          clearTimeout(timer4);
+          reject(error);
+        }
+      );
+    });
+  }
+  var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  async function initStorage({ migrate = true } = {}) {
+    const store = nativeStore();
+    info.present = store !== null;
+    if (!store) return;
+    let stored;
+    try {
+      stored = await withTimeout(store.loadAll(), LOAD_TIMEOUT_MS) || {};
+    } catch (error) {
+      info.error = String(error && error.message || error);
+      return;
+    }
+    native = store;
+    mirror = {};
+    info.backend = "pda_storage";
+    const unsaved = migrate ? unsavedKeys() : [];
+    const toPush = {};
+    for (const key of [...MANAGER_KEYS, ...LOCAL_KEYS]) {
+      const inApp = stored[key] !== void 0 && stored[key] !== null;
+      const old = migrate ? legacyRead(key) : void 0;
+      if (old !== void 0 && (!inApp || unsaved.includes(key))) {
+        mirror[key] = old;
+        if (!inApp || !same(stored[key], old)) {
+          toPush[key] = old;
+          info.migrated.push(key);
+        }
+      } else if (inApp) {
+        mirror[key] = stored[key];
+        if (migrate && !same(old, stored[key])) {
+          legacyWrite(key, stored[key]);
+          info.restored.push(key);
+        }
+      }
+    }
+    if (Object.keys(toPush).length > 0) await push(toPush);
+    else if (unsaved.length > 0) setUnsaved([]);
+  }
+  function read(key, fallback) {
+    if (native) return key in mirror ? mirror[key] : fallback;
+    const value = legacyRead(key);
+    return value === void 0 ? fallback : value;
+  }
+  function write(key, value) {
+    legacyWrite(key, value);
+    if (native) {
+      mirror[key] = value;
+      push({ [key]: value });
+    }
+  }
+  function getValue(key, fallback) {
+    return read(key, fallback);
+  }
+  function setValue(key, value) {
+    write(key, value);
+  }
+  function getItem(key) {
+    const value = read(key, null);
+    return value === null || value === void 0 ? null : String(value);
+  }
+  function setItem(key, value) {
+    write(key, String(value));
+  }
+  async function storageInfo() {
+    const report2 = {
+      ...info,
+      keys: native ? Object.keys(mirror) : void 0,
+      unsaved: info.present ? unsavedKeys() : void 0
+    };
+    if (native && typeof native.usage === "function") {
+      try {
+        report2.usage = await withTimeout(native.usage(), LOAD_TIMEOUT_MS);
+      } catch (e) {
+        report2.usage = null;
+      }
+    }
+    return report2;
+  }
+
+  // src/core/auth.js
+  var apiToken = "";
+  var RETURN_URL_KEY = "nfhTokenReturnUrl";
+  function initAuth() {
+    apiToken = getValue("apiToken", "");
+  }
+  function getApiToken() {
+    return apiToken;
+  }
+  function setApiToken(token) {
+    apiToken = token;
+    setValue("apiToken", token);
+    rejected = false;
+    noAnswers = 0;
+    notify();
+  }
+  var Connection = {
+    Connected: "connected",
+    // No key stored: never connected, or storage was wiped.
+    Missing: "missing",
+    // nuke.family answered a call made with the key with "not logged in".
+    Rejected: "rejected",
+    // Calls are getting no answer at all, and none has got through.
+    Unreachable: "unreachable"
+  };
+  var UNREACHABLE_AFTER = 2;
+  var rejected = false;
+  var answers = 0;
+  var noAnswers = 0;
+  var listeners = [];
+  function connectionState() {
+    if (!apiToken) return Connection.Missing;
+    if (rejected) return Connection.Rejected;
+    if (answers === 0 && noAnswers >= UNREACHABLE_AFTER) return Connection.Unreachable;
+    return Connection.Connected;
+  }
+  function onConnectionChange(listener) {
+    listeners.push(listener);
+  }
+  var lastState = null;
+  function notify() {
+    const state10 = connectionState();
+    if (state10 === lastState) return;
+    lastState = state10;
+    for (const listener of listeners) {
+      try {
+        listener(state10);
+      } catch (error) {
+        console.error("[NFH] Connection listener failed:", error);
+      }
+    }
+  }
+  function noteAnswer() {
+    answers += 1;
+    notify();
+  }
+  function noteKeyRejected() {
+    rejected = true;
+    notify();
+  }
+  function noteNoAnswer() {
+    noAnswers += 1;
+    notify();
+  }
+  function takeTokenReturnUrl() {
+    const url2 = getValue(RETURN_URL_KEY, "");
+    if (!url2) return null;
+    setValue(RETURN_URL_KEY, "");
+    return url2.startsWith("https://www.torn.com/") ? url2 : null;
+  }
+
   // src/core/dom.js
   function addStyle(styleString) {
     const style = document.createElement("style");
@@ -509,177 +751,6 @@ ${text}`) && onclick?.();
   var viewed = () => document.visibilityState === "visible" && document.hasFocus();
   var pageInUse = () => BRAND.alertsUnfocused || viewed();
 
-  // src/core/storage.js
-  var MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfhConnectPending"];
-  var LOCAL_KEYS = [
-    ...BRAND.settingKeys,
-    "nfhOcStaffPrefs",
-    "nfhOcWeights",
-    "nfhOcHint",
-    "nfhOcItemShow",
-    "nfhOcFinePanel",
-    "nfhPanelPlacement",
-    "nfhPanelView",
-    "nfhPanelRemember",
-    "nfhPanelCollapsed",
-    "nfhPanelSectionsOff",
-    "nfhFamilyMark",
-    "nfhFamilyHospital"
-  ];
-  var UNSAVED_KEY = "nfhNativeStorageUnsaved";
-  var LOAD_TIMEOUT_MS = 3e3;
-  var native = null;
-  var mirror = {};
-  var info = { backend: "default", present: false, migrated: [], restored: [], error: null, write_error: null };
-  function nativeStore() {
-    try {
-      const store = typeof PDA_storage !== "undefined" ? PDA_storage : null;
-      return store && typeof store.loadAll === "function" && typeof store.setMany === "function" ? store : null;
-    } catch (e) {
-      return null;
-    }
-  }
-  function hasNativeStorage() {
-    return nativeStore() !== null;
-  }
-  function isManagerKey(key) {
-    return MANAGER_KEYS.includes(key);
-  }
-  function legacyRead(key) {
-    try {
-      if (isManagerKey(key)) return GM_getValue(key, void 0);
-      const value = localStorage.getItem(key);
-      return value === null ? void 0 : value;
-    } catch (e) {
-      return void 0;
-    }
-  }
-  function legacyWrite(key, value) {
-    try {
-      if (isManagerKey(key)) GM_setValue(key, value);
-      else localStorage.setItem(key, value);
-    } catch (e) {
-    }
-  }
-  function unsavedKeys() {
-    try {
-      const keys = JSON.parse(localStorage.getItem(UNSAVED_KEY) || "[]");
-      return Array.isArray(keys) ? keys : [];
-    } catch (e) {
-      return [];
-    }
-  }
-  function setUnsaved(keys) {
-    try {
-      if (keys.length === 0) localStorage.removeItem(UNSAVED_KEY);
-      else localStorage.setItem(UNSAVED_KEY, JSON.stringify(keys));
-    } catch (e) {
-    }
-  }
-  function push(pairs) {
-    const keys = Object.keys(pairs);
-    if (!native || keys.length === 0) return Promise.resolve();
-    setUnsaved([.../* @__PURE__ */ new Set([...unsavedKeys(), ...keys])]);
-    return Promise.resolve().then(() => native.setMany(pairs)).then(() => {
-      setUnsaved(unsavedKeys().filter((key) => !keys.includes(key)));
-      info.write_error = null;
-    }).catch((error) => {
-      info.write_error = String(error && (error.code || error.message) || error);
-    });
-  }
-  function withTimeout(promise, ms) {
-    return new Promise((resolve, reject) => {
-      const timer4 = setTimeout(() => reject(new Error("timed out")), ms);
-      Promise.resolve(promise).then(
-        (value) => {
-          clearTimeout(timer4);
-          resolve(value);
-        },
-        (error) => {
-          clearTimeout(timer4);
-          reject(error);
-        }
-      );
-    });
-  }
-  var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  async function initStorage({ migrate = true } = {}) {
-    const store = nativeStore();
-    info.present = store !== null;
-    if (!store) return;
-    let stored;
-    try {
-      stored = await withTimeout(store.loadAll(), LOAD_TIMEOUT_MS) || {};
-    } catch (error) {
-      info.error = String(error && error.message || error);
-      return;
-    }
-    native = store;
-    mirror = {};
-    info.backend = "pda_storage";
-    const unsaved = migrate ? unsavedKeys() : [];
-    const toPush = {};
-    for (const key of [...MANAGER_KEYS, ...LOCAL_KEYS]) {
-      const inApp = stored[key] !== void 0 && stored[key] !== null;
-      const old = migrate ? legacyRead(key) : void 0;
-      if (old !== void 0 && (!inApp || unsaved.includes(key))) {
-        mirror[key] = old;
-        if (!inApp || !same(stored[key], old)) {
-          toPush[key] = old;
-          info.migrated.push(key);
-        }
-      } else if (inApp) {
-        mirror[key] = stored[key];
-        if (migrate && !same(old, stored[key])) {
-          legacyWrite(key, stored[key]);
-          info.restored.push(key);
-        }
-      }
-    }
-    if (Object.keys(toPush).length > 0) await push(toPush);
-    else if (unsaved.length > 0) setUnsaved([]);
-  }
-  function read(key, fallback) {
-    if (native) return key in mirror ? mirror[key] : fallback;
-    const value = legacyRead(key);
-    return value === void 0 ? fallback : value;
-  }
-  function write(key, value) {
-    legacyWrite(key, value);
-    if (native) {
-      mirror[key] = value;
-      push({ [key]: value });
-    }
-  }
-  function getValue(key, fallback) {
-    return read(key, fallback);
-  }
-  function setValue(key, value) {
-    write(key, value);
-  }
-  function getItem(key) {
-    const value = read(key, null);
-    return value === null || value === void 0 ? null : String(value);
-  }
-  function setItem(key, value) {
-    write(key, String(value));
-  }
-  async function storageInfo() {
-    const report2 = {
-      ...info,
-      keys: native ? Object.keys(mirror) : void 0,
-      unsaved: info.present ? unsavedKeys() : void 0
-    };
-    if (native && typeof native.usage === "function") {
-      try {
-        report2.usage = await withTimeout(native.usage(), LOAD_TIMEOUT_MS);
-      } catch (e) {
-        report2.usage = null;
-      }
-    }
-    return report2;
-  }
-
   // src/features/chain-watch/prefs.js
   var STORAGE_KEY = "nfhChainWatch";
   var LEGACY_KEY = "chainWarcher";
@@ -834,11 +905,11 @@ ${text}`) && onclick?.();
     } catch (e) {
     }
   }
-  function updateAlert({ timer: timer4, armed, test = false }) {
+  function updateAlert({ timer: timer4, armed, staleAlert = false, test = false }) {
     const prefs4 = getPrefs();
-    const low = armed && pageInUse() && !!timer4 && timer4.active && // An unreadable hit count must not silence the alert.
+    const low = armed && !!timer4 && timer4.active && // An unreadable hit count must not silence the alert.
     (timer4.hits === null || timer4.hits >= MIN_CHAIN_HITS) && timer4.seconds !== null && timer4.seconds > 0 && timer4.seconds < prefs4.alertSeconds;
-    const alerting = low || test;
+    const alerting = low || staleAlert || test;
     setFlashing(alerting);
     if (alerting && prefs4.beep) {
       const now = Date.now();
@@ -851,77 +922,6 @@ ${text}`) && onclick?.();
   }
   function stopAlert() {
     setFlashing(false);
-  }
-
-  // src/core/auth.js
-  var apiToken = "";
-  var RETURN_URL_KEY = "nfhTokenReturnUrl";
-  function initAuth() {
-    apiToken = getValue("apiToken", "");
-  }
-  function getApiToken() {
-    return apiToken;
-  }
-  function setApiToken(token) {
-    apiToken = token;
-    setValue("apiToken", token);
-    rejected = false;
-    noAnswers = 0;
-    notify();
-  }
-  var Connection = {
-    Connected: "connected",
-    // No key stored: never connected, or storage was wiped.
-    Missing: "missing",
-    // nuke.family answered a call made with the key with "not logged in".
-    Rejected: "rejected",
-    // Calls are getting no answer at all, and none has got through.
-    Unreachable: "unreachable"
-  };
-  var UNREACHABLE_AFTER = 2;
-  var rejected = false;
-  var answers = 0;
-  var noAnswers = 0;
-  var listeners = [];
-  function connectionState() {
-    if (!apiToken) return Connection.Missing;
-    if (rejected) return Connection.Rejected;
-    if (answers === 0 && noAnswers >= UNREACHABLE_AFTER) return Connection.Unreachable;
-    return Connection.Connected;
-  }
-  function onConnectionChange(listener) {
-    listeners.push(listener);
-  }
-  var lastState = null;
-  function notify() {
-    const state10 = connectionState();
-    if (state10 === lastState) return;
-    lastState = state10;
-    for (const listener of listeners) {
-      try {
-        listener(state10);
-      } catch (error) {
-        console.error("[NFH] Connection listener failed:", error);
-      }
-    }
-  }
-  function noteAnswer() {
-    answers += 1;
-    notify();
-  }
-  function noteKeyRejected() {
-    rejected = true;
-    notify();
-  }
-  function noteNoAnswer() {
-    noAnswers += 1;
-    notify();
-  }
-  function takeTokenReturnUrl() {
-    const url2 = getValue(RETURN_URL_KEY, "");
-    if (!url2) return null;
-    setValue(RETURN_URL_KEY, "");
-    return url2.startsWith("https://www.torn.com/") ? url2 : null;
   }
 
   // src/core/api.js
@@ -1238,6 +1238,9 @@ ${text}`) && onclick?.();
   function sendTestDm(watchId) {
     return api(`/chain-watch/${watchId}/test-notification`, { method: "POST", data: {} });
   }
+  async function fetchChainTimer() {
+    return (await api("/chain-watch/chain-timer")).data;
+  }
   function errorMessage(error, fallback) {
     if (error && error.status === 401) {
       return `${BRAND.site} no longer accepts this device's key. Press Connect in the bar at the top of the page.`;
@@ -1249,6 +1252,138 @@ ${text}`) && onclick?.();
       return "You don't have access to do that on this chain watch.";
     }
     return fallback;
+  }
+
+  // src/features/chain-watch/timer-logic.js
+  var API_CACHE_SECONDS = 10;
+  var API_STALE_ALERT_MS = 2e4;
+  var API_RETRY_MS = 5e3;
+  var API_IDLE_POLL_MS = 6e4;
+  var API_BACKOFF_MS = 5 * 6e4;
+  var MIN_POLL_MS = 1500;
+  var MAX_POLL_MS = 15e3;
+  function createTimerState() {
+    return {
+      anchor: null,
+      lastFreshAt: 0,
+      mode: "dom",
+      apiFailing: false,
+      firstFailAt: 0,
+      nextPollAt: 0,
+      inFlight: false,
+      cacheSeconds: API_CACHE_SECONDS,
+      blockedUntil: 0
+    };
+  }
+  function recordDomReading(state10, domTimer, now) {
+    state10.mode = "dom";
+    state10.apiFailing = false;
+    state10.firstFailAt = 0;
+    state10.nextPollAt = 0;
+    if (domTimer !== null) {
+      state10.anchor = {
+        active: !!domTimer.active,
+        seconds: domTimer.seconds,
+        hits: domTimer.hits,
+        capturedAt: now
+      };
+      state10.lastFreshAt = now;
+    }
+    return state10;
+  }
+  function enterApiMode(state10, now) {
+    if (state10.mode !== "api") {
+      state10.mode = "api";
+      state10.nextPollAt = 0;
+      if (state10.lastFreshAt === 0) {
+        state10.lastFreshAt = now;
+      }
+    }
+    return state10;
+  }
+  function clampDelay(ms) {
+    const value = Number(ms);
+    if (!Number.isFinite(value)) return API_CACHE_SECONDS * 1e3;
+    return Math.min(MAX_POLL_MS, Math.max(MIN_POLL_MS, value));
+  }
+  function recordApiSuccess(state10, payload, now, { hasWatch = false } = {}) {
+    state10.inFlight = false;
+    state10.apiFailing = false;
+    state10.firstFailAt = 0;
+    state10.lastFreshAt = now;
+    const data = payload && typeof payload === "object" ? payload : {};
+    const cacheSeconds = Number(data.cache_seconds);
+    if (Number.isFinite(cacheSeconds) && cacheSeconds > 0) {
+      state10.cacheSeconds = cacheSeconds;
+    }
+    const timeout = Number(data.timeout);
+    const hits = Number(data.hits);
+    const active = !!data.active;
+    state10.anchor = {
+      active,
+      seconds: Number.isFinite(timeout) ? Math.max(0, Math.floor(timeout)) : null,
+      hits: Number.isFinite(hits) ? hits : null,
+      capturedAt: now
+    };
+    const delay = active || hasWatch ? clampDelay(data.next_poll_ms) : API_IDLE_POLL_MS;
+    state10.nextPollAt = now + delay;
+    return state10;
+  }
+  function recordApiFailure(state10, now, { status = 0, hasWatch = false } = {}) {
+    state10.inFlight = false;
+    state10.apiFailing = true;
+    if (!state10.firstFailAt) {
+      state10.firstFailAt = now;
+    }
+    if (status === 401 || status === 403 || status === 404 || status === 423) {
+      state10.blockedUntil = now + API_BACKOFF_MS;
+      state10.nextPollAt = state10.blockedUntil;
+      return state10;
+    }
+    const active = !!state10.anchor?.active;
+    state10.nextPollAt = now + (active || hasWatch ? API_RETRY_MS : API_IDLE_POLL_MS);
+    return state10;
+  }
+  function projectTimer(state10, now) {
+    if (!state10.anchor) return null;
+    if (state10.mode === "dom") {
+      return {
+        active: state10.anchor.active,
+        seconds: state10.anchor.seconds,
+        hits: state10.anchor.hits
+      };
+    }
+    if (!state10.anchor.active) {
+      return { active: false, seconds: 0, hits: state10.anchor.hits };
+    }
+    if (state10.anchor.seconds === null) {
+      return { active: true, seconds: null, hits: state10.anchor.hits };
+    }
+    const elapsed = Math.max(0, Math.floor((now - state10.anchor.capturedAt) / 1e3));
+    const seconds = Math.max(0, state10.anchor.seconds - elapsed);
+    return {
+      active: seconds > 0,
+      seconds,
+      hits: state10.anchor.hits
+    };
+  }
+  function shouldPollApi(state10, now, { armed, hasToken }) {
+    return state10.mode === "api" && !!armed && !!hasToken && !state10.inFlight && now >= state10.blockedUntil && now >= state10.nextPollAt;
+  }
+  function evaluateApiStatus(state10, now, { armed, checkedIn = false, minChainHits = 25 }) {
+    const staleMs = state10.lastFreshAt > 0 ? Math.max(0, now - state10.lastFreshAt) : 0;
+    const staleSeconds = Math.floor(staleMs / 1e3);
+    const apiStale = state10.mode === "api" && state10.apiFailing && staleMs >= API_STALE_ALERT_MS;
+    const eligibleChain = !!state10.anchor && state10.anchor.active && (state10.anchor.hits === null || state10.anchor.hits >= minChainHits);
+    const staleAlert = !!armed && apiStale && (eligibleChain || !!checkedIn);
+    return {
+      mode: state10.mode,
+      cacheSeconds: state10.cacheSeconds,
+      apiFailing: state10.apiFailing,
+      apiStale,
+      staleSeconds,
+      staleAlert
+    };
   }
 
   // src/features/chain-watch/view.js
@@ -1394,23 +1529,38 @@ ${text}`) && onclick?.();
     return `<button type="button" class="nfh-cw-chip${armed ? " is-armed" : ""}" data-action="settings" title="${escapeHtml(title)}">${escapeHtml(label)}</button>`;
   }
   var hasDms = (board) => !board || board.discord !== false;
-  function renderBar({ board, watches, prefs: prefs4, armed, chainActive, flash, busy: busy2, now }) {
+  function modeBadge(timerStatus2, armed) {
+    if (!armed || !timerStatus2 || timerStatus2.mode !== "api") {
+      return "";
+    }
+    if (timerStatus2.apiStale) {
+      return `<span class="nfh-cw-mode is-error" title="Chain timer updates from ${BRAND.site} are failing \u2014 counting down locally from the last reading">API failed \xB7 ${timerStatus2.staleSeconds}s</span>`;
+    }
+    return `<span class="nfh-cw-mode" title="Tab is unfocused \u2014 checking the chain timer through ${BRAND.site} (${timerStatus2.cacheSeconds}s cache)">API mode \xB7 ${timerStatus2.cacheSeconds}s</span>`;
+  }
+  function renderBar({ board, watches, prefs: prefs4, armed, chainActive, timerStatus: timerStatus2 = null, flash, busy: busy2, now }) {
     const summary = board ? summarize(board, now) : null;
     const state10 = summary ? barState(board, summary, now) : { tone: "", text: '<span class="nfh-cw-muted">No chain watch scheduled</span>', actions: "" };
     if (summary && summary.started && !summary.myCheckin && chainActive && armed && state10.tone !== "attn") {
       state10.text = '<span class="nfh-cw-need" title="Check in so your time watching is recorded on the chain watch sheet">Not checked in</span> \xB7 ' + state10.text;
       state10.actions = button("checkin", "Check in");
     }
+    let effectiveText = state10.text;
+    let effectiveTone = state10.tone;
+    if (armed && timerStatus2 && timerStatus2.apiStale) {
+      effectiveTone = "attn";
+      effectiveText = `<span class="nfh-cw-error">Chain timer API offline (${timerStatus2.staleSeconds}s) \u2014 counting down locally</span>`;
+    }
     const title = board && board.title ? `<span class="nfh-cw-title">${escapeHtml(board.title)}</span>` : "";
-    const status = flash ? `<span class="${flash.error ? "nfh-cw-error" : "nfh-cw-ok"}">${escapeHtml(flash.text)}</span>` : state10.text;
+    const status = flash ? `<span class="${flash.error ? "nfh-cw-error" : "nfh-cw-ok"}">${escapeHtml(flash.text)}</span>` : effectiveText;
     const expandable = !!board;
     const expanded = expandable && prefs4.expanded;
     const picker = watches.length > 1 ? `<select class="nfh-cw-picker" data-role="watch-picker" title="Chain watch">${watches.map(
       (watch5) => `<option value="${escapeHtml(watch5.id)}"${board && board.id === watch5.id ? " selected" : ""}>${escapeHtml(watch5.title || `Chain watch #${watch5.id}`)}</option>`
     ).join("")}</select>` : title;
     return {
-      tone: state10.tone,
-      html: `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"} aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? expanded ? "\u25BE" : "\u25B8" : "\xB7"}</span>Chain Watch</button>` + picker + `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span><span class="nfh-cw-actions${busy2 ? " is-busy" : ""}">${state10.actions}</span>` + alertChip(prefs4, armed)
+      tone: effectiveTone,
+      html: `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"} aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? expanded ? "\u25BE" : "\u25B8" : "\xB7"}</span>Chain Watch</button>` + picker + `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span><span class="nfh-cw-actions${busy2 ? " is-busy" : ""}">${state10.actions}</span>` + modeBadge(timerStatus2, armed) + alertChip(prefs4, armed)
     };
   }
   function overCapNote(slot) {
@@ -1571,6 +1721,12 @@ ${text}`) && onclick?.();
   var ticker = null;
   var tickCount = 0;
   var searchTimer = null;
+  var timerState = createTimerState();
+  var timerStatus = evaluateApiStatus(timerState, Date.now(), {
+    armed: false,
+    checkedIn: false,
+    minChainHits: MIN_CHAIN_HITS
+  });
   function applyWallMarking() {
     document.body.classList.toggle("nfh-mark-wall", getPrefs().markWall);
   }
@@ -1632,6 +1788,7 @@ ${text}`) && onclick?.();
       prefs: prefs4,
       armed: isArmed(),
       chainActive: state.chainActive,
+      timerStatus,
       flash: state.flash,
       busy: state.busy,
       now
@@ -1711,24 +1868,76 @@ ${text}`) && onclick?.();
     }
     return now - state.lastFetchAt > interval;
   }
+  function statusChanged(a, b) {
+    return a.mode !== b.mode || a.apiStale !== b.apiStale || a.apiStale && a.staleSeconds !== b.staleSeconds || a.cacheSeconds !== b.cacheSeconds;
+  }
+  async function pollChainTimer() {
+    timerState.inFlight = true;
+    try {
+      const data = await fetchChainTimer();
+      if (timerState.mode !== "api") {
+        timerState.inFlight = false;
+        return;
+      }
+      recordApiSuccess(timerState, data, Date.now(), { hasWatch: !!state.board });
+    } catch (error) {
+      if (timerState.mode !== "api") {
+        timerState.inFlight = false;
+        return;
+      }
+      LogInfo("Chain timer API fallback failed:", error);
+      recordApiFailure(timerState, Date.now(), {
+        status: error && typeof error.status === "number" ? error.status : 0,
+        hasWatch: !!state.board
+      });
+    }
+    if (root && root.isConnected) {
+      evaluateAndPaint(Date.now());
+    }
+  }
+  function evaluateAndPaint(now) {
+    const armed = isArmed();
+    const timer4 = projectTimer(timerState, now);
+    const nextStatus = evaluateApiStatus(timerState, now, {
+      armed,
+      checkedIn: isCheckedIn(),
+      minChainHits: MIN_CHAIN_HITS
+    });
+    updateAlert({
+      timer: timer4,
+      armed,
+      staleAlert: nextStatus.staleAlert,
+      test: now < state.testUntil
+    });
+    const chainActive = !!timer4 && timer4.active;
+    const needRender = chainActive !== state.chainActive || statusChanged(timerStatus, nextStatus) || state.flash && now > state.flash.until;
+    state.chainActive = chainActive;
+    timerStatus = nextStatus;
+    if (state.flash && now > state.flash.until) {
+      state.flash = null;
+    }
+    if (needRender) {
+      render();
+    } else if (++tickCount % 15 === 0) {
+      render();
+    }
+  }
   function tick() {
     if (!root || !root.isConnected) {
       stop();
       return;
     }
     const now = Date.now();
-    const timer4 = readChainTimer();
-    updateAlert({ timer: timer4, armed: isArmed(), test: now < state.testUntil });
-    const chainActive = !!timer4 && timer4.active;
-    if (chainActive !== state.chainActive) {
-      state.chainActive = chainActive;
-      render();
-    } else if (state.flash && now > state.flash.until) {
-      state.flash = null;
-      render();
-    } else if (++tickCount % 15 === 0) {
-      render();
+    const armed = isArmed();
+    if (viewed()) {
+      recordDomReading(timerState, readChainTimer(), now);
+    } else {
+      enterApiMode(timerState, now);
+      if (shouldPollApi(timerState, now, { armed, hasToken: !!getApiToken() })) {
+        pollChainTimer();
+      }
     }
+    evaluateAndPaint(now);
     if (pollDue(now)) {
       if (state.watchId === null) {
         load();
@@ -1737,9 +1946,17 @@ ${text}`) && onclick?.();
       }
     }
   }
+  function onFocusChange() {
+    if (root && root.isConnected) {
+      tick();
+    }
+  }
   function stop() {
     clearInterval(ticker);
     ticker = null;
+    window.removeEventListener("focus", onFocusChange);
+    window.removeEventListener("blur", onFocusChange);
+    document.removeEventListener("visibilitychange", onFocusChange);
     root = null;
     stopAlert();
   }
@@ -1787,7 +2004,12 @@ ${text}`) && onclick?.();
         break;
       case "test-alert":
         state.testUntil = Date.now() + TEST_ALERT_MS;
-        updateAlert({ timer: readChainTimer(), armed: isArmed(), test: true });
+        updateAlert({
+          timer: projectTimer(timerState, Date.now()),
+          armed: isArmed(),
+          staleAlert: timerStatus.staleAlert,
+          test: true
+        });
         break;
       case "refresh":
         load({ force: true });
@@ -1971,11 +2193,21 @@ ${text}`) && onclick?.();
         setBoard(cached.board);
       }
     }
+    timerState = createTimerState();
+    timerStatus = evaluateApiStatus(timerState, Date.now(), {
+      armed: isArmed(),
+      checkedIn: isCheckedIn(),
+      minChainHits: MIN_CHAIN_HITS
+    });
     render();
+    window.addEventListener("focus", onFocusChange);
+    window.addEventListener("blur", onFocusChange);
+    document.addEventListener("visibilitychange", onFocusChange);
     if (!ticker) {
       ticker = setInterval(tick, 1e3);
     }
     load();
+    tick();
     LogInfo("Chain watch bar inserted");
   }
   function init() {
@@ -12418,6 +12650,25 @@ textarea.nfh-input {
 
 .nfh-cw-chip:hover {
     filter: brightness(1.15);
+}
+
+.nfh-cw-mode {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #4d7fa8;
+    border-radius: 4px;
+    background: #1e354a;
+    color: #d6ebff;
+    font: 11px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+}
+
+.nfh-cw-mode.is-error {
+    border-color: #c25547;
+    background: #4e1e18;
+    color: #ffd8d1;
 }
 
 .nfh-cw-picker,

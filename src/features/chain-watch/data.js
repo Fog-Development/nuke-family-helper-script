@@ -187,6 +187,10 @@ export function sendTestDm(watchId) {
   return api(`/chain-watch/${watchId}/test-notification`, { method: "POST", data: {} });
 }
 
+export async function fetchChainTimer() {
+  return (await api("/chain-watch/chain-timer")).data;
+}
+
 // A message fit for showing to the user from a failed call.
 export function errorMessage(error, fallback) {
   if (error && error.status === 401) {
