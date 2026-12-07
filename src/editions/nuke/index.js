@@ -2,6 +2,7 @@
 import batchPay from "../../features/batch-pay/index.js";
 import chainWatch from "../../features/chain-watch/index.js";
 import contracts, { contractsStore } from "../../features/contracts.js";
+import factionBank from "../../features/faction-bank/index.js";
 import factionButtons from "../../features/faction-buttons.js";
 import hospital from "../../features/hospital.js";
 import kickRisk from "../../features/kick-risk/index.js";
@@ -42,6 +43,7 @@ export const features = [
   factionButtons,
   batchPay,
   chainWatch,
+  factionBank,
   retals,
   rankedWar,
   organizedCrimes,

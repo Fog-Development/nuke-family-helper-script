@@ -5,6 +5,7 @@
 // plan has it (core/capabilities.js).
 import batchPay from "../../features/batch-pay/index.js";
 import chainWatch from "../../features/chain-watch/index.js";
+import factionBank from "../../features/faction-bank/index.js";
 import factionButtons from "../../features/faction-buttons.js";
 import kickRisk from "../../features/kick-risk/index.js";
 import mailTemplates from "../../features/mail-templates/index.js";
@@ -27,6 +28,7 @@ export const features = [
   // A batch pay link works for anyone; the site's payouts are asked for only with OC or war reports.
   batchPay,
   { ...chainWatch, requires: "chain.watch" },
+  { ...factionBank, requires: "faction.bank" },
   { ...retals, requires: "war.reports" },
   { ...rankedWar, requires: "war.reports" },
   { ...ocFines, requires: "oc.fines" },

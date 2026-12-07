@@ -1099,6 +1099,187 @@ textarea.nfh-input {
     filter: brightness(1.15);
 }
 
+/* Faction Bank bar: compact single-line bar matching Chain Watch directly above */
+.nfh-fb {
+    container-type: inline-size;
+    clear: both;
+    margin-top: 6px;
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    background: var(--nfh-gutter);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-fb[hidden],
+.nfh-fb [hidden] {
+    display: none !important;
+}
+
+.nfh-fb.is-busy {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.nfh-fb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 30px;
+    padding: 3px 6px 3px 10px;
+    background: linear-gradient(180deg, #555 0%, #333 100%);
+    color: #e6e6e6;
+}
+
+.nfh-fb-title {
+    font: bold 12px Arial, Helvetica, sans-serif;
+    color: #fff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+    white-space: nowrap;
+}
+
+.nfh-fb-middle {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.nfh-fb-muted,
+.nfh-fb-meta {
+    color: #c8c8c8;
+}
+
+.nfh-fb-status {
+    font-weight: bold;
+    color: #e6e6e6;
+}
+
+.nfh-fb-status.is-claimed {
+    color: #c5e88f;
+}
+
+.nfh-fb-status.is-pending {
+    color: #f3d58a;
+}
+
+.nfh-fb-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 15px;
+}
+
+.nfh-fb-notice.is-info {
+    background: rgba(255, 255, 255, 0.12);
+    color: #e6e6e6;
+}
+
+.nfh-fb-notice.is-warn {
+    border: 1px solid #d49b38;
+    background: #3d2c10;
+    color: #ffe3a3;
+}
+
+.nfh-fb-dismiss {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: bold 13px Arial, Helvetica, sans-serif;
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+}
+
+.nfh-fb-actions,
+.nfh-fb-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.nfh-fb-bar .nfh-btn,
+.nfh-fb-confirm .nfh-btn {
+    border-color: #111;
+    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);
+    color: #eee;
+    text-shadow: 0 0 5px #000;
+}
+
+.nfh-fb-confirm {
+    padding: 8px 10px;
+    background: var(--nfh-row-bg);
+    border-top: 1px solid var(--nfh-block-border);
+    color: var(--nfh-fg);
+}
+
+.nfh-fb-confirm-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.nfh-fb-field,
+.nfh-fb-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.nfh-fb-label {
+    color: var(--nfh-muted);
+    font-weight: bold;
+}
+
+.nfh-fb-input {
+    box-sizing: border-box;
+    width: 170px;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 7px;
+    border: 1px solid var(--nfh-input-border);
+    border-radius: 4px;
+    background: var(--nfh-input-bg);
+    color: var(--nfh-fg);
+    font: 12px Arial, Helvetica, sans-serif;
+}
+
+.nfh-fb-eta {
+    color: var(--nfh-muted);
+    font-size: 11px;
+}
+
+.nfh-fb-bar .nfh-fb-error {
+    color: #ffb4a6;
+}
+
+.nfh-fb-confirm .nfh-fb-error {
+    display: block;
+    margin-top: 6px;
+    color: var(--nfh-low);
+}
+
+@container (max-width: 440px) {
+    .nfh-fb-field {
+        flex: 1 1 100%;
+    }
+    .nfh-fb-input {
+        flex: 1 1 auto;
+        width: auto;
+    }
+}
+
 .nfh-cw-mode {
     display: inline-flex;
     align-items: center;

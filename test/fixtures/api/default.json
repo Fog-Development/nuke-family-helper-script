@@ -107,6 +107,23 @@
   "GET /recruiting/players/1234": { "data": { "player_id": 1234, "family_member": false, "can_mark": true, "attempts": [], "notes": [], "note_max": 2000 } },
   "GET /contracts/active-coverage": { "coverage": [] },
   "GET /chain-watch": { "data": [] },
+  "GET /bank-request/status": {
+    "available": true,
+    "reason": null,
+    "faction_id": 5678,
+    "faction_name": "Test Faction",
+    "active": null,
+    "eta": {
+      "available": true,
+      "sample_count": 12,
+      "median_seconds": 180,
+      "p25_seconds": 120,
+      "p75_seconds": 300,
+      "scope": "time_of_day",
+      "label": "Usually ~2m-5m around this hour",
+      "window_utc": "12:00-17:00 UTC"
+    }
+  },
   "GET /chain-watch/chain-timer": {
     "data": {
       "faction_id": 5678,
