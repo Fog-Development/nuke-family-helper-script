@@ -56,8 +56,8 @@ export function report(factionId, attacks) {
 }
 
 // The faction's open retals. Answers { server_now, retals }.
-export function fetchRetals() {
-  return api("/retals");
+export function fetchRetals({ pageFeed = false } = {}) {
+  return api(pageFeed ? "/retals?page_feed=1" : "/retals");
 }
 
 // Hold a retal for 45s (or refresh your own hold). A 409 ApiError means

@@ -10426,8 +10426,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function report(factionId, attacks) {
     return api("/retals/report", { method: "POST", data: { faction_id: factionId, attacks } });
   }
-  function fetchRetals() {
-    return api("/retals");
+  function fetchRetals({ pageFeed = false } = {}) {
+    return api(pageFeed ? "/retals?page_feed=1" : "/retals");
   }
   function claimRetal(enemyId) {
     return api(`/retals/${enemyId}/claim`, { method: "POST" });
@@ -10949,7 +10949,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const open = mount3();
       if (open) captureTags(state8.retals);
       const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
-      if (prefs4.show && !state8.polling && Date.now() - state8.lastAnswerAt >= every) poll4();
+      if (prefs4.show && !state8.polling && Date.now() - state8.lastAnswerAt >= every) poll4(open);
       return;
     }
     if (!document.hidden) {
@@ -10957,12 +10957,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (open) captureTags(state8.retals);
     }
     const wantUnfocusedAlerts = BRAND.alertsUnfocused && prefs4.show && (prefs4.sound || prefs4.desktop);
-    if (wantUnfocusedAlerts && !state8.polling && Date.now() - state8.lastAnswerAt >= POLL_UNFOCUSED_MS) poll4();
+    if (wantUnfocusedAlerts && !state8.polling && Date.now() - state8.lastAnswerAt >= POLL_UNFOCUSED_MS) poll4(false);
   }
-  async function poll4() {
+  async function poll4(pageFeed = false) {
     state8.polling = true;
     try {
-      take(await fetchRetals());
+      take(await fetchRetals({ pageFeed }));
     } catch (error) {
       if (isRefusal(error)) stop3();
       state8.lastAnswerAt = Date.now();

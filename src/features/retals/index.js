@@ -231,7 +231,7 @@ function tick() {
     const open = mount();
     if (open) captureTags(state.retals);
     const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
-    if (prefs.show && !state.polling && Date.now() - state.lastAnswerAt >= every) poll();
+    if (prefs.show && !state.polling && Date.now() - state.lastAnswerAt >= every) poll(open);
     return;
   }
 
@@ -242,13 +242,13 @@ function tick() {
     if (open) captureTags(state.retals);
   }
   const wantUnfocusedAlerts = BRAND.alertsUnfocused && prefs.show && (prefs.sound || prefs.desktop);
-  if (wantUnfocusedAlerts && !state.polling && Date.now() - state.lastAnswerAt >= POLL_UNFOCUSED_MS) poll();
+  if (wantUnfocusedAlerts && !state.polling && Date.now() - state.lastAnswerAt >= POLL_UNFOCUSED_MS) poll(false);
 }
 
-async function poll() {
+async function poll(pageFeed = false) {
   state.polling = true;
   try {
-    take(await fetchRetals());
+    take(await fetchRetals({ pageFeed }));
   } catch (error) {
     if (isRefusal(error)) stop();
     // Anything else: the next tick tries again after the poll interval.
