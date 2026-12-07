@@ -33,6 +33,8 @@ const MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfh
 // Kept in localStorage, as the strings the script has always stored there.
 const LOCAL_KEYS = [
   ...BRAND.settingKeys,
+  "nfhBatchPay",
+  "nfhBatchPayHistory",
   "nfhOcStaffPrefs",
   "nfhOcWeights",
   "nfhOcHint",

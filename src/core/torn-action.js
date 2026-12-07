@@ -16,6 +16,15 @@ const REQUEST = "nfh:torn-action";
 const RESPONSE = "nfh:torn-action-done";
 const TIMEOUT_MS = 15000;
 
+// No answer in time: the request may or may not have gone through, so the
+// caller must have the member check before sending it again.
+export class TornActionTimeout extends Error {
+  constructor() {
+    super("Torn did not answer in time (or the page blocked the request). Check Torn before trying again.");
+    this.name = "TornActionTimeout";
+  }
+}
+
 let installed = false;
 let nextId = 1;
 
@@ -31,10 +40,11 @@ function pageBridge(requestEvent, responseEvent) {
       return;
     }
     const answer = (payload) => document.dispatchEvent(new CustomEvent(responseEvent, { detail: JSON.stringify({ id: request.id, ...payload }) }));
+    const type = request.json ? "application/json" : "application/x-www-form-urlencoded; charset=UTF-8";
     fetch(request.url, {
       method: "POST",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" },
+      headers: { "Content-Type": type, "X-Requested-With": "XMLHttpRequest" },
       body: request.body,
     })
       .then((response) => response.text().then((text) => answer({ ok: response.ok, status: response.status, text })))
@@ -48,9 +58,11 @@ function install() {
   runInPage(`(${pageBridge.toString()})(${JSON.stringify(REQUEST)}, ${JSON.stringify(RESPONSE)});`);
 }
 
-// POST `fields` to a torn.com page (`factions.php`), as the page would.
-// Resolves to { ok, status, text }.
-export function postTornAction(page, fields) {
+// POST `fields` to a torn.com page (`factions.php`, or `page.php?sid=...`), as
+// the page would: form fields, or with `{ json: true }` a JSON body (Torn's
+// newer React pages, such as giving faction money). Resolves to
+// { ok, status, text }.
+export function postTornAction(page, fields, { json = false } = {}) {
   const rfcv = getCookie("rfc_v");
   if (!rfcv) return Promise.reject(new Error("Torn's page token was not found. Reload the page and try again."));
   install();
@@ -58,12 +70,12 @@ export function postTornAction(page, fields) {
     return Promise.reject(new Error("Torn's page blocked the script that sends it. Use the Loan box on the row instead."));
   }
   const id = nextId++;
-  const url = `/${page}?rfcv=${encodeURIComponent(rfcv)}`;
-  const body = new URLSearchParams(fields).toString();
+  const url = `/${page}${page.includes("?") ? "&" : "?"}rfcv=${encodeURIComponent(rfcv)}`;
+  const body = json ? JSON.stringify(fields) : new URLSearchParams(fields).toString();
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       document.removeEventListener(RESPONSE, listener);
-      reject(new Error("Torn did not answer in time (or the page blocked the request). Check the armoury before trying again."));
+      reject(new TornActionTimeout());
     }, TIMEOUT_MS);
     function listener(event) {
       let answer;
@@ -78,6 +90,6 @@ export function postTornAction(page, fields) {
       resolve(answer);
     }
     document.addEventListener(RESPONSE, listener);
-    document.dispatchEvent(new CustomEvent(REQUEST, { detail: JSON.stringify({ id, url, body }) }));
+    document.dispatchEvent(new CustomEvent(REQUEST, { detail: JSON.stringify({ id, url, body, json }) }));
   });
 }

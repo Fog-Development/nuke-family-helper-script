@@ -11,7 +11,7 @@ const PUBLIC_MODULES = [
   /^src\/core\//,
   /^src\/editions\/fhq\//,
   /^src\/features\/(connect|debug-info|faction-buttons)\.js$/,
-  /^src\/features\/(chain-watch|kick-risk|mail-templates|oc-fines|oc-hint|oc-items|organized-crimes|profile-panel|ranked-war|recruiting-box|retals|stocks)\//,
+  /^src\/features\/(batch-pay|chain-watch|kick-risk|mail-templates|oc-fines|oc-hint|oc-items|organized-crimes|profile-panel|ranked-war|recruiting-box|retals|stocks)\//,
 ];
 // Words of what stays Nuke's. (Hidden modules' names would show up here too.)
 const NEVER = [/nuke/i, /nuclear/i, /shit-?list/i, /contract/i, /reputation/i, /candidate-score/i];
@@ -82,7 +82,7 @@ describe("the Nuke edition", () => {
       assert.ok(nuke.inputs.includes(`src/features/${module}.js`), module);
     }
     const listed = nuke.text.match(/var features = \[([\s\S]*?)\];/)[1].split(",").map((name) => name.trim()).filter(Boolean);
-    assert.equal(listed.length, 19, `A module is bundled but not run, or a new one needs counting here: ${listed}`);
+    assert.equal(listed.length, 20, `A module is bundled but not run, or a new one needs counting here: ${listed}`);
     assert.doesNotMatch(nuke.text, /fhqapp|FHQ Assistant|__editionStorage/);
   });
 

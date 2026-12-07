@@ -28,7 +28,7 @@
     try {
       const handler = (window.GM_info && window.GM_info.scriptHandler || "").toLowerCase();
       return /com\.manuito\.tornpda/i.test(navigator.userAgent || "") || handler.includes("tornpda") || handler.includes("gmforpda");
-    } catch (e) {
+    } catch (e2) {
       return false;
     }
   })();
@@ -43,8 +43,8 @@
           if (typeof r !== "string") return defaultValue;
           if (r.startsWith("GMV2_")) return JSON.parse(r.slice(5)) ?? defaultValue;
           else return r ?? defaultValue;
-        } catch (e) {
-          console.error(e);
+        } catch (e2) {
+          console.error(e2);
           return defaultValue;
         }
       }
@@ -120,34 +120,34 @@ ${text}`) && onclick?.();
               PDA_httpPost(url2, headers ?? {}, data ?? "").then(res).catch(rej);
               onprogress?.();
             }
-          } catch (e) {
-            rej(e);
+          } catch (e2) {
+            rej(e2);
           }
         }).then((r) => {
           onload?.(r);
           onloadend?.(r);
           onreadystatechange?.(r);
           return r;
-        }).catch((e) => {
+        }).catch((e2) => {
           switch (true) {
-            case e === "Request aborted":
-              e = new DOMException2("Request aborted", "AbortError");
-              if (onabort) return onabort(e);
-              else if (onerror) return onerror(e);
-              else throw e;
-            case e === "Request timed out":
-              e = new DOMException2("Request timed out", "TimeoutError");
-              if (ontimeout) return ontimeout(e);
-              else if (onerror) return onerror(e);
-              else throw e;
-            case e === "No URL supplied":
-              e = new TypeError("Failed to fetch: No URL supplied");
-              if (onerror) return onerror(e);
-              else throw e;
+            case e2 === "Request aborted":
+              e2 = new DOMException2("Request aborted", "AbortError");
+              if (onabort) return onabort(e2);
+              else if (onerror) return onerror(e2);
+              else throw e2;
+            case e2 === "Request timed out":
+              e2 = new DOMException2("Request timed out", "TimeoutError");
+              if (ontimeout) return ontimeout(e2);
+              else if (onerror) return onerror(e2);
+              else throw e2;
+            case e2 === "No URL supplied":
+              e2 = new TypeError("Failed to fetch: No URL supplied");
+              if (onerror) return onerror(e2);
+              else throw e2;
             default:
-              if (!e || !(e instanceof Error)) e = new Error(e ?? "Unknown Error");
-              if (onerror) return onerror(e);
-              else throw e;
+              if (!e2 || !(e2 instanceof Error)) e2 = new Error(e2 ?? "Unknown Error");
+              if (onerror) return onerror(e2);
+              else throw e2;
           }
         });
         return { abortController, prom };
@@ -156,8 +156,253 @@ ${text}`) && onclick?.();
   }
   var url = "https://fhqapp.com";
   var BRAND = { key: "fhq", script: "FHQ Assistant", scriptPanel: "FHQ Assistant", updateName: "FHQ Assistant", site: "FHQ", url, tokenUrl: null, updateUrl: `${url}/script/fhq-assistant.user.js`, panel: "FHQ", member: "Family member", family: "the family", keyName: "FHQ key", manualKey: false, alertsUnfocused: false, sharesEstimates: false, feedSuffix: "-fhq", gated: true, noteHosts: [{ selector: "#nfh-chain-watch", place: "afterend" }, { selector: "#nfh-war-bar", place: "afterend" }], settingKeys: ["nfhChainWatch", "nfhRetals", "nfhRankedWar"] };
+  function addStyle(styleString) {
+    const style = document.createElement("style");
+    style.textContent = styleString;
+    document.head.append(style);
+  }
+  function waitForElm(selector) {
+    return new Promise((resolve) => {
+      if (document.querySelector(selector)) {
+        return resolve(document.querySelector(selector));
+      }
+      const observer5 = new MutationObserver(() => {
+        const elm = document.querySelector(selector);
+        if (elm) {
+          resolve(elm);
+          observer5.disconnect();
+        }
+      });
+      observer5.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+  function ensureInjected({ containerSelector, isPresent, inject, attempts = 12, intervalMs = 300 }) {
+    waitForElm(containerSelector).then(() => {
+      let remaining = attempts;
+      const attempt = () => {
+        const container = document.querySelector(containerSelector);
+        if (container && !isPresent()) {
+          inject(container);
+        }
+        if (--remaining > 0) {
+          setTimeout(attempt, intervalMs);
+        }
+      };
+      attempt();
+    });
+  }
+  function escapeHtml(value) {
+    if (value === null || value === void 0) return "";
+    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  var DEBUG = false;
+  var DEBUG_SITE = false;
+  var DEFAULT_VERSION = "2.24.0";
+  var CURRENT_VERSION = typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version ? GM_info.script.version : DEFAULT_VERSION;
+  var API_URL = `${BRAND.url}/api`;
+  var TOKEN_GENERATION_URL = BRAND.tokenUrl;
+  var UPDATE_URL = BRAND.updateUrl;
+  function LogInfo(...values) {
+    if (!DEBUG) return;
+    const now = /* @__PURE__ */ new Date();
+    console.log(": [//* NFH *\\\\] " + now.toISOString(), ...values);
+  }
+  var PageType = { Profile: "Profile", RecruitCitizens: "Recruit Citizens", HallOfFame: "Hall Of Fame", Faction: "Faction", FactionArmouryDrug: "Faction Armoury Drugs", Company: "Company", Competition: "Competition", Bounty: "Bounty", Search: "Search", Hospital: "Hospital", Chain: "Chain", FactionControl: "Faction Control", FactionControlPayday: "Faction Control Per Day", FactionControlApplications: "Faction Control Applications", FactionCrimes: "Faction Crimes", Market: "Market", Forum: "Forum", ForumThread: "ForumThread", ForumSearch: "ForumSearch", Abroad: "Abroad", Enemies: "Enemies", Friends: "Friends", PointMarket: "Point Market", Properties: "Properties", War: "War", ChainReport: "ChainReport", RWReport: "RWReport", TokenPage: "TokenPage", Messages: "Messages", Stocks: "Stocks", FactionNewsletter: "Faction Newsletter", FactionControlMembers: "Faction Control Members", FactionArmoury: "Faction Armoury" };
+  var mapPageTypeAddress = { [PageType.Profile]: "https://www.torn.com/profiles.php", [PageType.RecruitCitizens]: "https://www.torn.com/bringafriend.php", [PageType.HallOfFame]: "https://www.torn.com/page.php?sid=hof", [PageType.Faction]: "https://www.torn.com/factions.php", [PageType.Company]: "https://www.torn.com/joblist.php", [PageType.Competition]: "https://www.torn.com/competition.php", [PageType.Bounty]: "https://www.torn.com/bounties.php", [PageType.Search]: "https://www.torn.com/page.php", [PageType.Hospital]: "https://www.torn.com/hospitalview.php", [PageType.Chain]: "https://www.torn.com/factions.php?step=your#/war/chain", [PageType.Market]: "https://www.torn.com/imarket.php", [PageType.Forum]: "https://www.torn.com/forums.php", [PageType.ForumThread]: "https://www.torn.com/forums.php#/p=threads", [PageType.ForumSearch]: "https://www.torn.com/forums.php#/p=search", [PageType.Abroad]: "https://www.torn.com/index.php?page=people", [PageType.Enemies]: "https://www.torn.com/blacklist.php", [PageType.Friends]: "https://www.torn.com/friendlist.php", [PageType.PointMarket]: "https://www.torn.com/pmarket.php", [PageType.Properties]: "https://www.torn.com/properties.php", [PageType.War]: "https://www.torn.com/war.php", [PageType.ChainReport]: "https://www.torn.com/war.php?step=chainreport", [PageType.RWReport]: "https://www.torn.com/war.php?step=rankreport", [PageType.TokenPage]: TOKEN_GENERATION_URL, [PageType.Messages]: "https://www.torn.com/messages.php", [PageType.Stocks]: "https://www.torn.com/page.php?sid=stocks" };
+  var mapPageAddressFragment = { [PageType.FactionControl]: "/tab=controls", [PageType.FactionArmouryDrug]: "tab=armoury&start=0&sub=drugs", [PageType.FactionControlPayday]: "tab=controls&option=pay-day", [PageType.FactionControlApplications]: "tab=controls&option=application", [PageType.FactionCrimes]: "tab=crimes", [PageType.FactionNewsletter]: "option=newsletter", [PageType.FactionControlMembers]: "option=members", [PageType.FactionArmoury]: "tab=armoury" };
+  function IsPage(pageType) {
+    const fragment = mapPageAddressFragment[pageType];
+    if (fragment !== void 0) {
+      return window.location.href.includes(fragment);
+    }
+    const prefix = mapPageTypeAddress[pageType];
+    if (prefix) {
+      return window.location.href.startsWith(prefix);
+    }
+    return false;
+  }
+  function onNavigate(callback) {
+    let lastHref = window.location.href;
+    const fireIfChanged = () => {
+      if (window.location.href !== lastHref) {
+        lastHref = window.location.href;
+        callback();
+      }
+    };
+    window.addEventListener("hashchange", fireIfChanged);
+    window.addEventListener("popstate", fireIfChanged);
+    for (const method of ["pushState", "replaceState"]) {
+      const original = history[method].bind(history);
+      history[method] = (...args) => {
+        const result = original(...args);
+        fireIfChanged();
+        return result;
+      };
+    }
+    setInterval(fireIfChanged, 500);
+  }
+  var nonce;
+  function pageNonce() {
+    if (nonce !== void 0) return nonce;
+    nonce = null;
+    for (const script of document.querySelectorAll("script")) {
+      const value = script.nonce || script.getAttribute("nonce");
+      if (value) {
+        nonce = value;
+        break;
+      }
+    }
+    return nonce;
+  }
+  function runInPage(source) {
+    const tag = document.createElement("script");
+    const value = pageNonce();
+    if (value) {
+      tag.nonce = value;
+      tag.setAttribute("nonce", value);
+    }
+    tag.textContent = source;
+    (document.head || document.documentElement).appendChild(tag);
+    tag.remove();
+  }
+  function pageWindow() {
+    try {
+      if (typeof unsafeWindow !== "undefined" && unsafeWindow) return unsafeWindow;
+    } catch (error) {
+    }
+    return window;
+  }
+  function getCookie(name) {
+    const match = document.cookie.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+  function getPlayerId() {
+    const canonical = document.querySelector("link[rel='canonical']");
+    if (canonical != void 0) {
+      const urlParams = new URLSearchParams(canonical.href);
+      return urlParams.get("https://www.torn.com/profiles.php?XID");
+    } else {
+      const urlParams = new URL(window.location).searchParams;
+      return urlParams.get("XID");
+    }
+  }
+  function getPlayerName() {
+    const nameElement = document.querySelector(".info-table > li:first-child > div.user-info-value > span");
+    if (nameElement != void 0) {
+      const nameMatch = nameElement.innerText.match(/^(.*?)\s*\[/);
+      if (nameMatch && nameMatch[1]) {
+        return nameMatch[1];
+      }
+    }
+    return null;
+  }
+  function getFactionId() {
+    const factionUrl = document.querySelector(".basic-information .info-table a[href^='/factions.php?step=profile&ID=']");
+    if (factionUrl != void 0) {
+      const urlParams = new URLSearchParams(factionUrl.href);
+      return urlParams.get("ID");
+    }
+    return null;
+  }
+  function getProfileFaction() {
+    const link = document.querySelector(".basic-information .info-table a[href^='/factions.php?step=profile&ID=']");
+    if (!link) return null;
+    const id = new URLSearchParams(link.href.split("?")[1] || "").get("ID");
+    const holder = link.parentElement;
+    const before = [];
+    for (const node of holder.childNodes) {
+      if (node === link) break;
+      before.push(node.textContent);
+    }
+    const position = before.join("").replace(/\s+of\s*$/i, "").trim();
+    const value = link.closest(".user-info-value") || holder;
+    const titled = value.querySelector("[title]");
+    const days = (titled && titled.getAttribute("title") || "").match(/([\d,]+)\s+days?/i);
+    return { id: id || null, name: link.textContent.trim() || null, position: position || null, days: days ? Number(days[1].replace(/,/g, "")) : null };
+  }
+  function getUserscriptUsersPlayerId() {
+    try {
+      return getCookie("uid");
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+  function getUserscriptUsersPlayerName() {
+    const id = getUserscriptUsersPlayerId();
+    const data = JSON.parse(sessionStorage.getItem("sidebarData" + id));
+    if (data && data.user) {
+      return data.user.name;
+    }
+  }
+  function isOwnFactionMainTab() {
+    return window.location.search.includes("step=your") && !window.location.hash.includes("tab=");
+  }
+  var REQUEST = "nfh:torn-action";
+  var RESPONSE = "nfh:torn-action-done";
+  var TIMEOUT_MS = 15e3;
+  var TornActionTimeout = class extends Error {
+    constructor() {
+      super("Torn did not answer in time (or the page blocked the request). Check Torn before trying again.");
+      this.name = "TornActionTimeout";
+    }
+  };
+  var installed = false;
+  var nextId = 1;
+  function pageBridge(requestEvent, responseEvent) {
+    if (window.__nfhTornAction) return;
+    window.__nfhTornAction = true;
+    document.documentElement.setAttribute("data-nfh-torn-action", "1");
+    document.addEventListener(requestEvent, (event) => {
+      let request3;
+      try {
+        request3 = JSON.parse(event.detail);
+      } catch (error) {
+        return;
+      }
+      const answer = (payload) => document.dispatchEvent(new CustomEvent(responseEvent, { detail: JSON.stringify({ id: request3.id, ...payload }) }));
+      const type = request3.json ? "application/json" : "application/x-www-form-urlencoded; charset=UTF-8";
+      fetch(request3.url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": type, "X-Requested-With": "XMLHttpRequest" }, body: request3.body }).then((response) => response.text().then((text) => answer({ ok: response.ok, status: response.status, text }))).catch((error) => answer({ ok: false, status: 0, text: String(error && error.message || error) }));
+    });
+  }
+  function install() {
+    if (installed) return;
+    installed = true;
+    runInPage(`(${pageBridge.toString()})(${JSON.stringify(REQUEST)}, ${JSON.stringify(RESPONSE)});`);
+  }
+  function postTornAction(page, fields, { json = false } = {}) {
+    const rfcv = getCookie("rfc_v");
+    if (!rfcv) return Promise.reject(new Error("Torn's page token was not found. Reload the page and try again."));
+    install();
+    if (!document.documentElement.hasAttribute("data-nfh-torn-action")) {
+      return Promise.reject(new Error("Torn's page blocked the script that sends it. Use the Loan box on the row instead."));
+    }
+    const id = nextId++;
+    const url2 = `/${page}${page.includes("?") ? "&" : "?"}rfcv=${encodeURIComponent(rfcv)}`;
+    const body = json ? JSON.stringify(fields) : new URLSearchParams(fields).toString();
+    return new Promise((resolve, reject) => {
+      const timer3 = setTimeout(() => {
+        document.removeEventListener(RESPONSE, listener);
+        reject(new TornActionTimeout());
+      }, TIMEOUT_MS);
+      function listener(event) {
+        let answer;
+        try {
+          answer = JSON.parse(event.detail);
+        } catch (error) {
+          return;
+        }
+        if (answer.id !== id) return;
+        clearTimeout(timer3);
+        document.removeEventListener(RESPONSE, listener);
+        resolve(answer);
+      }
+      document.addEventListener(RESPONSE, listener);
+      document.dispatchEvent(new CustomEvent(REQUEST, { detail: JSON.stringify({ id, url: url2, body, json }) }));
+    });
+  }
   var MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfhConnectPending"];
-  var LOCAL_KEYS = [...BRAND.settingKeys, "nfhOcStaffPrefs", "nfhOcWeights", "nfhOcHint", "nfhOcItemShow", "nfhOcFinePanel", "nfhPanelPlacement", "nfhPanelView", "nfhPanelRemember", "nfhPanelCollapsed", "nfhPanelSectionsOff", "nfhFamilyMark", "nfhFamilyHospital"];
+  var LOCAL_KEYS = [...BRAND.settingKeys, "nfhBatchPay", "nfhBatchPayHistory", "nfhOcStaffPrefs", "nfhOcWeights", "nfhOcHint", "nfhOcItemShow", "nfhOcFinePanel", "nfhPanelPlacement", "nfhPanelView", "nfhPanelRemember", "nfhPanelCollapsed", "nfhPanelSectionsOff", "nfhFamilyMark", "nfhFamilyHospital"];
   var UNSAVED_KEY = "nfhNativeStorageUnsaved";
   var LOAD_TIMEOUT_MS = 3e3;
   var native = null;
@@ -167,7 +412,7 @@ ${text}`) && onclick?.();
     try {
       const store = typeof PDA_storage !== "undefined" ? PDA_storage : null;
       return store && typeof store.loadAll === "function" && typeof store.setMany === "function" ? store : null;
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -182,7 +427,7 @@ ${text}`) && onclick?.();
       if (isManagerKey(key)) return GM_getValue(key, void 0);
       const value = __editionStorage.getItem(key);
       return value === null ? void 0 : value;
-    } catch (e) {
+    } catch (e2) {
       return void 0;
     }
   }
@@ -190,14 +435,14 @@ ${text}`) && onclick?.();
     try {
       if (isManagerKey(key)) GM_setValue(key, value);
       else __editionStorage.setItem(key, value);
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function unsavedKeys() {
     try {
       const keys = JSON.parse(__editionStorage.getItem(UNSAVED_KEY) || "[]");
       return Array.isArray(keys) ? keys : [];
-    } catch (e) {
+    } catch (e2) {
       return [];
     }
   }
@@ -205,7 +450,7 @@ ${text}`) && onclick?.();
     try {
       if (keys.length === 0) __editionStorage.removeItem(UNSAVED_KEY);
       else __editionStorage.setItem(UNSAVED_KEY, JSON.stringify(keys));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function push(pairs) {
@@ -298,7 +543,7 @@ ${text}`) && onclick?.();
     if (native && typeof native.usage === "function") {
       try {
         report2.usage = await withTimeout(native.usage(), LOAD_TIMEOUT_MS);
-      } catch (e) {
+      } catch (e2) {
         report2.usage = null;
       }
     }
@@ -335,12 +580,12 @@ ${text}`) && onclick?.();
   }
   var lastState = null;
   function notify() {
-    const state8 = connectionState();
-    if (state8 === lastState) return;
-    lastState = state8;
+    const state9 = connectionState();
+    if (state9 === lastState) return;
+    lastState = state9;
     for (const listener of listeners) {
       try {
-        listener(state8);
+        listener(state9);
       } catch (error) {
         console.error("[NFH] Connection listener failed:", error);
       }
@@ -358,157 +603,777 @@ ${text}`) && onclick?.();
     noAnswers += 1;
     notify();
   }
-  function addStyle(styleString) {
-    const style = document.createElement("style");
-    style.textContent = styleString;
-    document.head.append(style);
+  var SNIPPET_LENGTH = 200;
+  function snippet(text) {
+    return typeof text === "string" ? text.trim().slice(0, SNIPPET_LENGTH) : null;
   }
-  function waitForElm(selector) {
-    return new Promise((resolve) => {
-      if (document.querySelector(selector)) {
-        return resolve(document.querySelector(selector));
-      }
-      const observer5 = new MutationObserver(() => {
-        const elm = document.querySelector(selector);
-        if (elm) {
-          resolve(elm);
-          observer5.disconnect();
-        }
-      });
-      observer5.observe(document.body, { childList: true, subtree: true });
+  var NoAnswerError = class extends Error {
+    constructor(kind, detail = null, status = null) {
+      super(`Request got no usable answer (${kind})`);
+      this.name = "NoAnswerError";
+      this.kind = kind;
+      this.detail = detail;
+      this.status = status;
+    }
+  };
+  function failureDetail(failure2) {
+    if (!failure2) return null;
+    if (typeof failure2 === "string") return snippet(failure2);
+    return snippet(failure2.error || failure2.message || failure2.statusText || "") || null;
+  }
+  function request(details) {
+    return new Promise((resolve, reject) => {
+      GM_xmlhttpRequest({ ...details, onload: resolve, onerror: (failure2) => reject(new NoAnswerError("network", failureDetail(failure2))), ontimeout: (failure2) => reject(new NoAnswerError("timeout", failureDetail(failure2))) });
     });
   }
-  function ensureInjected({ containerSelector, isPresent, inject, attempts = 12, intervalMs = 300 }) {
-    waitForElm(containerSelector).then(() => {
-      let remaining = attempts;
-      const attempt = () => {
-        const container = document.querySelector(containerSelector);
-        if (container && !isPresent()) {
-          inject(container);
-        }
-        if (--remaining > 0) {
-          setTimeout(attempt, intervalMs);
-        }
-      };
-      attempt();
-    });
-  }
-  function escapeHtml(value) {
-    if (value === null || value === void 0) return "";
-    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  }
-  var DEBUG = false;
-  var DEBUG_SITE = false;
-  var DEFAULT_VERSION = "2.24.0";
-  var CURRENT_VERSION = typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version ? GM_info.script.version : DEFAULT_VERSION;
-  var API_URL = `${BRAND.url}/api`;
-  var TOKEN_GENERATION_URL = BRAND.tokenUrl;
-  var UPDATE_URL = BRAND.updateUrl;
-  function LogInfo(...values) {
-    if (!DEBUG) return;
-    const now = /* @__PURE__ */ new Date();
-    console.log(": [//* NFH *\\\\] " + now.toISOString(), ...values);
-  }
-  var PageType = { Profile: "Profile", RecruitCitizens: "Recruit Citizens", HallOfFame: "Hall Of Fame", Faction: "Faction", FactionArmouryDrug: "Faction Armoury Drugs", Company: "Company", Competition: "Competition", Bounty: "Bounty", Search: "Search", Hospital: "Hospital", Chain: "Chain", FactionControl: "Faction Control", FactionControlPayday: "Faction Control Per Day", FactionControlApplications: "Faction Control Applications", FactionCrimes: "Faction Crimes", Market: "Market", Forum: "Forum", ForumThread: "ForumThread", ForumSearch: "ForumSearch", Abroad: "Abroad", Enemies: "Enemies", Friends: "Friends", PointMarket: "Point Market", Properties: "Properties", War: "War", ChainReport: "ChainReport", RWReport: "RWReport", TokenPage: "TokenPage", Messages: "Messages", Stocks: "Stocks", FactionNewsletter: "Faction Newsletter", FactionControlMembers: "Faction Control Members", FactionArmoury: "Faction Armoury" };
-  var mapPageTypeAddress = { [PageType.Profile]: "https://www.torn.com/profiles.php", [PageType.RecruitCitizens]: "https://www.torn.com/bringafriend.php", [PageType.HallOfFame]: "https://www.torn.com/page.php?sid=hof", [PageType.Faction]: "https://www.torn.com/factions.php", [PageType.Company]: "https://www.torn.com/joblist.php", [PageType.Competition]: "https://www.torn.com/competition.php", [PageType.Bounty]: "https://www.torn.com/bounties.php", [PageType.Search]: "https://www.torn.com/page.php", [PageType.Hospital]: "https://www.torn.com/hospitalview.php", [PageType.Chain]: "https://www.torn.com/factions.php?step=your#/war/chain", [PageType.Market]: "https://www.torn.com/imarket.php", [PageType.Forum]: "https://www.torn.com/forums.php", [PageType.ForumThread]: "https://www.torn.com/forums.php#/p=threads", [PageType.ForumSearch]: "https://www.torn.com/forums.php#/p=search", [PageType.Abroad]: "https://www.torn.com/index.php?page=people", [PageType.Enemies]: "https://www.torn.com/blacklist.php", [PageType.Friends]: "https://www.torn.com/friendlist.php", [PageType.PointMarket]: "https://www.torn.com/pmarket.php", [PageType.Properties]: "https://www.torn.com/properties.php", [PageType.War]: "https://www.torn.com/war.php", [PageType.ChainReport]: "https://www.torn.com/war.php?step=chainreport", [PageType.RWReport]: "https://www.torn.com/war.php?step=rankreport", [PageType.TokenPage]: TOKEN_GENERATION_URL, [PageType.Messages]: "https://www.torn.com/messages.php", [PageType.Stocks]: "https://www.torn.com/page.php?sid=stocks" };
-  var mapPageAddressFragment = { [PageType.FactionControl]: "/tab=controls", [PageType.FactionArmouryDrug]: "tab=armoury&start=0&sub=drugs", [PageType.FactionControlPayday]: "tab=controls&option=pay-day", [PageType.FactionControlApplications]: "tab=controls&option=application", [PageType.FactionCrimes]: "tab=crimes", [PageType.FactionNewsletter]: "option=newsletter", [PageType.FactionControlMembers]: "option=members", [PageType.FactionArmoury]: "tab=armoury" };
-  function IsPage(pageType) {
-    const fragment = mapPageAddressFragment[pageType];
-    if (fragment !== void 0) {
-      return window.location.href.includes(fragment);
+  var ApiError = class extends Error {
+    constructor(message, status, body, raw = null) {
+      super(message);
+      this.name = "ApiError";
+      this.status = status;
+      this.body = body;
+      this.raw = raw;
     }
-    const prefix = mapPageTypeAddress[pageType];
-    if (prefix) {
-      return window.location.href.startsWith(prefix);
-    }
-    return false;
-  }
-  function onNavigate(callback) {
-    let lastHref = window.location.href;
-    const fireIfChanged = () => {
-      if (window.location.href !== lastHref) {
-        lastHref = window.location.href;
-        callback();
-      }
-    };
-    window.addEventListener("hashchange", fireIfChanged);
-    window.addEventListener("popstate", fireIfChanged);
-    for (const method of ["pushState", "replaceState"]) {
-      const original = history[method].bind(history);
-      history[method] = (...args) => {
-        const result = original(...args);
-        fireIfChanged();
-        return result;
-      };
-    }
-    setInterval(fireIfChanged, 500);
-  }
-  function getCookie(name) {
-    const match = document.cookie.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
-    return match ? decodeURIComponent(match[1]) : null;
-  }
-  function getPlayerId() {
-    const canonical = document.querySelector("link[rel='canonical']");
-    if (canonical != void 0) {
-      const urlParams = new URLSearchParams(canonical.href);
-      return urlParams.get("https://www.torn.com/profiles.php?XID");
-    } else {
-      const urlParams = new URL(window.location).searchParams;
-      return urlParams.get("XID");
-    }
-  }
-  function getPlayerName() {
-    const nameElement = document.querySelector(".info-table > li:first-child > div.user-info-value > span");
-    if (nameElement != void 0) {
-      const nameMatch = nameElement.innerText.match(/^(.*?)\s*\[/);
-      if (nameMatch && nameMatch[1]) {
-        return nameMatch[1];
-      }
-    }
-    return null;
-  }
-  function getFactionId() {
-    const factionUrl = document.querySelector(".basic-information .info-table a[href^='/factions.php?step=profile&ID=']");
-    if (factionUrl != void 0) {
-      const urlParams = new URLSearchParams(factionUrl.href);
-      return urlParams.get("ID");
-    }
-    return null;
-  }
-  function getProfileFaction() {
-    const link = document.querySelector(".basic-information .info-table a[href^='/factions.php?step=profile&ID=']");
-    if (!link) return null;
-    const id = new URLSearchParams(link.href.split("?")[1] || "").get("ID");
-    const holder = link.parentElement;
-    const before = [];
-    for (const node of holder.childNodes) {
-      if (node === link) break;
-      before.push(node.textContent);
-    }
-    const position = before.join("").replace(/\s+of\s*$/i, "").trim();
-    const value = link.closest(".user-info-value") || holder;
-    const titled = value.querySelector("[title]");
-    const days = (titled && titled.getAttribute("title") || "").match(/([\d,]+)\s+days?/i);
-    return { id: id || null, name: link.textContent.trim() || null, position: position || null, days: days ? Number(days[1].replace(/,/g, "")) : null };
-  }
-  function getUserscriptUsersPlayerId() {
+  };
+  var FAILURES_KEY = "nfhUnansweredCalls";
+  var requestLabel = null;
+  function managerName() {
     try {
-      return getCookie("uid");
+      const info2 = typeof GM_info !== "undefined" && GM_info ? GM_info : {};
+      return info2.scriptHandler ? `${info2.scriptHandler} ${info2.version || ""}`.trim().slice(0, 60) : "";
+    } catch (e2) {
+      return "";
+    }
+  }
+  function unansweredCalls() {
+    return parseInt(__editionStorage.getItem(FAILURES_KEY) || "0", 10) || 0;
+  }
+  function setUnansweredCalls(count) {
+    try {
+      if (count > 0) __editionStorage.setItem(FAILURES_KEY, String(Math.min(count, 9999)));
+      else __editionStorage.removeItem(FAILURES_KEY);
+    } catch (e2) {
+    }
+  }
+  async function labelRequests(label, work) {
+    requestLabel = label;
+    try {
+      return await work();
+    } finally {
+      requestLabel = null;
+    }
+  }
+  function scriptHeaders(feature) {
+    const headers = { "X-NFH-Version": CURRENT_VERSION, "X-NFH-Client": isPda ? "TornPDA" : "browser" };
+    const manager = managerName();
+    if (manager) headers["X-NFH-Manager"] = manager;
+    const label = feature || requestLabel;
+    if (label) headers["X-NFH-Feature"] = label;
+    return headers;
+  }
+  async function api(path, { method = "GET", data = void 0, token = void 0, feature = void 0 } = {}) {
+    const stored = token === void 0;
+    const key = stored ? getApiToken() : token;
+    const headers = { Accept: "application/json", ...scriptHeaders(feature) };
+    if (key) headers.Authorization = "Bearer " + key;
+    if (data !== void 0) {
+      headers["Content-Type"] = "application/json";
+    }
+    const failures = unansweredCalls();
+    if (failures > 0) {
+      headers["X-NFH-Failures"] = String(failures);
+      setUnansweredCalls(0);
+    }
+    let response;
+    try {
+      response = await request({ method, url: API_URL + path, headers, data: data !== void 0 ? JSON.stringify(data) : void 0 });
     } catch (error) {
-      console.error(error);
+      setUnansweredCalls(unansweredCalls() + failures + 1);
+      if (stored && key) noteNoAnswer();
+      throw error;
+    }
+    if (!response || typeof response.status !== "number") {
+      setUnansweredCalls(unansweredCalls() + failures + 1);
+    }
+    if (stored && key && response && typeof response.status === "number") {
+      if (response.status === 401) noteKeyRejected();
+      else noteAnswer();
+    }
+    return readReply(response, method, path);
+  }
+  async function publicApi(path, options2 = {}) {
+    try {
+      return await api(path, { ...options2, token: "" });
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      return pageRequest(path, options2);
+    }
+  }
+  function readReply(response, method, path) {
+    if (!response || typeof response.status !== "number") {
+      throw new NoAnswerError("empty");
+    }
+    let body = null;
+    let parsed = false;
+    try {
+      body = JSON.parse(response.responseText);
+      parsed = true;
+    } catch (e2) {
+    }
+    if (response.status >= 200 && response.status < 300) {
+      if (!parsed) throw new NoAnswerError("not_json", snippet(response.responseText), response.status);
+      return body;
+    }
+    throw new ApiError(`API ${method} ${path} failed with status ${response.status}`, response.status, body, parsed ? null : snippet(response.responseText));
+  }
+  async function pageRequest(path, { method = "GET", data = void 0 } = {}) {
+    let reply;
+    try {
+      reply = await fetch(API_URL + path, { method, headers: data !== void 0 ? { Accept: "application/json", "Content-Type": "application/json" } : void 0, body: data !== void 0 ? JSON.stringify(data) : void 0, credentials: "omit" });
+    } catch (error) {
+      throw new NoAnswerError("network", failureDetail(error));
+    }
+    return readReply({ status: reply.status, responseText: await reply.text() }, method, path);
+  }
+  var CACHE_KEY = "nfhCapabilities";
+  var TTL_MS = 15 * 60 * 1e3;
+  var RETRY_MS = 60 * 1e3;
+  var NOTHING = { known: false, family: null, features: [], optionalApiOptIn: null };
+  var current = NOTHING;
+  var capabilitiesListeners = [];
+  function onCapabilitiesRefreshed(listener) {
+    capabilitiesListeners.push(listener);
+  }
+  var keyId = () => (getApiToken() || "").split("|")[0];
+  function readCache() {
+    try {
+      const saved2 = JSON.parse(__editionStorage.getItem(CACHE_KEY) || "null");
+      return saved2 && saved2.key === keyId() && Array.isArray(saved2.features) ? saved2 : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function capabilities() {
+    return current;
+  }
+  function allowed(feature) {
+    return !BRAND.gated || !feature || current.features.includes(feature);
+  }
+  async function refreshCapabilities() {
+    if (!BRAND.gated || !getApiToken()) return false;
+    const key = keyId();
+    try {
+      const reply = await api("/capabilities");
+      const features2 = Array.isArray(reply.features) ? reply.features : [];
+      const optionalApiOptIn2 = typeof reply.optional_api_opt_in === "boolean" ? reply.optional_api_opt_in : null;
+      const changed = !current.known || features2.join() !== current.features.join();
+      current = { known: true, family: reply.family || null, features: features2, optionalApiOptIn: optionalApiOptIn2 };
+      try {
+        __editionStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: Date.now(), family: current.family, features: features2, optionalApiOptIn: optionalApiOptIn2 }));
+      } catch (e2) {
+      }
+      for (const listener of capabilitiesListeners) listener();
+      return changed;
+    } catch (error) {
+      LogInfo("[capabilities]", error);
       return false;
     }
   }
-  function getUserscriptUsersPlayerName() {
-    const id = getUserscriptUsersPlayerId();
-    const data = JSON.parse(sessionStorage.getItem("sidebarData" + id));
-    if (data && data.user) {
-      return data.user.name;
+  function initCapabilities(ready) {
+    if (!BRAND.gated) {
+      ready();
+      return;
+    }
+    const saved2 = readCache();
+    if (saved2) {
+      const optionalApiOptIn2 = typeof saved2.optionalApiOptIn === "boolean" ? saved2.optionalApiOptIn : null;
+      current = { known: true, family: saved2.family, features: saved2.features, optionalApiOptIn: optionalApiOptIn2 };
+    }
+    ready();
+    if (saved2 && Date.now() - saved2.at < TTL_MS) return;
+    const ask2 = async () => {
+      if (await refreshCapabilities()) ready();
+      else if (!current.known && getApiToken()) setTimeout(() => !document.hidden && ask2(), RETRY_MS);
+    };
+    ask2();
+  }
+  var ACTIONS = { add: { option: "addToBalance", verb: "Add", label: "Add to balance" }, give: { option: "giveMoney", verb: "Give", label: "Give" } };
+  var ASSETS = { money: { sid: "factionsGiveMoney", label: "Money" }, points: { sid: "factionsGivePoints", label: "Points" } };
+  var MIN_GAP_MS = 400;
+  var HISTORY_LIMIT = 10;
+  function parseLink(hash) {
+    const params = new URLSearchParams(String(hash || "").replace(/^#/, ""));
+    if (params.get("/tab") !== "controls") return null;
+    const uids = params.get("batbal_uids");
+    const amounts = params.get("batbal_amounts");
+    if (uids === null || amounts === null) return null;
+    const ids = uids.split(",");
+    const values = amounts.split(",").map((value) => value.trim());
+    if (ids.length !== values.length) return { error: "The link's player list and amounts are different lengths." };
+    if (ids.some((id) => !/^\d+$/.test(id))) return { error: "The link's player list isn't a list of player IDs." };
+    if (values.some((value) => !/^[+-]?\d{1,11}$/.test(value))) return { error: "The link's amounts aren't whole numbers." };
+    const action = params.get("batbal_action") ?? "add";
+    if (!ACTIONS[action]) return { error: "The link's action must be add or give." };
+    const asset = params.get("batbal_asset") ?? "money";
+    if (!ASSETS[asset]) return { error: "The link's asset must be money or points." };
+    const entries = ids.map((id, i) => [Number(id), parseInt(values[i], 10)]).filter(([, amount]) => amount !== 0);
+    if (entries.length === 0) return { error: "Every amount in the link is zero." };
+    return { entries, action, asset };
+  }
+  function combine(sources, keys) {
+    const chosen = new Set(keys);
+    const byId = /* @__PURE__ */ new Map();
+    for (const source of sources) {
+      if (!chosen.has(source.key)) continue;
+      for (const member of source.members || []) {
+        const row2 = byId.get(member.id) || { id: member.id, name: member.name || null, amount: 0, parts: [] };
+        row2.name = row2.name || member.name || null;
+        row2.amount += member.amount;
+        row2.parts.push({ key: source.key, title: source.title, amount: member.amount });
+        byId.set(member.id, row2);
+      }
+    }
+    return [...byId.values()].filter((row2) => row2.amount !== 0).sort((a, b) => b.amount - a.amount || a.id - b.id);
+  }
+  function item(row2) {
+    return { id: row2.id, name: row2.name || null, amount: row2.amount, parts: row2.parts || [], status: "pending" };
+  }
+  function withNames(run, names) {
+    if (!run || !run.items.some((entry) => !entry.name && names.get(entry.id)?.name)) return run;
+    return { ...run, items: run.items.map((entry) => entry.name || !names.get(entry.id)?.name ? entry : { ...entry, name: names.get(entry.id).name }) };
+  }
+  function runFromLink(link, names, now) {
+    return { id: now, created: now, origin: "link", action: link.action, asset: link.asset, sources: [], items: link.entries.map(([id, amount]) => item({ id, amount, name: names.get(id)?.name })) };
+  }
+  function runFromSources(sources, keys, action, now) {
+    const chosen = new Set(keys);
+    return { id: now, created: now, origin: "site", action, asset: "money", sources: sources.filter((source) => chosen.has(source.key)).map(({ key, kind, title, url: url2, total, payout_ids, note }) => ({ key, kind, title, url: url2, total, payout_ids, note })), items: combine(sources, keys).map(item) };
+  }
+  function matchesLink(run, link) {
+    if (!run || !link || run.origin !== "link") return false;
+    if (run.action !== link.action || run.asset !== link.asset || run.items.length !== link.entries.length) return false;
+    return link.entries.every(([id, amount], i) => run.items[i].id === id && run.items[i].amount === amount);
+  }
+  function nextItem(run) {
+    return run?.items.find((entry) => entry.status === "pending") || null;
+  }
+  function isFinished(run) {
+    return !!run && !nextItem(run);
+  }
+  function summary(run) {
+    const total = run.items.reduce((sum, entry) => sum + entry.amount, 0);
+    const paid = run.items.filter((entry) => entry.status === "paid");
+    const skipped = run.items.filter((entry) => entry.status === "skipped");
+    return { count: run.items.length, total, paidCount: paid.length, paidTotal: paid.reduce((sum, entry) => sum + entry.amount, 0), skippedCount: skipped.length, leftCount: run.items.length - paid.length - skipped.length };
+  }
+  function settle(run, id, status, now) {
+    return { ...run, items: run.items.map((entry) => entry.id === id && entry.status === "pending" ? { ...entry, status, at: now } : entry) };
+  }
+  function waitLeft(lastAt, now) {
+    return lastAt ? Math.max(0, lastAt + MIN_GAP_MS - now) : 0;
+  }
+  function readAnswer(answer) {
+    if (!answer || !answer.ok) {
+      return { paid: false, unclear: !answer || !answer.status, message: `Torn refused it (${answer?.status || "no reply"}).` };
+    }
+    let data;
+    try {
+      data = JSON.parse(answer.text);
+    } catch (error) {
+      return { paid: false, unclear: true, message: "Torn's answer wasn't what was expected." };
+    }
+    if (data && data.success === true) return { paid: true };
+    const reason = data && (data.error || data.message || data.text) || "Torn said no.";
+    return { paid: false, unclear: false, message: String(reason).replace(/<[^>]*>/g, "").slice(0, 200) };
+  }
+  function payLabel(run, entry, formatter = formatAmount) {
+    const verb = ACTIONS[run.action].verb;
+    const who2 = `${entry.name || "Player"} [${entry.id}]`;
+    const amount = formatter(entry.amount, run.asset);
+    return run.action === "add" ? `${verb} ${amount} to ${who2}'s balance` : `${verb} ${amount} to ${who2}`;
+  }
+  function formatAmount(amount, asset = "money") {
+    const sign = amount < 0 ? "-" : "";
+    const digits = Math.abs(amount).toLocaleString("en-US");
+    return asset === "points" ? `${sign}${digits} points` : `${sign}$${digits}`;
+  }
+  function unmarked(run) {
+    return (run?.sources || []).filter((source) => !source.marked);
+  }
+  function markSources(run, results, now) {
+    return { ...run, sources: run.sources.map((source) => results[source.key]?.ok ? { ...source, marked: now } : { ...source, error: results[source.key]?.message || source.error }) };
+  }
+  function sourcePayload(sources) {
+    return sources.map((source) => source.payout_ids ? { key: source.key, payout_ids: source.payout_ids } : { key: source.key });
+  }
+  function historyEntry(run, now) {
+    const totals = summary(run);
+    return { id: run.id, finished: now, origin: run.origin, action: run.action, asset: run.asset, count: totals.paidCount, skipped: totals.skippedCount, total: totals.paidTotal, sources: run.sources.map((source) => ({ title: source.title, marked: !!source.marked })) };
+  }
+  function addToHistory(history3, entry) {
+    return [entry, ...(history3 || []).filter((old) => old.id !== entry.id)].slice(0, HISTORY_LIMIT);
+  }
+  var RUN_KEY = "nfhBatchPay";
+  var HISTORY_KEY = "nfhBatchPayHistory";
+  function read2(key, fallback) {
+    try {
+      return JSON.parse(getItem(key)) ?? fallback;
+    } catch (error) {
+      return fallback;
     }
   }
-  function isOwnFactionMainTab() {
-    return window.location.search.includes("step=your") && !window.location.hash.includes("tab=");
+  function savedRun() {
+    const run = read2(RUN_KEY, null);
+    return run && Array.isArray(run.items) ? run : null;
   }
+  function saveRun(run) {
+    setItem(RUN_KEY, run ? JSON.stringify(run) : "");
+  }
+  function history2() {
+    const list = read2(HISTORY_KEY, []);
+    return Array.isArray(list) ? list : [];
+  }
+  function remember(entry) {
+    setItem(HISTORY_KEY, JSON.stringify(addToHistory(history2(), entry)));
+  }
+  function siteHasPayouts() {
+    return allowed("oc.assistant") || allowed("war.reports");
+  }
+  async function loadSources() {
+    try {
+      const reply = await api("/batch-pay");
+      return { sources: Array.isArray(reply?.sources) ? reply.sources : [], canMail: !!reply?.can_mail };
+    } catch (error) {
+      return { sources: [], canMail: false, error };
+    }
+  }
+  function markPaid(sources) {
+    return api("/batch-pay/mark-paid", { method: "POST", data: { sources: sourcePayload(sources) } });
+  }
+  function makeMailTemplate(sources) {
+    return api("/batch-pay/mail-template", { method: "POST", data: { sources: sourcePayload(sources) } });
+  }
+  var HOST_SELECTOR = "#faction-give-to-user-root";
+  function readDepositors(root3 = document) {
+    const people = /* @__PURE__ */ new Map();
+    const list = root3.querySelector(`${HOST_SELECTOR} [class*="userListWrap___"]`);
+    if (!list) return people;
+    for (const row2 of list.querySelectorAll("li")) {
+      const link = row2.querySelector('a[href*="profiles.php?XID="]');
+      const id = Number(link?.getAttribute("href")?.match(/XID=(\d+)/)?.[1]);
+      if (!id) continue;
+      const name = (link.textContent || "").trim() || (link.getAttribute("aria-label") || "").replace(/^View profile of /, "").trim() || null;
+      const inactive = !!row2.querySelector('[class*="inactive___"]');
+      people.set(id, { name, inFaction: !inactive });
+    }
+    return people;
+  }
+  function formatDateTime(dateObj) {
+    const year = dateObj.getUTCFullYear();
+    const month = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(dateObj.getUTCDate()).padStart(2, "0");
+    const hours = String(dateObj.getUTCHours()).padStart(2, "0");
+    const minutes = String(dateObj.getUTCMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+  }
+  function parseApiUtcDate(value) {
+    if (!value) return null;
+    return /* @__PURE__ */ new Date(value.replace(" ", "T") + "Z");
+  }
+  var e = escapeHtml;
+  var MARKS = { danger: "!", warning: "!", info: "i", success: "✓" };
+  function msg(tone, html) {
+    return `<div class="nfh-msg nfh-msg--${tone}"><span class="nfh-msg__mark" aria-hidden="true">${MARKS[tone]}</span><span class="nfh-msg__text"><span>${html}</span></span></div>`;
+  }
+  function block(title, meta, body, extra = "") {
+    return `<div class="nfh-block nfh-bp-block ${extra}"><div class="nfh-block__head">${e(title)}${meta ? ` <span class="nfh-block__meta">${meta}</span>` : ""}</div>${body}</div>`;
+  }
+  function who(entry) {
+    return `<a href="/profiles.php?XID=${e(entry.id)}" target="_blank" rel="noopener">${e(entry.name || "Player")}</a> <span class="nfh-muted">[${e(entry.id)}]</span>`;
+  }
+  function outsideTag(entry, people) {
+    return people.get(entry.id)?.inFaction === false ? ' <span class="nfh-tag nfh-tag--danger">Not in faction</span>' : "";
+  }
+  function parts(entry) {
+    if (!entry.parts || entry.parts.length < 2) return entry.parts?.[0] ? `<span class="nfh-muted">${e(entry.parts[0].title)}</span>` : "";
+    return `<span class="nfh-muted">${entry.parts.map((part2) => `${e(part2.title)} ${e(formatAmount(part2.amount))}`).join(" · ")}</span>`;
+  }
+  function memberTable(rows2, run, people, statusCell) {
+    const asset = run?.asset || "money";
+    return `<div class="nfh-table nfh-bp-table" role="table">
+    <div class="nfh-table__head" role="row"><span role="columnheader">Member</span><span role="columnheader" class="nfh-num">${asset === "points" ? "Points" : "Amount"}</span>${statusCell ? '<span role="columnheader">Status</span>' : ""}</div>
+    ${rows2.map((entry) => `<div class="nfh-bp-row${statusCell && entry.status !== "pending" ? " nfh-bp-row--settled" : ""}" role="row">
+        <span role="cell" class="nfh-bp-who">${who(entry)}${outsideTag(entry, people)}<br>${parts(entry)}</span>
+        <span role="cell" class="nfh-num">${e(formatAmount(entry.amount, asset))}</span>
+        ${statusCell ? `<span role="cell">${statusCell(entry)}</span>` : ""}
+      </div>`).join("")}
+  </div>`;
+  }
+  function statusTag(next) {
+    return (entry) => {
+      if (entry.status === "paid") return '<span class="nfh-tag nfh-tag--success">Paid</span>';
+      if (entry.status === "skipped") return '<span class="nfh-tag nfh-tag--warning">Skipped</span>';
+      return next && next.id === entry.id ? '<span class="nfh-tag nfh-tag--info">Next</span>' : '<span class="nfh-tag">Waiting</span>';
+    };
+  }
+  function facts(run) {
+    const totals = summary(run);
+    return `<div class="nfh-facts">
+    <div class="nfh-fact"><span class="nfh-fact__label">Action</span><span>${e(ACTIONS[run.action].label)} · ${e(ASSETS[run.asset].label)}</span></div>
+    <div class="nfh-fact"><span class="nfh-fact__label">Paid</span><span><b>${totals.paidCount}</b> of ${totals.count} · ${e(formatAmount(totals.paidTotal, run.asset))} of ${e(formatAmount(totals.total, run.asset))}</span></div>
+    ${totals.skippedCount ? `<div class="nfh-fact"><span class="nfh-fact__label">Skipped</span><span>${totals.skippedCount}</span></div>` : ""}
+  </div>`;
+  }
+  function linkBlock(state9) {
+    const { link } = state9;
+    if (!link) return "";
+    if (link.error) return msg("danger", `<b>This batch pay link can't be used.</b> ${e(link.error)}`);
+    const total = link.entries.reduce((sum, [, amount]) => sum + amount, 0);
+    const rows2 = link.entries.map(([id, amount]) => ({ id, amount, name: state9.people.get(id)?.name, parts: [] }));
+    return block("From the link", `${link.entries.length} ${link.entries.length === 1 ? "member" : "members"} · ${e(formatAmount(total, link.asset))}`, `<div class="nfh-bp-pad">
+      <div class="nfh-row"><span class="nfh-row__label">Action</span><span class="nfh-row__value">${e(ACTIONS[link.action].label)} · ${e(ASSETS[link.asset].label)}</span></div>
+    </div>
+    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-link">Pay this list</button></div>
+    ${memberTable(rows2, link, state9.people)}`);
+  }
+  function sourcesBlock(state9) {
+    const site = state9.site;
+    if (site.loading) return block("Payouts waiting", "", '<div class="nfh-bp-pad nfh-muted">Loading…</div>');
+    if (!site.asked) {
+      if (state9.link && state9.siteAvailable) {
+        return `<div class="nfh-bp-actions nfh-bp-actions--bare"><button type="button" class="nfh-btn" data-nfh-bp="load-site">Show payouts waiting on ${e(BRAND.site)}</button></div>`;
+      }
+      return state9.link ? "" : msg("info", "Open a batch pay link to pay a list of members here.");
+    }
+    if (!site.sources.length) return msg("info", `No payouts waiting on ${e(BRAND.site)}.`);
+    const rows2 = combine(site.sources, [...state9.picked]);
+    const total = rows2.reduce((sum, row2) => sum + row2.amount, 0);
+    const choices = site.sources.map((source) => `<label class="nfh-bp-source">
+        <input type="checkbox" data-nfh-bp-source="${e(source.key)}"${state9.picked.has(source.key) ? " checked" : ""}>
+        <span><b>${e(source.title)}</b> · ${e(formatAmount(source.total))} · ${source.members.length} ${source.members.length === 1 ? "member" : "members"}
+        <a href="${e(source.url)}" target="_blank" rel="noopener">Report</a>${source.note ? `<br><span class="nfh-muted">${e(source.note)}</span>` : ""}</span>
+      </label>`).join("");
+    const action = Object.entries(ACTIONS).map(([key, spec]) => `<label class="nfh-bp-choice"><input type="radio" name="nfh-bp-action" value="${key}" data-nfh-bp-action${state9.action === key ? " checked" : ""}> ${e(spec.label)}</label>`).join("");
+    return block("Payouts waiting", `${site.sources.length} on ${e(BRAND.site)}`, `<div class="nfh-bp-pad">
+      <div class="nfh-bp-links"><button type="button" class="nfh-link-btn" data-nfh-bp="pick-all">Select all</button> <button type="button" class="nfh-link-btn" data-nfh-bp="pick-none">Select none</button></div>
+      ${choices}
+      <div class="nfh-bp-choices" role="radiogroup" aria-label="How to pay">${action}</div>
+    </div>
+    <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="start-site"${rows2.length ? "" : " disabled"}>Pay ${rows2.length} ${rows2.length === 1 ? "member" : "members"} · ${e(formatAmount(total))}</button></div>
+    ${rows2.length ? memberTable(rows2, null, state9.people) : '<div class="nfh-bp-pad nfh-muted">Pick at least one payout.</div>'}`);
+  }
+  function payButton(state9, run) {
+    const entry = nextItem(run);
+    if (!entry) return "";
+    const problem = state9.problem;
+    if (problem && problem.unclear) {
+      return `${msg("warning", `<b>Torn didn't give a clear answer for ${e(entry.name || entry.id)}.</b> ${e(problem.message)} Check their balance in Torn's list before going on.`)}
+      <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="was-paid">It was paid</button> <button type="button" class="nfh-link-btn" data-nfh-bp="not-paid">It wasn't: try again</button></div>`;
+    }
+    const wait2 = waitLeft(state9.lastAt, Date.now());
+    const label = state9.paying ? "Sending…" : payLabel(run, entry);
+    return `${problem ? msg("danger", `<b>Not paid.</b> ${e(problem.message)}`) : ""}
+    <div class="nfh-bp-actions">
+      <button type="button" class="torn-btn nfh-bp-pay" data-nfh-bp="pay"${state9.paying || wait2 ? " disabled" : ""}>${e(label)}</button>
+      <button type="button" class="nfh-link-btn" data-nfh-bp="skip"${state9.paying ? " disabled" : ""}>Skip ${e(entry.name || "this member")}</button>
+    </div>
+    <p class="nfh-bp-hint nfh-muted">One payment per click. Your progress is saved after each one, so you can leave and come back.</p>`;
+  }
+  function discardControl(state9, label) {
+    return state9.confirm === "discard" ? `<span class="nfh-bp-confirm">Throw away this run? Payments already sent stay sent. <button type="button" class="nfh-link-btn" data-nfh-bp="discard-yes">Discard</button> · <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Keep</button></span>` : `<button type="button" class="nfh-link-btn" data-nfh-bp="discard">${e(label)}</button>`;
+  }
+  function runBlock(state9, run) {
+    return block("Paying", `started ${e(formatDateTime(new Date(run.created)))} TCT`, `${facts(run)}
+    <div class="nfh-bp-pad">${payButton(state9, run)}</div>
+    ${memberTable(run.items, run, state9.people, statusTag(nextItem(run)))}
+    <div class="nfh-bp-actions">${discardControl(state9, "Discard this run")}</div>`);
+  }
+  function mailSection(state9, run) {
+    if (!run.sources.length) return "";
+    if (!state9.site.canMail) return "";
+    const mail = run.mail;
+    const body = mail ? msg("success", `<b>Template saved: ${e(mail.name)}.</b> Pick it in the mail bar on the faction newsletter, or <a href="${e(mail.url)}" target="_blank" rel="noopener">open it on ${e(BRAND.site)}</a>.`) : `${state9.mailError ? msg("danger", e(state9.mailError)) : ""}<p class="nfh-bp-hint">A faction mail with a section for each payout, ready to send from the newsletter.</p>
+       <div class="nfh-bp-actions"><button type="button" class="torn-btn" data-nfh-bp="mail"${state9.mailing ? " disabled" : ""}>${state9.mailing ? "Saving…" : "Make a mail template"}</button></div>`;
+    return block("Faction mail", "", `<div class="nfh-bp-pad">${body}</div>`);
+  }
+  function markRow(state9, source) {
+    const status = source.marked ? '<span class="nfh-tag nfh-tag--success">Marked paid</span>' : `<span class="nfh-tag">Not marked</span>${source.error ? ` <span class="nfh-bp-error">${e(source.error)}</span>` : ""}`;
+    const confirm2 = state9.confirm === `mark:${source.key}`;
+    const action = source.marked ? "" : confirm2 ? `<span class="nfh-bp-confirm">Have you sent the revive pay mail? Marking it paid empties the payout list and ${e(BRAND.site)} keeps no copy of it. <button type="button" class="nfh-link-btn" data-nfh-bp="mark-yes" data-nfh-bp-key="${e(source.key)}">Yes, mark paid</button> · <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Not yet</button></span>` : `<button type="button" class="nfh-btn" data-nfh-bp="mark" data-nfh-bp-key="${e(source.key)}"${state9.marking ? " disabled" : ""}>Mark paid</button>`;
+    return `<div class="nfh-bp-mark"><span><b>${e(source.title)}</b> · ${e(formatAmount(source.total))} <a href="${e(source.url)}" target="_blank" rel="noopener">Report</a><br>${status}</span><span>${action}</span></div>`;
+  }
+  function markSection(state9, run) {
+    if (!run.sources.length) return "";
+    const left = unmarked(run);
+    const all = left.length > 1 ? state9.confirm === "mark-all" ? `<span class="nfh-bp-confirm">This includes revive pay. Have you sent the revive pay mail? Marking it paid empties the payout list and ${e(BRAND.site)} keeps no copy of it. <button type="button" class="nfh-link-btn" data-nfh-bp="mark-all-yes">Yes, mark all paid</button> · <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Not yet</button></span>` : `<button type="button" class="torn-btn" data-nfh-bp="mark-all"${state9.marking ? " disabled" : ""}>${state9.marking ? "Marking…" : "Mark all paid"}</button>` : "";
+    return block(`Mark paid on ${BRAND.site}`, left.length ? `${left.length} left` : "All marked", `<div class="nfh-bp-pad">
+      ${left.length ? `<p class="nfh-bp-hint">Marking a report paid locks it and tells its members. This run stays saved in the script, so you can send the mail first and come back here to mark it.</p>` : ""}
+      ${run.sources.map((source) => markRow(state9, source)).join("")}
+      ${all ? `<div class="nfh-bp-actions">${all}</div>` : ""}
+    </div>`);
+  }
+  function doneBlocks(state9, run) {
+    const totals = summary(run);
+    const finish2 = state9.confirm === "finish" ? `<span class="nfh-bp-confirm">Finish without marking ${unmarked(run).length} paid? <button type="button" class="nfh-link-btn" data-nfh-bp="finish-yes">Finish</button> · <button type="button" class="nfh-link-btn" data-nfh-bp="confirm-no">Keep</button></span>` : `<button type="button" class="torn-btn" data-nfh-bp="finish">Finish</button>`;
+    return [msg("success", `<b>Paid ${totals.paidCount} ${totals.paidCount === 1 ? "member" : "members"} · ${e(formatAmount(totals.paidTotal, run.asset))}.</b>${totals.skippedCount ? ` ${totals.skippedCount} skipped.` : ""}`), totals.skippedCount ? msg("warning", `<b>${totals.skippedCount} skipped.</b> Pay them by hand before marking anything paid.`) : "", mailSection(state9, run), markSection(state9, run), block("This run", "", `${facts(run)}${memberTable(run.items, run, state9.people, statusTag(null))}<div class="nfh-bp-actions">${finish2}</div>`)].join("");
+  }
+  function historyBlock(state9) {
+    if (!state9.history.length) return "";
+    const open = state9.historyOpen;
+    return `<div class="nfh-block nfh-bp-block">
+    <button type="button" class="nfh-block__head nfh-block__head--toggle" aria-expanded="${open}" data-nfh-bp="history">Recent runs <span class="nfh-block__meta">${state9.history.length}</span></button>
+    ${open ? state9.history.map((entry) => `<div class="nfh-row nfh-row--wide-label"><span class="nfh-row__label">${e(formatDateTime(new Date(entry.finished)))} TCT</span><span class="nfh-row__value">${entry.count} paid · ${e(formatAmount(entry.total, entry.asset))}${entry.skipped ? ` · ${entry.skipped} skipped` : ""}${entry.sources.length ? `<br><span class="nfh-muted">${entry.sources.map((source) => `${e(source.title)}${source.marked ? "" : " (not marked)"}`).join(" · ")}</span>` : ""}</span></div>`).join("") : ""}
+  </div>`;
+  }
+  function titleStatus(state9) {
+    const run = state9.run;
+    if (!run) return "";
+    const totals = summary(run);
+    if (!isFinished(run)) return `Paying: ${totals.paidCount} of ${totals.count} paid`;
+    const left = unmarked(run).length;
+    return left ? `${left} still to mark paid` : "Done: finish the run";
+  }
+  function renderTitle(state9) {
+    const status = state9.open ? "" : titleStatus(state9);
+    return `<span class="nfh-bp-title">Batch pay${status ? ` <span class="nfh-bp-status">· ${e(status)}</span>` : ""}</span>
+    <span class="nfh-panel__tools"><button type="button" class="nfh-btn" data-nfh-bp="toggle" aria-expanded="${state9.open}" aria-controls="nfh-batch-pay-body">${state9.open ? "Hide" : "Show"}</button></span>`;
+  }
+  function renderBody(state9) {
+    const run = state9.run;
+    const sections2 = [];
+    if (run) {
+      if (state9.link && !state9.link.error && !state9.linkMatches) {
+        sections2.push(msg("warning", "<b>This link has a different list from your unfinished run.</b> Finish or discard the run below first, then open the link again."));
+      }
+      sections2.push(isFinished(run) ? doneBlocks(state9, run) : runBlock(state9, run));
+    } else {
+      sections2.push(linkBlock(state9), sourcesBlock(state9));
+    }
+    sections2.push(historyBlock(state9));
+    return sections2.filter(Boolean).join("");
+  }
+  var PANEL_ID = "nfh-batch-pay";
+  var state = null;
+  var waitTimer = null;
+  var listWatcher = null;
+  function freshState() {
+    const link = parseLink(location.hash);
+    const people = readDepositors();
+    const run = withNames(savedRun(), people);
+    return { link, linkMatches: matchesLink(run, link), run, history: history2(), people, open: !!link, site: { asked: false, loading: false, sources: [], canMail: false }, picked: /* @__PURE__ */ new Set(), action: "add", paying: false, lastAt: 0, problem: null, confirm: null, marking: false, mailing: false, mailError: null, historyOpen: false };
+  }
+  function panel() {
+    return document.getElementById(PANEL_ID);
+  }
+  function render() {
+    const host = document.querySelector(HOST_SELECTOR);
+    if (!host || !state) return;
+    state.people = readDepositors();
+    state.siteAvailable = siteHasPayouts();
+    let box2 = panel();
+    if (!box2) {
+      box2 = document.createElement("section");
+      box2.id = PANEL_ID;
+      box2.className = "nfh-panel nfh-bp";
+      box2.setAttribute("aria-label", "Batch pay");
+      box2.addEventListener("click", onClick);
+      box2.addEventListener("change", onChange);
+      host.before(box2);
+    }
+    box2.innerHTML = `<div class="nfh-panel__title title-black top-round">${renderTitle(state)}</div>${state.open ? `<div class="nfh-panel__body" id="${PANEL_ID}-body">${renderBody(state)}</div>` : ""}`;
+    clearTimeout(waitTimer);
+    const wait2 = waitLeft(state.lastAt, Date.now());
+    if (wait2) waitTimer = setTimeout(render, wait2 + 20);
+  }
+  function update(changes) {
+    Object.assign(state, changes);
+    if (changes.run !== void 0) saveRun(state.run);
+    render();
+    if (needsSite()) loadSite();
+  }
+  function needsSite() {
+    return state.open && !state.site.asked && (state.run ? isFinished(state.run) : !state.link);
+  }
+  async function loadSite() {
+    if (!siteHasPayouts()) return;
+    state.site = { ...state.site, asked: true, loading: true };
+    render();
+    const site = await loadSources();
+    state.site = { asked: true, loading: false, sources: site.sources, canMail: site.canMail };
+    state.picked = new Set(site.sources.map((source) => source.key));
+    render();
+  }
+  async function pay() {
+    const run = state.run;
+    const entry = nextItem(run);
+    if (!entry || state.paying || waitLeft(state.lastAt, Date.now())) return;
+    update({ paying: true, problem: null });
+    let result;
+    try {
+      const answer = await postTornAction(`page.php?sid=${ASSETS[run.asset].sid}`, { option: ACTIONS[run.action].option, receiver: entry.id, amount: entry.amount }, { json: true });
+      result = readAnswer(answer);
+    } catch (error) {
+      result = { paid: false, unclear: error instanceof TornActionTimeout, message: error.message };
+    }
+    LogInfo(`[batch-pay] ${entry.id} ${entry.amount}: ${result.paid ? "paid" : result.message}`);
+    const now = Date.now();
+    if (result.paid) {
+      update({ paying: false, lastAt: now, run: settle(run, entry.id, "paid", now) });
+    } else {
+      update({ paying: false, lastAt: now, problem: result });
+    }
+  }
+  async function mark(keys) {
+    const sources = state.run.sources.filter((source) => keys.includes(source.key) && !source.marked);
+    if (!sources.length) return;
+    update({ marking: true, confirm: null });
+    try {
+      const reply = await markPaid(sources);
+      update({ marking: false, run: markSources(state.run, reply?.results || {}, Date.now()) });
+    } catch (error) {
+      const message = error?.body?.message || "Couldn't reach the site. Try again in a minute.";
+      update({ marking: false, run: markSources(state.run, Object.fromEntries(sources.map((source) => [source.key, { ok: false, message }])), Date.now()) });
+    }
+  }
+  async function makeMail() {
+    update({ mailing: true, mailError: null });
+    try {
+      const reply = await makeMailTemplate(state.run.sources);
+      update({ mailing: false, run: { ...state.run, mail: { id: reply.id, name: reply.name, url: reply.url } } });
+    } catch (error) {
+      update({ mailing: false, mailError: error?.body?.message || "Couldn't save the template. Try again in a minute." });
+    }
+  }
+  function finish() {
+    if (state.run.items.some((entry) => entry.status === "paid")) remember(historyEntry(state.run, Date.now()));
+    update({ run: null, confirm: null, problem: null, history: history2(), linkMatches: false, site: { asked: false, loading: false, sources: [], canMail: false } });
+    if (needsSite()) loadSite();
+  }
+  function needsReviveCheck(keys) {
+    return state.run.sources.some((source) => keys.includes(source.key) && source.kind === "revive" && !source.marked);
+  }
+  function onClick(event) {
+    const button3 = event.target.closest("[data-nfh-bp]");
+    if (!button3 || !state) return;
+    const what = button3.dataset.nfhBp;
+    const key = button3.dataset.nfhBpKey;
+    const now = Date.now();
+    switch (what) {
+      case "toggle":
+        update({ open: !state.open });
+        if (needsSite()) loadSite();
+        break;
+      case "load-site":
+        loadSite();
+        break;
+      case "pay":
+        pay();
+        break;
+      case "skip":
+        update({ problem: null, run: settle(state.run, nextItem(state.run).id, "skipped", now) });
+        break;
+      case "was-paid":
+        update({ problem: null, run: settle(state.run, nextItem(state.run).id, "paid", now) });
+        break;
+      case "not-paid":
+        update({ problem: null });
+        break;
+      case "start-link":
+        update({ run: runFromLink(state.link, state.people, now), linkMatches: true });
+        break;
+      case "start-site":
+        update({ run: runFromSources(state.site.sources, [...state.picked], state.action, now) });
+        break;
+      case "pick-all":
+        update({ picked: new Set(state.site.sources.map((source) => source.key)) });
+        break;
+      case "pick-none":
+        update({ picked: /* @__PURE__ */ new Set() });
+        break;
+      case "discard":
+      case "finish":
+        if (what === "finish" && !unmarked(state.run).length) finish();
+        else update({ confirm: what });
+        break;
+      case "discard-yes":
+      case "finish-yes":
+        finish();
+        break;
+      case "confirm-no":
+        update({ confirm: null });
+        break;
+      case "mark":
+        if (needsReviveCheck([key])) update({ confirm: `mark:${key}` });
+        else mark([key]);
+        break;
+      case "mark-yes":
+        mark([key]);
+        break;
+      case "mark-all": {
+        const keys = unmarked(state.run).map((source) => source.key);
+        if (needsReviveCheck(keys)) update({ confirm: "mark-all" });
+        else mark(keys);
+        break;
+      }
+      case "mark-all-yes":
+        mark(unmarked(state.run).map((source) => source.key));
+        break;
+      case "mail":
+        makeMail();
+        break;
+      case "history":
+        update({ historyOpen: !state.historyOpen });
+        break;
+    }
+  }
+  function onChange(event) {
+    const target = event.target;
+    if (target.matches("[data-nfh-bp-source]")) {
+      const picked = new Set(state.picked);
+      if (target.checked) picked.add(target.dataset.nfhBpSource);
+      else picked.delete(target.dataset.nfhBpSource);
+      update({ picked });
+    } else if (target.matches("[data-nfh-bp-action]")) {
+      update({ action: target.value });
+    }
+  }
+  function namesKey(people) {
+    return [...people].map(([id, person]) => `${id}:${person.name}:${person.inFaction}`).join("|");
+  }
+  function watchNames(host) {
+    listWatcher?.disconnect();
+    let timer3 = null;
+    listWatcher = new MutationObserver(() => {
+      clearTimeout(timer3);
+      timer3 = setTimeout(() => {
+        if (!state) return;
+        const people = readDepositors();
+        if (namesKey(people) === namesKey(state.people)) return;
+        state.people = people;
+        const run = withNames(state.run, people);
+        if (run !== state.run) update({ run });
+        else render();
+      }, 150);
+    });
+    listWatcher.observe(host, { childList: true, subtree: true });
+  }
+  function init() {
+    if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
+      if (needsSite()) loadSite();
+      else if (state.siteAvailable !== siteHasPayouts()) render();
+    }
+    ensureInjected({ containerSelector: HOST_SELECTOR, isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"), inject: (host) => {
+      host.setAttribute("data-nfh-bp", "1");
+      watchNames(host);
+      if (panel()) {
+        render();
+        return;
+      }
+      state = freshState();
+      render();
+    } });
+  }
+  var batch_pay_default = { name: "Batch pay", pages: [PageType.FactionControl], init };
   var viewed = () => document.visibilityState === "visible" && document.hasFocus();
   var pageInUse = () => BRAND.alertsUnfocused || viewed();
   var STORAGE_KEY = "nfhChainWatch";
@@ -530,7 +1395,7 @@ ${text}`) && onclick?.();
     let legacy;
     try {
       legacy = JSON.parse(__editionStorage.getItem(LEGACY_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
     if (!legacy || typeof legacy !== "object") return null;
@@ -543,7 +1408,7 @@ ${text}`) && onclick?.();
     let stored = null;
     try {
       stored = JSON.parse(getItem(STORAGE_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     prefs = sanitize(stored || importLegacy());
     return prefs;
@@ -614,7 +1479,7 @@ ${text}`) && onclick?.();
       gain.connect(audioContext.destination);
       oscillator.start();
       oscillator.stop(audioContext.currentTime + BEEP_MS / 1e3);
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function updateAlert({ timer: timer3, armed, staleAlert = false, test = false }) {
@@ -634,142 +1499,6 @@ ${text}`) && onclick?.();
   function stopAlert() {
     setFlashing(false);
   }
-  var SNIPPET_LENGTH = 200;
-  function snippet(text) {
-    return typeof text === "string" ? text.trim().slice(0, SNIPPET_LENGTH) : null;
-  }
-  var NoAnswerError = class extends Error {
-    constructor(kind, detail = null, status = null) {
-      super(`Request got no usable answer (${kind})`);
-      this.name = "NoAnswerError";
-      this.kind = kind;
-      this.detail = detail;
-      this.status = status;
-    }
-  };
-  function failureDetail(failure2) {
-    if (!failure2) return null;
-    if (typeof failure2 === "string") return snippet(failure2);
-    return snippet(failure2.error || failure2.message || failure2.statusText || "") || null;
-  }
-  function request(details) {
-    return new Promise((resolve, reject) => {
-      GM_xmlhttpRequest({ ...details, onload: resolve, onerror: (failure2) => reject(new NoAnswerError("network", failureDetail(failure2))), ontimeout: (failure2) => reject(new NoAnswerError("timeout", failureDetail(failure2))) });
-    });
-  }
-  var ApiError = class extends Error {
-    constructor(message, status, body, raw = null) {
-      super(message);
-      this.name = "ApiError";
-      this.status = status;
-      this.body = body;
-      this.raw = raw;
-    }
-  };
-  var FAILURES_KEY = "nfhUnansweredCalls";
-  var requestLabel = null;
-  function managerName() {
-    try {
-      const info2 = typeof GM_info !== "undefined" && GM_info ? GM_info : {};
-      return info2.scriptHandler ? `${info2.scriptHandler} ${info2.version || ""}`.trim().slice(0, 60) : "";
-    } catch (e) {
-      return "";
-    }
-  }
-  function unansweredCalls() {
-    return parseInt(__editionStorage.getItem(FAILURES_KEY) || "0", 10) || 0;
-  }
-  function setUnansweredCalls(count) {
-    try {
-      if (count > 0) __editionStorage.setItem(FAILURES_KEY, String(Math.min(count, 9999)));
-      else __editionStorage.removeItem(FAILURES_KEY);
-    } catch (e) {
-    }
-  }
-  async function labelRequests(label, work) {
-    requestLabel = label;
-    try {
-      return await work();
-    } finally {
-      requestLabel = null;
-    }
-  }
-  function scriptHeaders(feature) {
-    const headers = { "X-NFH-Version": CURRENT_VERSION, "X-NFH-Client": isPda ? "TornPDA" : "browser" };
-    const manager = managerName();
-    if (manager) headers["X-NFH-Manager"] = manager;
-    const label = feature || requestLabel;
-    if (label) headers["X-NFH-Feature"] = label;
-    return headers;
-  }
-  async function api(path, { method = "GET", data = void 0, token = void 0, feature = void 0 } = {}) {
-    const stored = token === void 0;
-    const key = stored ? getApiToken() : token;
-    const headers = { Accept: "application/json", ...scriptHeaders(feature) };
-    if (key) headers.Authorization = "Bearer " + key;
-    if (data !== void 0) {
-      headers["Content-Type"] = "application/json";
-    }
-    const failures = unansweredCalls();
-    if (failures > 0) {
-      headers["X-NFH-Failures"] = String(failures);
-      setUnansweredCalls(0);
-    }
-    let response;
-    try {
-      response = await request({ method, url: API_URL + path, headers, data: data !== void 0 ? JSON.stringify(data) : void 0 });
-    } catch (error) {
-      setUnansweredCalls(unansweredCalls() + failures + 1);
-      if (stored && key) noteNoAnswer();
-      throw error;
-    }
-    if (!response || typeof response.status !== "number") {
-      setUnansweredCalls(unansweredCalls() + failures + 1);
-    }
-    if (stored && key && response && typeof response.status === "number") {
-      if (response.status === 401) noteKeyRejected();
-      else noteAnswer();
-    }
-    return readReply(response, method, path);
-  }
-  async function publicApi(path, options2 = {}) {
-    try {
-      return await api(path, { ...options2, token: "" });
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      return pageRequest(path, options2);
-    }
-  }
-  function readReply(response, method, path) {
-    if (!response || typeof response.status !== "number") {
-      throw new NoAnswerError("empty");
-    }
-    let body = null;
-    let parsed = false;
-    try {
-      body = JSON.parse(response.responseText);
-      parsed = true;
-    } catch (e) {
-    }
-    if (response.status >= 200 && response.status < 300) {
-      if (!parsed) throw new NoAnswerError("not_json", snippet(response.responseText), response.status);
-      return body;
-    }
-    throw new ApiError(`API ${method} ${path} failed with status ${response.status}`, response.status, body, parsed ? null : snippet(response.responseText));
-  }
-  async function pageRequest(path, { method = "GET", data = void 0 } = {}) {
-    let reply;
-    try {
-      reply = await fetch(API_URL + path, { method, headers: data !== void 0 ? { Accept: "application/json", "Content-Type": "application/json" } : void 0, body: data !== void 0 ? JSON.stringify(data) : void 0, credentials: "omit" });
-    } catch (error) {
-      throw new NoAnswerError("network", failureDetail(error));
-    }
-    return readReply({ status: reply.status, responseText: await reply.text() }, method, path);
-  }
-  function parseApiUtcDate(value) {
-    if (!value) return null;
-    return /* @__PURE__ */ new Date(value.replace(" ", "T") + "Z");
-  }
   var LIST_KEY = "nfhChainWatchList";
   var BOARD_KEY = "nfhChainWatchBoard";
   var LIST_TTL_MS = 10 * 60 * 1e3;
@@ -779,7 +1508,7 @@ ${text}`) && onclick?.();
   function readJson(key) {
     try {
       return JSON.parse(__editionStorage.getItem(key) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -828,12 +1557,12 @@ ${text}`) && onclick?.();
     }
     return cached;
   }
-  function remember(board) {
+  function remember2(board) {
     __editionStorage.setItem(BOARD_KEY, JSON.stringify({ board, timestamp: Date.now() }));
     return board;
   }
   async function boardCall(path, options2) {
-    return remember((await api(path, options2)).data);
+    return remember2((await api(path, options2)).data);
   }
   function fetchBoard(watchId) {
     return boardCall(`/chain-watch/${watchId}`);
@@ -888,90 +1617,90 @@ ${text}`) && onclick?.();
   function createTimerState() {
     return { anchor: null, lastFreshAt: 0, mode: "dom", apiFailing: false, firstFailAt: 0, nextPollAt: 0, inFlight: false, cacheSeconds: API_CACHE_SECONDS, blockedUntil: 0 };
   }
-  function recordDomReading(state8, domTimer, now) {
-    state8.mode = "dom";
-    state8.apiFailing = false;
-    state8.firstFailAt = 0;
-    state8.nextPollAt = 0;
+  function recordDomReading(state9, domTimer, now) {
+    state9.mode = "dom";
+    state9.apiFailing = false;
+    state9.firstFailAt = 0;
+    state9.nextPollAt = 0;
     if (domTimer !== null) {
-      state8.anchor = { active: !!domTimer.active, seconds: domTimer.seconds, hits: domTimer.hits, capturedAt: now };
-      state8.lastFreshAt = now;
+      state9.anchor = { active: !!domTimer.active, seconds: domTimer.seconds, hits: domTimer.hits, capturedAt: now };
+      state9.lastFreshAt = now;
     }
-    return state8;
+    return state9;
   }
-  function enterApiMode(state8, now) {
-    if (state8.mode !== "api") {
-      state8.mode = "api";
-      state8.nextPollAt = 0;
-      if (state8.lastFreshAt === 0) {
-        state8.lastFreshAt = now;
+  function enterApiMode(state9, now) {
+    if (state9.mode !== "api") {
+      state9.mode = "api";
+      state9.nextPollAt = 0;
+      if (state9.lastFreshAt === 0) {
+        state9.lastFreshAt = now;
       }
     }
-    return state8;
+    return state9;
   }
   function clampDelay(ms) {
     const value = Number(ms);
     if (!Number.isFinite(value)) return API_CACHE_SECONDS * 1e3;
     return Math.min(MAX_POLL_MS, Math.max(MIN_POLL_MS, value));
   }
-  function recordApiSuccess(state8, payload, now, { hasWatch = false } = {}) {
-    state8.inFlight = false;
-    state8.apiFailing = false;
-    state8.firstFailAt = 0;
-    state8.lastFreshAt = now;
+  function recordApiSuccess(state9, payload, now, { hasWatch = false } = {}) {
+    state9.inFlight = false;
+    state9.apiFailing = false;
+    state9.firstFailAt = 0;
+    state9.lastFreshAt = now;
     const data = payload && typeof payload === "object" ? payload : {};
     const cacheSeconds = Number(data.cache_seconds);
     if (Number.isFinite(cacheSeconds) && cacheSeconds > 0) {
-      state8.cacheSeconds = cacheSeconds;
+      state9.cacheSeconds = cacheSeconds;
     }
     const timeout = Number(data.timeout);
     const hits = Number(data.hits);
     const active = !!data.active;
-    state8.anchor = { active, seconds: Number.isFinite(timeout) ? Math.max(0, Math.floor(timeout)) : null, hits: Number.isFinite(hits) ? hits : null, capturedAt: now };
+    state9.anchor = { active, seconds: Number.isFinite(timeout) ? Math.max(0, Math.floor(timeout)) : null, hits: Number.isFinite(hits) ? hits : null, capturedAt: now };
     const delay = active || hasWatch ? clampDelay(data.next_poll_ms) : API_IDLE_POLL_MS;
-    state8.nextPollAt = now + delay;
-    return state8;
+    state9.nextPollAt = now + delay;
+    return state9;
   }
-  function recordApiFailure(state8, now, { status = 0, hasWatch = false } = {}) {
-    state8.inFlight = false;
-    state8.apiFailing = true;
-    if (!state8.firstFailAt) {
-      state8.firstFailAt = now;
+  function recordApiFailure(state9, now, { status = 0, hasWatch = false } = {}) {
+    state9.inFlight = false;
+    state9.apiFailing = true;
+    if (!state9.firstFailAt) {
+      state9.firstFailAt = now;
     }
     if (status === 401 || status === 403 || status === 404 || status === 423) {
-      state8.blockedUntil = now + API_BACKOFF_MS;
-      state8.nextPollAt = state8.blockedUntil;
-      return state8;
+      state9.blockedUntil = now + API_BACKOFF_MS;
+      state9.nextPollAt = state9.blockedUntil;
+      return state9;
     }
-    const active = !!state8.anchor?.active;
-    state8.nextPollAt = now + (active || hasWatch ? API_RETRY_MS : API_IDLE_POLL_MS);
-    return state8;
+    const active = !!state9.anchor?.active;
+    state9.nextPollAt = now + (active || hasWatch ? API_RETRY_MS : API_IDLE_POLL_MS);
+    return state9;
   }
-  function projectTimer(state8, now) {
-    if (!state8.anchor) return null;
-    if (state8.mode === "dom") {
-      return { active: state8.anchor.active, seconds: state8.anchor.seconds, hits: state8.anchor.hits };
+  function projectTimer(state9, now) {
+    if (!state9.anchor) return null;
+    if (state9.mode === "dom") {
+      return { active: state9.anchor.active, seconds: state9.anchor.seconds, hits: state9.anchor.hits };
     }
-    if (!state8.anchor.active) {
-      return { active: false, seconds: 0, hits: state8.anchor.hits };
+    if (!state9.anchor.active) {
+      return { active: false, seconds: 0, hits: state9.anchor.hits };
     }
-    if (state8.anchor.seconds === null) {
-      return { active: true, seconds: null, hits: state8.anchor.hits };
+    if (state9.anchor.seconds === null) {
+      return { active: true, seconds: null, hits: state9.anchor.hits };
     }
-    const elapsed = Math.max(0, Math.floor((now - state8.anchor.capturedAt) / 1e3));
-    const seconds = Math.max(0, state8.anchor.seconds - elapsed);
-    return { active: seconds > 0, seconds, hits: state8.anchor.hits };
+    const elapsed = Math.max(0, Math.floor((now - state9.anchor.capturedAt) / 1e3));
+    const seconds = Math.max(0, state9.anchor.seconds - elapsed);
+    return { active: seconds > 0, seconds, hits: state9.anchor.hits };
   }
-  function shouldPollApi(state8, now, { armed, hasToken }) {
-    return state8.mode === "api" && !!armed && !!hasToken && !state8.inFlight && now >= state8.blockedUntil && now >= state8.nextPollAt;
+  function shouldPollApi(state9, now, { armed, hasToken }) {
+    return state9.mode === "api" && !!armed && !!hasToken && !state9.inFlight && now >= state9.blockedUntil && now >= state9.nextPollAt;
   }
-  function evaluateApiStatus(state8, now, { armed, checkedIn = false, minChainHits = 25 }) {
-    const staleMs = state8.lastFreshAt > 0 ? Math.max(0, now - state8.lastFreshAt) : 0;
+  function evaluateApiStatus(state9, now, { armed, checkedIn = false, minChainHits = 25 }) {
+    const staleMs = state9.lastFreshAt > 0 ? Math.max(0, now - state9.lastFreshAt) : 0;
     const staleSeconds = Math.floor(staleMs / 1e3);
-    const apiStale = state8.mode === "api" && state8.apiFailing && staleMs >= API_STALE_ALERT_MS;
-    const eligibleChain = !!state8.anchor && state8.anchor.active && (state8.anchor.hits === null || state8.anchor.hits >= minChainHits);
+    const apiStale = state9.mode === "api" && state9.apiFailing && staleMs >= API_STALE_ALERT_MS;
+    const eligibleChain = !!state9.anchor && state9.anchor.active && (state9.anchor.hits === null || state9.anchor.hits >= minChainHits);
     const staleAlert = !!armed && apiStale && (eligibleChain || !!checkedIn);
-    return { mode: state8.mode, cacheSeconds: state8.cacheSeconds, apiFailing: state8.apiFailing, apiStale, staleSeconds, staleAlert };
+    return { mode: state9.mode, cacheSeconds: state9.cacheSeconds, apiFailing: state9.apiFailing, apiStale, staleSeconds, staleAlert };
   }
   var HOUR_MS = 60 * 60 * 1e3;
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -1020,8 +1749,8 @@ ${text}`) && onclick?.();
     const mine = slots.filter((slot) => slot.signups.some((signup) => signup.is_me));
     return { slots, checkins, current: current2, mine, myCheckin: checkins.find((checkin) => checkin.is_me) || null, myCurrent: !!current2 && mine.includes(current2), myNext: mine.find((slot) => slotStart(slot) > now) || null, started: Date.parse(board.start_time) <= now, checkedInIds: new Set(checkins.map((checkin) => Number(checkin.player_id))) };
   }
-  function barState(board, summary, now) {
-    const { myCheckin, myNext, current: current2 } = summary;
+  function barState(board, summary2, now) {
+    const { myCheckin, myNext, current: current2 } = summary2;
     const checkInButton = (primary) => button("checkin", "Check in", { primary });
     if (myCheckin) {
       if (myCheckin.status === "past_slot") {
@@ -1030,7 +1759,7 @@ ${text}`) && onclick?.();
       const next = myNext ? ` · next slot ${slotLabel(slotStart(myNext))}` : "";
       return { tone: "in", text: `Checked in · ${duration(now - Date.parse(myCheckin.checked_in_at))}${next}`, actions: button("checkout", "Check out") };
     }
-    if (summary.myCurrent) {
+    if (summary2.myCurrent) {
       return { tone: "attn", text: "Your slot is running", actions: checkInButton(true) };
     }
     if (myNext) {
@@ -1038,13 +1767,13 @@ ${text}`) && onclick?.();
       if (wait2 <= SOON_MS) {
         return { tone: "attn", text: `Your slot starts in ${duration(wait2)}`, actions: checkInButton(true) };
       }
-      return { tone: "", text: `Your next slot: ${slotLabel(slotStart(myNext))} TCT · in ${duration(wait2)}`, actions: summary.started ? checkInButton(false) : "" };
+      return { tone: "", text: `Your next slot: ${slotLabel(slotStart(myNext))} TCT · in ${duration(wait2)}`, actions: summary2.started ? checkInButton(false) : "" };
     }
-    if (!summary.started) {
+    if (!summary2.started) {
       const start3 = Date.parse(board.start_time);
       return { tone: "", text: `Starts ${slotLabel(start3)} TCT · in ${duration(start3 - now)}`, actions: "" };
     }
-    const watching = summary.checkins.length;
+    const watching = summary2.checkins.length;
     const open = current2 ? Math.max(0, current2.cap - current2.paid_count) : 0;
     return { tone: "", text: `${watching} checked in` + (open > 0 ? ` · <span class="nfh-cw-need">${current2.rate > 0 ? `this hour has ${open} open paid spot${open === 1 ? "" : "s"}` : `this hour needs ${open} more watcher${open === 1 ? "" : "s"}`}</span>` : ""), actions: checkInButton(false) };
   }
@@ -1070,14 +1799,14 @@ ${text}`) && onclick?.();
     return `<span class="nfh-cw-mode" title="Tab is unfocused — checking the chain timer through ${BRAND.site} (${timerStatus2.cacheSeconds}s cache)">API mode · ${timerStatus2.cacheSeconds}s</span>`;
   }
   function renderBar({ board, watches, prefs: prefs4, armed, chainActive, timerStatus: timerStatus2 = null, flash, busy: busy2, now }) {
-    const summary = board ? summarize(board, now) : null;
-    const state8 = summary ? barState(board, summary, now) : { tone: "", text: '<span class="nfh-cw-muted">No chain watch scheduled</span>', actions: "" };
-    if (summary && summary.started && !summary.myCheckin && chainActive && armed && state8.tone !== "attn") {
-      state8.text = '<span class="nfh-cw-need" title="Check in so your time watching is recorded on the chain watch sheet">Not checked in</span> · ' + state8.text;
-      state8.actions = button("checkin", "Check in");
+    const summary2 = board ? summarize(board, now) : null;
+    const state9 = summary2 ? barState(board, summary2, now) : { tone: "", text: '<span class="nfh-cw-muted">No chain watch scheduled</span>', actions: "" };
+    if (summary2 && summary2.started && !summary2.myCheckin && chainActive && armed && state9.tone !== "attn") {
+      state9.text = '<span class="nfh-cw-need" title="Check in so your time watching is recorded on the chain watch sheet">Not checked in</span> · ' + state9.text;
+      state9.actions = button("checkin", "Check in");
     }
-    let effectiveText = state8.text;
-    let effectiveTone = state8.tone;
+    let effectiveText = state9.text;
+    let effectiveTone = state9.tone;
     if (armed && timerStatus2 && timerStatus2.apiStale) {
       effectiveTone = "attn";
       effectiveText = `<span class="nfh-cw-error">Chain timer API offline (${timerStatus2.staleSeconds}s) — counting down locally</span>`;
@@ -1087,7 +1816,7 @@ ${text}`) && onclick?.();
     const expandable = !!board;
     const expanded = expandable && prefs4.expanded;
     const picker = watches.length > 1 ? `<select class="nfh-cw-picker" data-role="watch-picker" title="Chain watch">${watches.map((watch5) => `<option value="${escapeHtml(watch5.id)}"${board && board.id === watch5.id ? " selected" : ""}>${escapeHtml(watch5.title || `Chain watch #${watch5.id}`)}</option>`).join("")}</select>` : title;
-    return { tone: effectiveTone, html: `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"} aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? expanded ? "▾" : "▸" : "·"}</span>Chain Watch</button>` + picker + `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span><span class="nfh-cw-actions${busy2 ? " is-busy" : ""}">${state8.actions}</span>` + modeBadge(timerStatus2, armed) + alertChip(prefs4, armed) };
+    return { tone: effectiveTone, html: `<button type="button" class="nfh-cw-toggle" data-action="toggle"${expandable ? "" : " disabled"} aria-expanded="${expanded}"><span class="nfh-cw-caret">${expandable ? expanded ? "▾" : "▸" : "·"}</span>Chain Watch</button>` + picker + `<span class="nfh-cw-status"${expandable ? ' data-action="toggle"' : ""}>${status}</span><span class="nfh-cw-actions${busy2 ? " is-busy" : ""}">${state9.actions}</span>` + modeBadge(timerStatus2, armed) + alertChip(prefs4, armed) };
   }
   function overCapNote(slot) {
     return ` <span class="nfh-cw-muted">(${slot.rate > 0 ? "unpaid" : "extra"})</span>`;
@@ -1095,17 +1824,17 @@ ${text}`) && onclick?.();
   function fillText(slot) {
     return `${slot.paid_count}/${slot.cap} ${slot.rate > 0 ? "paid" : "filled"}`;
   }
-  function rosterSection(summary, board, now) {
-    const { slots } = summary;
+  function rosterSection(summary2, board, now) {
+    const { slots } = summary2;
     if (slots.length === 0) {
       return '<div class="nfh-cw-muted">No open slots in the current signup window.</div>';
     }
     const firstRunning = slotStart(slots[0]) <= now;
     const rows2 = slots.slice(0, ROSTER_SLOTS).map((slot, index) => {
-      const running = slot === summary.current;
+      const running = slot === summary2.current;
       const heading = running ? "Now" : index === (firstRunning ? 1 : 0) ? "Up next" : "Then";
       const names = slot.signups.map((signup) => {
-        const present = summary.checkedInIds.has(Number(signup.player_id));
+        const present = summary2.checkedInIds.has(Number(signup.player_id));
         const staffCheckIn = running && !present && board.can_manage_attendance && signup.player_id && !signup.is_me ? button("staff-in", "check in", { data: { player: signup.player_id }, title: `Check ${playerName(signup)} in` }) : "";
         return `<span class="nfh-cw-person${present ? " is-present" : ""}${signup.is_me ? " is-me" : ""}" title="${present ? "Checked in" : "Not checked in"}">` + playerLink(signup) + (signup.paid ? "" : overCapNote(slot)) + staffCheckIn + "</span>";
       });
@@ -1113,8 +1842,8 @@ ${text}`) && onclick?.();
     });
     return rows2.join("");
   }
-  function checkinSection(summary, board, ui, now) {
-    const rows2 = summary.checkins.map((checkin) => {
+  function checkinSection(summary2, board, ui, now) {
+    const rows2 = summary2.checkins.map((checkin) => {
       const staffOut = board.can_manage_attendance && !checkin.is_me ? button("staff-out", "check out", { data: { player: checkin.player_id }, title: `Check ${playerName(checkin)} out` }) : "";
       return `<span class="nfh-cw-person is-present${checkin.is_me ? " is-me" : ""}">` + playerLink(checkin) + ` <span class="nfh-cw-tag nfh-cw-tag--${escapeHtml(checkin.status)}">${escapeHtml(CHECKIN_STATUS[checkin.status] || checkin.status)}</span> <span class="nfh-cw-muted">${duration(now - Date.parse(checkin.checked_in_at))}</span>` + staffOut + "</span>";
     });
@@ -1143,8 +1872,8 @@ ${text}`) && onclick?.();
     const unpaidWarning = !isMine && slot.paid_count >= slot.cap ? paid ? '<span class="nfh-cw-need">Paid spots are full: you would be unpaid unless staff approve it.</span>' : '<span class="nfh-cw-muted">This hour is covered: extra watchers are welcome.</span>' : "";
     return `<div class="nfh-cw-detail"><div><strong>${slotLabel(start3)}–${hourLabel(start3 + HOUR_MS)} TCT</strong> <span class="nfh-cw-muted">(${escapeHtml(localTime(start3))} your time)</span>` + (paid ? ` · ${escapeHtml(slot.rate)} xanax/hr${slot.is_premium ? " ★" : ""}` : "") + (slot.range_label ? ` · ${escapeHtml(slot.range_label)}` : "") + ` · ${escapeHtml(fillText(slot))}` + (waitlist > 0 ? ` (+${waitlist} ${paid ? "unpaid" : "extra"})` : "") + `</div><div class="nfh-cw-people">${names || '<span class="nfh-cw-muted">Nobody signed up yet.</span>'}</div><div class="nfh-cw-detail-actions${busy2 ? " is-busy" : ""}">` + (isMine ? button("leave", "Leave this slot", { data: { slot: slot.slot_start_iso } }) : button("signup", "Sign up", { primary: true, data: { slot: slot.slot_start_iso } })) + unpaidWarning + "</div></div>";
   }
-  function slotsSection(summary, ui, busy2) {
-    const { slots } = summary;
+  function slotsSection(summary2, ui, busy2) {
+    const { slots } = summary2;
     if (slots.length === 0) return "";
     const days = [];
     for (const slot of slots) {
@@ -1155,23 +1884,23 @@ ${text}`) && onclick?.();
       days[days.length - 1].slots.push(slot);
     }
     const grid = days.map((day) => `<div class="nfh-cw-day"><span class="nfh-cw-day-label">${day.label}</span><div class="nfh-cw-grid">` + day.slots.map((slot) => {
-      const isMine = summary.mine.includes(slot);
-      const classes = ["nfh-cw-slot", `nfh-cw-slot--${slotFill(slot)}`, isMine ? "is-mine" : "", slot === summary.current ? "is-now" : "", ui.selectedSlot === slot.slot_start_iso ? "is-selected" : ""];
+      const isMine = summary2.mine.includes(slot);
+      const classes = ["nfh-cw-slot", `nfh-cw-slot--${slotFill(slot)}`, isMine ? "is-mine" : "", slot === summary2.current ? "is-now" : "", ui.selectedSlot === slot.slot_start_iso ? "is-selected" : ""];
       const tip = `${slotLabel(slotStart(slot))} TCT · ${slot.rate > 0 ? `${slot.rate} xanax/hr · ` : ""}${fillText(slot)}${isMine ? " · you are signed up" : ""}`;
       return `<button type="button" class="${classes.filter(Boolean).join(" ")}" data-action="slot" data-slot="${escapeHtml(slot.slot_start_iso)}" title="${escapeHtml(tip)}"><span class="nfh-cw-slot-hour">${pad(new Date(slotStart(slot)).getUTCHours())}${slot.is_premium ? "★" : ""}</span><span class="nfh-cw-slot-fill">${escapeHtml(slot.paid_count)}/${escapeHtml(slot.cap)}</span></button>`;
     }).join("") + "</div></div>").join("");
     const selected = slots.find((slot) => slot.slot_start_iso === ui.selectedSlot);
-    const mine = summary.mine.length ? `Your slots: ${summary.mine.map((slot) => slotLabel(slotStart(slot))).join(", ")}` : "Pick an hour to see who is on it and sign up.";
+    const mine = summary2.mine.length ? `Your slots: ${summary2.mine.map((slot) => slotLabel(slotStart(slot))).join(", ")}` : "Pick an hour to see who is on it and sign up.";
     return `<div class="nfh-cw-muted nfh-cw-mine">${mine}</div>` + grid + (selected ? slotDetail(selected, busy2) : "");
   }
   function section(title, body) {
     return `<div class="nfh-cw-section"><div class="nfh-cw-heading">${title}</div><div class="nfh-cw-section-body">${body}</div></div>`;
   }
   function renderPanel({ board, prefs: prefs4, ui, busy: busy2, now }) {
-    const summary = summarize(board, now);
+    const summary2 = summarize(board, now);
     const pays = board.pays !== false;
-    const pay = (board.default_rate > 0 ? `${escapeHtml(board.default_rate)} xanax/hr · ${escapeHtml(board.default_slot_cap)} paid per slot` : `${escapeHtml(board.default_slot_cap)} watchers per slot`) + (pays ? " · ★ pays more" : "");
-    return '<div class="nfh-cw-cols">' + section("On watch", rosterSection(summary, board, now)) + section(`Checked in <span class="nfh-cw-muted">${summary.checkins.length}</span>`, checkinSection(summary, board, ui, now)) + "</div>" + section(`Slots <span class="nfh-cw-muted">TCT · ${pay}</span>`, slotsSection(summary, ui, busy2)) + '<div class="nfh-cw-footer">' + (hasDms(board) ? `<label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs4.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` + button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) : "") + button("refresh", "Refresh") + (/^https?:\/\//.test(board.signup_url || "") ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on ${BRAND.site}</a>` : "") + "</div>";
+    const pay2 = (board.default_rate > 0 ? `${escapeHtml(board.default_rate)} xanax/hr · ${escapeHtml(board.default_slot_cap)} paid per slot` : `${escapeHtml(board.default_slot_cap)} watchers per slot`) + (pays ? " · ★ pays more" : "");
+    return '<div class="nfh-cw-cols">' + section("On watch", rosterSection(summary2, board, now)) + section(`Checked in <span class="nfh-cw-muted">${summary2.checkins.length}</span>`, checkinSection(summary2, board, ui, now)) + "</div>" + section(`Slots <span class="nfh-cw-muted">TCT · ${pay2}</span>`, slotsSection(summary2, ui, busy2)) + '<div class="nfh-cw-footer">' + (hasDms(board) ? `<label title="Applies to slots you sign up for from here"><input type="checkbox" data-pref="dmReminder"${prefs4.dmReminder ? " checked" : ""}> Discord DM reminder before my slots</label>` + button("test-dm", "Test DM", { title: "Send yourself a test reminder on Discord" }) : "") + button("refresh", "Refresh") + (/^https?:\/\//.test(board.signup_url || "") ? `<a class="nfh-cw-link" href="${escapeHtml(board.signup_url)}" target="_blank" rel="noopener">Open on ${BRAND.site}</a>` : "") + "</div>";
   }
   var ALERT_MODE_HELP = { [AlertMode.Always]: `You are alerted whenever your faction has an active chain in Torn and its timer gets low, whether or not a chain watch exists on ${BRAND.site}.`, [AlertMode.Watch]: `You are alerted only when both are true: your faction has an active chain in Torn, and it has a chain watch set up on ${BRAND.site}. Other chains never alert.`, [AlertMode.CheckedIn]: `You are alerted only when all three are true: your faction has an active chain in Torn, it has a chain watch set up on ${BRAND.site}, and you are checked in to it.`, [AlertMode.Off]: "You are never alerted about the chain timer." };
   function renderSettings({ prefs: prefs4, legacyScript }) {
@@ -1186,7 +1915,7 @@ ${text}`) && onclick?.();
   var POLL_IDLE_MS = 5 * 60 * 1e3;
   var LIST_RECHECK_MS = 60 * 1e3;
   var TEST_ALERT_MS = 5e3;
-  var state = { watches: [], watchId: null, board: null, lastFetchAt: 0, lastListAt: 0, loading: false, busy: false, flash: null, settingsOpen: false, testUntil: 0, chainActive: false, ui: { selectedSlot: null, searchQuery: "", searchResults: null, searchLoading: false } };
+  var state2 = { watches: [], watchId: null, board: null, lastFetchAt: 0, lastListAt: 0, loading: false, busy: false, flash: null, settingsOpen: false, testUntil: 0, chainActive: false, ui: { selectedSlot: null, searchQuery: "", searchResults: null, searchLoading: false } };
   var root = null;
   var regions = {};
   var renderedHtml = {};
@@ -1199,14 +1928,14 @@ ${text}`) && onclick?.();
     document.body.classList.toggle("nfh-mark-wall", getPrefs().markWall);
   }
   function isCheckedIn() {
-    return !!state.board && (state.board.checkins || []).some((checkin) => checkin.is_me);
+    return !!state2.board && (state2.board.checkins || []).some((checkin) => checkin.is_me);
   }
   function isArmed() {
     switch (getPrefs().alertMode) {
       case AlertMode.Always:
         return true;
       case AlertMode.Watch:
-        return !!state.board;
+        return !!state2.board;
       case AlertMode.CheckedIn:
         return isCheckedIn();
       default:
@@ -1216,20 +1945,20 @@ ${text}`) && onclick?.();
   function setBoard(board) {
     if (!board || board.is_finished || board.status !== "active") {
       clearChainWatchCache();
-      state.board = null;
-      state.watchId = null;
-      state.watches = [];
-      state.lastListAt = 0;
+      state2.board = null;
+      state2.watchId = null;
+      state2.watches = [];
+      state2.lastListAt = 0;
       return;
     }
-    state.board = board;
-    const selected = state.ui.selectedSlot;
+    state2.board = board;
+    const selected = state2.ui.selectedSlot;
     if (selected && !board.slots.some((slot) => slot.slot_start_iso === selected)) {
-      state.ui.selectedSlot = null;
+      state2.ui.selectedSlot = null;
     }
   }
   function setFlash(text, error = false) {
-    state.flash = { text, error, until: Date.now() + (error ? 7e3 : 4e3) };
+    state2.flash = { text, error, until: Date.now() + (error ? 7e3 : 4e3) };
   }
   function setRegion(name, html) {
     if (renderedHtml[name] === html) return;
@@ -1246,79 +1975,79 @@ ${text}`) && onclick?.();
       }
     }
   }
-  function render() {
+  function render2() {
     if (!root || !root.isConnected) return;
     const now = Date.now();
     const prefs4 = getPrefs();
-    const bar2 = renderBar({ board: state.board, watches: state.watches, prefs: prefs4, armed: isArmed(), chainActive: state.chainActive, timerStatus, flash: state.flash, busy: state.busy, now });
+    const bar2 = renderBar({ board: state2.board, watches: state2.watches, prefs: prefs4, armed: isArmed(), chainActive: state2.chainActive, timerStatus, flash: state2.flash, busy: state2.busy, now });
     setRegion("bar", bar2.html);
     root.className = "nfh-cw" + (bar2.tone ? ` nfh-cw--${bar2.tone}` : "");
-    const showPanel = !!state.board && prefs4.expanded;
+    const showPanel = !!state2.board && prefs4.expanded;
     regions.panel.hidden = !showPanel;
     if (showPanel) {
-      setRegion("panel", renderPanel({ board: state.board, prefs: prefs4, ui: state.ui, busy: state.busy, now }));
+      setRegion("panel", renderPanel({ board: state2.board, prefs: prefs4, ui: state2.ui, busy: state2.busy, now }));
     }
-    regions.settings.hidden = !state.settingsOpen;
+    regions.settings.hidden = !state2.settingsOpen;
   }
   function renderSettingsRegion() {
     regions.settings.innerHTML = renderSettings({ prefs: getPrefs(), legacyScript: !!document.getElementById("JoxDiv") });
   }
   async function refreshBoard() {
-    if (state.loading || state.watchId === null) return;
-    state.loading = true;
-    state.lastFetchAt = Date.now();
+    if (state2.loading || state2.watchId === null) return;
+    state2.loading = true;
+    state2.lastFetchAt = Date.now();
     try {
-      setBoard(await fetchBoard(state.watchId));
+      setBoard(await fetchBoard(state2.watchId));
     } catch (error) {
       LogInfo("Chain watch board fetch failed:", error);
       if (error && (error.status === 403 || error.status === 404)) {
         setBoard(null);
       }
     } finally {
-      state.loading = false;
-      render();
+      state2.loading = false;
+      render2();
     }
   }
   async function load({ force = false } = {}) {
-    state.lastListAt = Date.now();
-    state.watches = await getActiveWatches({ force });
-    if (!state.watches.some((watch5) => watch5.id === state.watchId)) {
-      state.watchId = state.watches.length ? state.watches[0].id : null;
-      state.board = null;
+    state2.lastListAt = Date.now();
+    state2.watches = await getActiveWatches({ force });
+    if (!state2.watches.some((watch5) => watch5.id === state2.watchId)) {
+      state2.watchId = state2.watches.length ? state2.watches[0].id : null;
+      state2.board = null;
     }
-    if (state.watchId === null) {
-      state.board = null;
-      render();
+    if (state2.watchId === null) {
+      state2.board = null;
+      render2();
       return;
     }
-    const cached = cachedBoard(state.watchId);
-    if (cached && cached.timestamp > state.lastFetchAt) {
-      state.lastFetchAt = cached.timestamp;
+    const cached = cachedBoard(state2.watchId);
+    if (cached && cached.timestamp > state2.lastFetchAt) {
+      state2.lastFetchAt = cached.timestamp;
       setBoard(cached.board);
     }
-    render();
-    if (state.watchId !== null && (force || Date.now() - state.lastFetchAt > BOARD_FRESH_MS)) {
+    render2();
+    if (state2.watchId !== null && (force || Date.now() - state2.lastFetchAt > BOARD_FRESH_MS)) {
       await refreshBoard();
     }
   }
   function pollDue(now) {
-    if (document.hidden || root.offsetParent === null || state.loading || state.busy) {
+    if (document.hidden || root.offsetParent === null || state2.loading || state2.busy) {
       return false;
     }
-    if (state.watchId === null) {
-      return now - state.lastListAt > LIST_RECHECK_MS;
+    if (state2.watchId === null) {
+      return now - state2.lastListAt > LIST_RECHECK_MS;
     }
     const sinceHour = now % HOUR_MS2;
-    if (sinceHour > 2e4 && state.lastFetchAt < now - sinceHour) {
+    if (sinceHour > 2e4 && state2.lastFetchAt < now - sinceHour) {
       return true;
     }
     let interval = POLL_IDLE_MS;
     if (getPrefs().expanded) {
       interval = POLL_EXPANDED_MS;
-    } else if (isCheckedIn() || state.board && state.board.slots.some((slot) => slot.signups.some((signup) => signup.is_me))) {
+    } else if (isCheckedIn() || state2.board && state2.board.slots.some((slot) => slot.signups.some((signup) => signup.is_me))) {
       interval = POLL_ENGAGED_MS;
     }
-    return now - state.lastFetchAt > interval;
+    return now - state2.lastFetchAt > interval;
   }
   function statusChanged(a, b) {
     return a.mode !== b.mode || a.apiStale !== b.apiStale || a.apiStale && a.staleSeconds !== b.staleSeconds || a.cacheSeconds !== b.cacheSeconds;
@@ -1331,14 +2060,14 @@ ${text}`) && onclick?.();
         timerState.inFlight = false;
         return;
       }
-      recordApiSuccess(timerState, data, Date.now(), { hasWatch: !!state.board });
+      recordApiSuccess(timerState, data, Date.now(), { hasWatch: !!state2.board });
     } catch (error) {
       if (timerState.mode !== "api") {
         timerState.inFlight = false;
         return;
       }
       LogInfo("Chain timer API fallback failed:", error);
-      recordApiFailure(timerState, Date.now(), { status: error && typeof error.status === "number" ? error.status : 0, hasWatch: !!state.board });
+      recordApiFailure(timerState, Date.now(), { status: error && typeof error.status === "number" ? error.status : 0, hasWatch: !!state2.board });
     }
     if (root && root.isConnected) {
       evaluateAndPaint(Date.now());
@@ -1348,18 +2077,18 @@ ${text}`) && onclick?.();
     const armed = isArmed();
     const timer3 = projectTimer(timerState, now);
     const nextStatus = evaluateApiStatus(timerState, now, { armed, checkedIn: isCheckedIn(), minChainHits: MIN_CHAIN_HITS });
-    updateAlert({ timer: timer3, armed, staleAlert: nextStatus.staleAlert, test: now < state.testUntil });
+    updateAlert({ timer: timer3, armed, staleAlert: nextStatus.staleAlert, test: now < state2.testUntil });
     const chainActive = !!timer3 && timer3.active;
-    const needRender = chainActive !== state.chainActive || statusChanged(timerStatus, nextStatus) || state.flash && now > state.flash.until;
-    state.chainActive = chainActive;
+    const needRender = chainActive !== state2.chainActive || statusChanged(timerStatus, nextStatus) || state2.flash && now > state2.flash.until;
+    state2.chainActive = chainActive;
     timerStatus = nextStatus;
-    if (state.flash && now > state.flash.until) {
-      state.flash = null;
+    if (state2.flash && now > state2.flash.until) {
+      state2.flash = null;
     }
     if (needRender) {
-      render();
+      render2();
     } else if (++tickCount % 15 === 0) {
-      render();
+      render2();
     }
   }
   function tick() {
@@ -1379,7 +2108,7 @@ ${text}`) && onclick?.();
     }
     evaluateAndPaint(now);
     if (pollDue(now)) {
-      if (state.watchId === null) {
+      if (state2.watchId === null) {
         load();
       } else {
         refreshBoard();
@@ -1401,13 +2130,13 @@ ${text}`) && onclick?.();
     stopAlert();
   }
   async function act(work, successText, failureText) {
-    if (state.busy || state.watchId === null) return;
-    state.busy = true;
-    render();
+    if (state2.busy || state2.watchId === null) return;
+    state2.busy = true;
+    render2();
     try {
-      const board = await work(state.watchId);
+      const board = await work(state2.watchId);
       if (board) {
-        state.lastFetchAt = Date.now();
+        state2.lastFetchAt = Date.now();
         setBoard(board);
       }
       setFlash(successText);
@@ -1415,43 +2144,43 @@ ${text}`) && onclick?.();
       LogInfo("Chain watch action failed:", error);
       setFlash(errorMessage(error, failureText), true);
     } finally {
-      state.busy = false;
-      render();
+      state2.busy = false;
+      render2();
     }
   }
   function markSearchResult(playerId, checkedIn) {
-    for (const member of state.ui.searchResults || []) {
+    for (const member of state2.ui.searchResults || []) {
       if (Number(member.player_id) === playerId) member.checked_in = checkedIn;
     }
   }
-  function onClick(event) {
+  function onClick2(event) {
     const target = event.target.closest("[data-action]");
     if (!target || !root.contains(target)) return;
     const { action } = target.dataset;
     switch (action) {
       case "toggle":
-        if (!state.board) return;
+        if (!state2.board) return;
         setPrefs({ expanded: !getPrefs().expanded });
-        render();
-        if (getPrefs().expanded && Date.now() - state.lastFetchAt > BOARD_FRESH_MS) {
+        render2();
+        if (getPrefs().expanded && Date.now() - state2.lastFetchAt > BOARD_FRESH_MS) {
           refreshBoard();
         }
         break;
       case "settings":
-        state.settingsOpen = !state.settingsOpen;
-        if (state.settingsOpen) renderSettingsRegion();
-        render();
+        state2.settingsOpen = !state2.settingsOpen;
+        if (state2.settingsOpen) renderSettingsRegion();
+        render2();
         break;
       case "test-alert":
-        state.testUntil = Date.now() + TEST_ALERT_MS;
+        state2.testUntil = Date.now() + TEST_ALERT_MS;
         updateAlert({ timer: projectTimer(timerState, Date.now()), armed: isArmed(), staleAlert: timerStatus.staleAlert, test: true });
         break;
       case "refresh":
         load({ force: true });
         break;
       case "slot":
-        state.ui.selectedSlot = state.ui.selectedSlot === target.dataset.slot ? null : target.dataset.slot;
-        render();
+        state2.ui.selectedSlot = state2.ui.selectedSlot === target.dataset.slot ? null : target.dataset.slot;
+        render2();
         break;
       case "checkin":
         act((id) => checkIn(id), "You are checked in.", "Could not check you in.");
@@ -1480,7 +2209,7 @@ ${text}`) && onclick?.();
       }
       case "signup": {
         const { slot } = target.dataset;
-        act((id) => claimSlot(id, slot, getPrefs().dmReminder && hasDms(state.board)), `Signed up for ${slotLabel(Date.parse(slot))} TCT.`, "Could not sign you up.");
+        act((id) => claimSlot(id, slot, getPrefs().dmReminder && hasDms(state2.board)), `Signed up for ${slotLabel(Date.parse(slot))} TCT.`, "Could not sign you up.");
         break;
       }
       case "leave": {
@@ -1497,33 +2226,33 @@ ${text}`) && onclick?.();
   }
   function runSearch(query) {
     searchTimer = setTimeout(async () => {
-      const watchId = state.watchId;
-      state.ui.searchLoading = true;
-      render();
+      const watchId = state2.watchId;
+      state2.ui.searchLoading = true;
+      render2();
       try {
         const results = await searchMembers(watchId, query);
-        if (state.ui.searchQuery.trim() === query) {
-          state.ui.searchResults = results;
+        if (state2.ui.searchQuery.trim() === query) {
+          state2.ui.searchResults = results;
         }
       } catch (error) {
-        state.ui.searchResults = null;
+        state2.ui.searchResults = null;
         setFlash(errorMessage(error, "Could not search the faction members."), true);
       } finally {
-        state.ui.searchLoading = false;
-        render();
+        state2.ui.searchLoading = false;
+        render2();
       }
     }, 350);
   }
   function onInput(event) {
     const target = event.target;
     if (target.dataset.role === "member-search") {
-      state.ui.searchQuery = target.value;
+      state2.ui.searchQuery = target.value;
       clearTimeout(searchTimer);
       const query = target.value.trim();
       if (query.length < 2) {
-        if (state.ui.searchResults) {
-          state.ui.searchResults = null;
-          render();
+        if (state2.ui.searchResults) {
+          state2.ui.searchResults = null;
+          render2();
         }
         return;
       }
@@ -1540,13 +2269,13 @@ ${text}`) && onclick?.();
         break;
     }
   }
-  function onChange(event) {
+  function onChange2(event) {
     const target = event.target;
     if (target.dataset.role === "watch-picker") {
-      state.watchId = Number(target.value);
-      state.board = null;
-      state.lastFetchAt = 0;
-      state.ui = { selectedSlot: null, searchQuery: "", searchResults: null, searchLoading: false };
+      state2.watchId = Number(target.value);
+      state2.board = null;
+      state2.lastFetchAt = 0;
+      state2.ui = { selectedSlot: null, searchQuery: "", searchResults: null, searchLoading: false };
       load();
       return;
     }
@@ -1575,7 +2304,7 @@ ${text}`) && onclick?.();
       default:
         return;
     }
-    render();
+    render2();
   }
   function mount(anchor) {
     root = document.createElement("div");
@@ -1584,25 +2313,25 @@ ${text}`) && onclick?.();
     root.innerHTML = '<div class="nfh-cw-bar"></div><div class="nfh-cw-settings" hidden></div><div class="nfh-cw-panel" hidden></div>';
     regions = { bar: root.querySelector(".nfh-cw-bar"), settings: root.querySelector(".nfh-cw-settings"), panel: root.querySelector(".nfh-cw-panel") };
     renderedHtml = {};
-    state.settingsOpen = false;
-    root.addEventListener("click", onClick);
+    state2.settingsOpen = false;
+    root.addEventListener("click", onClick2);
     root.addEventListener("input", onInput);
-    root.addEventListener("change", onChange);
+    root.addEventListener("change", onChange2);
     anchor.insertAdjacentElement("afterend", root);
-    if (state.watchId === null) {
-      state.watches = cachedWatches();
-      state.watchId = state.watches.length ? state.watches[0].id : null;
+    if (state2.watchId === null) {
+      state2.watches = cachedWatches();
+      state2.watchId = state2.watches.length ? state2.watches[0].id : null;
     }
-    if (state.watchId !== null && !state.board) {
-      const cached = cachedBoard(state.watchId);
+    if (state2.watchId !== null && !state2.board) {
+      const cached = cachedBoard(state2.watchId);
       if (cached) {
-        state.lastFetchAt = cached.timestamp;
+        state2.lastFetchAt = cached.timestamp;
         setBoard(cached.board);
       }
     }
     timerState = createTimerState();
     timerStatus = evaluateApiStatus(timerState, Date.now(), { armed: isArmed(), checkedIn: isCheckedIn(), minChainHits: MIN_CHAIN_HITS });
-    render();
+    render2();
     window.addEventListener("focus", onFocusChange);
     window.addEventListener("blur", onFocusChange);
     document.addEventListener("visibilitychange", onFocusChange);
@@ -1613,81 +2342,19 @@ ${text}`) && onclick?.();
     tick();
     LogInfo("Chain watch bar inserted");
   }
-  function init() {
+  function init2() {
     applyWallMarking();
     if (!isOwnFactionMainTab()) return;
     ensureInjected({ containerSelector: ANCHOR_SELECTOR, isPresent: () => !!document.getElementById(ROOT_ID), inject: mount });
   }
-  var chain_watch_default = { name: "chain-watch", pages: [PageType.Faction], init };
-  var CACHE_KEY = "nfhCapabilities";
-  var TTL_MS = 15 * 60 * 1e3;
-  var RETRY_MS = 60 * 1e3;
-  var NOTHING = { known: false, family: null, features: [], optionalApiOptIn: null };
-  var current = NOTHING;
-  var capabilitiesListeners = [];
-  function onCapabilitiesRefreshed(listener) {
-    capabilitiesListeners.push(listener);
-  }
-  var keyId = () => (getApiToken() || "").split("|")[0];
-  function readCache() {
-    try {
-      const saved2 = JSON.parse(__editionStorage.getItem(CACHE_KEY) || "null");
-      return saved2 && saved2.key === keyId() && Array.isArray(saved2.features) ? saved2 : null;
-    } catch (e) {
-      return null;
-    }
-  }
-  function capabilities() {
-    return current;
-  }
-  function allowed(feature) {
-    return !BRAND.gated || !feature || current.features.includes(feature);
-  }
-  async function refreshCapabilities() {
-    if (!BRAND.gated || !getApiToken()) return false;
-    const key = keyId();
-    try {
-      const reply = await api("/capabilities");
-      const features2 = Array.isArray(reply.features) ? reply.features : [];
-      const optionalApiOptIn2 = typeof reply.optional_api_opt_in === "boolean" ? reply.optional_api_opt_in : null;
-      const changed = !current.known || features2.join() !== current.features.join();
-      current = { known: true, family: reply.family || null, features: features2, optionalApiOptIn: optionalApiOptIn2 };
-      try {
-        __editionStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: Date.now(), family: current.family, features: features2, optionalApiOptIn: optionalApiOptIn2 }));
-      } catch (e) {
-      }
-      for (const listener of capabilitiesListeners) listener();
-      return changed;
-    } catch (error) {
-      LogInfo("[capabilities]", error);
-      return false;
-    }
-  }
-  function initCapabilities(ready) {
-    if (!BRAND.gated) {
-      ready();
-      return;
-    }
-    const saved2 = readCache();
-    if (saved2) {
-      const optionalApiOptIn2 = typeof saved2.optionalApiOptIn === "boolean" ? saved2.optionalApiOptIn : null;
-      current = { known: true, family: saved2.family, features: saved2.features, optionalApiOptIn: optionalApiOptIn2 };
-    }
-    ready();
-    if (saved2 && Date.now() - saved2.at < TTL_MS) return;
-    const ask2 = async () => {
-      if (await refreshCapabilities()) ready();
-      else if (!current.known && getApiToken()) setTimeout(() => !document.hidden && ask2(), RETRY_MS);
-    };
-    ask2();
-  }
+  var chain_watch_default = { name: "chain-watch", pages: [PageType.Faction], init: init2 };
   var editionSettings = {};
   var SettingsManager = { ...editionSettings, getPanelPlacement: () => readString("nfhPanelPlacement") === "above" ? "above" : "under", setPanelPlacement: (placement) => setItem("nfhPanelPlacement", placement === "above" ? "above" : "under"), getPanelView: () => {
     const view2 = readString("nfhPanelView");
     return view2 === "compact" || view2 === "auto" ? view2 : "full";
-  }, setPanelView: (view2) => setItem("nfhPanelView", view2 === "compact" || view2 === "auto" ? view2 : "full"), isRememberCollapsed: () => readString("nfhPanelRemember") !== "false", setRememberCollapsed: (remember2) => {
-    setItem("nfhPanelRemember", String(remember2));
-    if (!remember2) setItem("nfhPanelCollapsed", "[]");
+  }, setPanelView: (view2) => setItem("nfhPanelView", view2 === "compact" || view2 === "auto" ? view2 : "full"), isRememberCollapsed: () => readString("nfhPanelRemember") !== "false", setRememberCollapsed: (remember3) => {
+    setItem("nfhPanelRemember", String(remember3));
+    if (!remember3) setItem("nfhPanelCollapsed", "[]");
   }, getCollapsedSections: () => readList("nfhPanelCollapsed"), setSectionCollapsed: (key, collapsed2) => {
     const keys = readList("nfhPanelCollapsed").filter((k) => k !== key);
     if (collapsed2) keys.push(key);
@@ -1706,7 +2373,7 @@ ${text}`) && onclick?.();
   function readString(key) {
     try {
       return getItem(key);
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -1714,7 +2381,7 @@ ${text}`) && onclick?.();
     try {
       const value = JSON.parse(getItem(key) || "[]");
       return Array.isArray(value) ? value.map(String) : [];
-    } catch (e) {
+    } catch (e2) {
       return [];
     }
   }
@@ -1725,7 +2392,7 @@ ${text}`) && onclick?.();
     try {
       const saved2 = JSON.parse(__editionStorage.getItem(ROLE_CACHE_KEY) || "null");
       return saved2 && saved2.role || "";
-    } catch (e) {
+    } catch (e2) {
       return "";
     }
   }
@@ -1762,7 +2429,7 @@ ${text}`) && onclick?.();
     let saved2 = null;
     try {
       saved2 = JSON.parse(__editionStorage.getItem(ROLE_CACHE_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     const known = Boolean(saved2 && has(saved2));
     const fresh2 = known && saved2.timestamp && Date.now() - saved2.timestamp < PERMISSIONS_CACHE_TTL_MS;
@@ -1777,7 +2444,7 @@ ${text}`) && onclick?.();
     try {
       const cached = JSON.parse(__editionStorage.getItem(PERMISSIONS_CACHE_KEY));
       return cached && Array.isArray(cached.permissions) ? cached.permissions : null;
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -1791,7 +2458,7 @@ ${text}`) && onclick?.();
       if (cached && Array.isArray(cached.permissions) && cached.timestamp && Date.now() - cached.timestamp < PERMISSIONS_CACHE_TTL_MS) {
         return cached.permissions;
       }
-    } catch (e) {
+    } catch (e2) {
     }
     try {
       const result = await api("/user/get-own-permissions");
@@ -1927,7 +2594,7 @@ ${text}`) && onclick?.();
     let pending4 = null;
     try {
       pending4 = JSON.parse(__editionStorage.getItem("nfhPendingUpdate"));
-    } catch (e) {
+    } catch (e2) {
       pending4 = null;
     }
     if (!pending4 || pending4.version !== githubVersion) {
@@ -1960,26 +2627,26 @@ ${text}`) && onclick?.();
   var pollTimer = null;
   var STATE_TEXT = { [Connection.Missing]: `<strong>${BRAND.script} is not connected</strong> to ${BRAND.site}, so most of it is switched off.`, [Connection.Rejected]: `<strong>${BRAND.script} has been disconnected:</strong> ${BRAND.site} no longer accepts this device's key, so most of it is switched off.`, [Connection.Unreachable]: `<strong>${BRAND.script} cannot reach ${BRAND.site}</strong> right now, so what it shows may be missing or out of date.` };
   var NOTE_TEXT = { [Connection.Missing]: `${BRAND.script} is not connected to ${BRAND.site}, so this may be missing or out of date.`, [Connection.Rejected]: `${BRAND.script} has been disconnected from ${BRAND.site}, so this may be missing or out of date.`, [Connection.Unreachable]: `${BRAND.script} cannot reach ${BRAND.site} right now: this may be missing or out of date.` };
-  var canConnect = (state8) => state8 === Connection.Missing || state8 === Connection.Rejected;
+  var canConnect = (state9) => state9 === Connection.Missing || state9 === Connection.Rejected;
   function pending() {
     const saved2 = getValue(PENDING_KEY, null);
     if (!saved2 || typeof saved2 !== "object" || !saved2.secret || !saved2.url) return null;
     return saved2.expires > Date.now() ? saved2 : null;
   }
-  function isHidden(state8) {
+  function isHidden(state9) {
     try {
       const hidden = JSON.parse(__editionStorage.getItem(HIDDEN_KEY) || "null");
-      return Boolean(hidden) && hidden.state === state8 && Date.now() - hidden.at < HIDE_FOR_MS;
-    } catch (e) {
+      return Boolean(hidden) && hidden.state === state9 && Date.now() - hidden.at < HIDE_FOR_MS;
+    } catch (e2) {
       return false;
     }
   }
-  function bannerHtml(state8) {
+  function bannerHtml(state9) {
     const button3 = (attribute, label) => `<button type="button" class="torn-btn" ${attribute}>${label}</button>`;
     const dismiss = '<button type="button" class="nfh-connect-dismiss" data-nfh-connect-dismiss aria-label="Hide" title="Hide for a day">&times;</button>';
     if (phase && phase.kind === "connected") {
-      const who = phase.name ? ` as <strong>${escapeHtml(phase.name)}</strong>` : "";
-      return `<span class="nfh-connect-text">${BRAND.script} is connected${who}. Reloading the page...</span>`;
+      const who2 = phase.name ? ` as <strong>${escapeHtml(phase.name)}</strong>` : "";
+      return `<span class="nfh-connect-text">${BRAND.script} is connected${who2}. Reloading the page...</span>`;
     }
     if (phase && phase.kind === "starting") {
       return `<span class="nfh-connect-text">Asking ${BRAND.site} for a connection...</span>`;
@@ -1988,13 +2655,13 @@ ${text}`) && onclick?.();
       return `<span class="nfh-connect-text"><strong>Finish connecting on ${BRAND.site}.</strong> Approve there, then come back: this page picks it up by itself.</span><a class="torn-btn nfh-connect-link" href="${escapeHtml(phase.url)}" target="_blank" rel="noopener" data-nfh-connect-open>Open ${BRAND.site}</a>` + button3("data-nfh-connect-cancel", "Cancel");
     }
     const failed = phase && phase.kind === "failed" ? ` <span class="nfh-connect-error">${escapeHtml(phase.message)}</span>` : "";
-    const actions = canConnect(state8) ? button3("data-nfh-connect", state8 === Connection.Rejected ? "Reconnect" : "Connect") + (BRAND.manualKey ? '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>' : "") : "";
-    return `<span class="nfh-connect-text">${STATE_TEXT[state8]}${failed}</span>${actions}${dismiss}`;
+    const actions = canConnect(state9) ? button3("data-nfh-connect", state9 === Connection.Rejected ? "Reconnect" : "Connect") + (BRAND.manualKey ? '<button type="button" class="nfh-connect-manual" data-nfh-connect-manual>Enter a key instead</button>' : "") : "";
+    return `<span class="nfh-connect-text">${STATE_TEXT[state9]}${failed}</span>${actions}${dismiss}`;
   }
   function renderBanner() {
-    const state8 = connectionState();
+    const state9 = connectionState();
     const busy2 = phase !== null && phase.kind !== "failed";
-    const show = busy2 || state8 !== Connection.Connected && !isHidden(state8);
+    const show = busy2 || state9 !== Connection.Connected && !isHidden(state9);
     let banner = document.getElementById(BANNER_ID);
     if (!show) {
       if (banner) banner.remove();
@@ -2007,17 +2674,17 @@ ${text}`) && onclick?.();
       banner.setAttribute("role", "status");
       document.body.prepend(banner);
     }
-    const html = bannerHtml(state8);
+    const html = bannerHtml(state9);
     if (banner.__nfhHtml !== html) {
       banner.innerHTML = html;
       banner.__nfhHtml = html;
     }
     banner.classList.toggle("nfh-connect-banner--ok", Boolean(phase && phase.kind === "connected"));
-    banner.classList.toggle("nfh-connect-banner--danger", !busy2 && state8 === Connection.Rejected);
+    banner.classList.toggle("nfh-connect-banner--danger", !busy2 && state9 === Connection.Rejected);
   }
   function renderNotes() {
-    const state8 = connectionState();
-    const text = NOTE_TEXT[state8];
+    const state9 = connectionState();
+    const text = NOTE_TEXT[state9];
     for (const host of NOTE_HOSTS) {
       const element = document.querySelector(host.selector);
       if (!element) continue;
@@ -2032,19 +2699,19 @@ ${text}`) && onclick?.();
         note.className = NOTE_CLASS;
         element.insertAdjacentElement(host.place, note);
       }
-      const html = `<span>${text}</span>` + (canConnect(state8) ? ' <button type="button" class="nfh-connect-note-link" data-nfh-connect>Connect</button>' : "");
+      const html = `<span>${text}</span>` + (canConnect(state9) ? ' <button type="button" class="nfh-connect-note-link" data-nfh-connect>Connect</button>' : "");
       if (note.__nfhHtml !== html) {
         note.innerHTML = html;
         note.__nfhHtml = html;
       }
     }
   }
-  function render2() {
+  function render3() {
     renderBanner();
     renderNotes();
   }
   function renderSoon() {
-    render2();
+    render3();
     for (const delay of [800, 2500, 6e3]) setTimeout(renderNotes, delay);
   }
   function stopPolling() {
@@ -2055,7 +2722,7 @@ ${text}`) && onclick?.();
     stopPolling();
     setValue(PENDING_KEY, null);
     phase = { kind: "failed", message };
-    render2();
+    render3();
   }
   function schedulePoll() {
     stopPolling();
@@ -2077,7 +2744,7 @@ ${text}`) && onclick?.();
         setValue(PENDING_KEY, null);
         phase = { kind: "connected", name: reply.player && reply.player.name };
         setApiToken(reply.token);
-        render2();
+        render3();
         setTimeout(() => window.location.reload(), RELOAD_AFTER_MS);
         return;
       }
@@ -2094,7 +2761,7 @@ ${text}`) && onclick?.();
   }
   function wait(connection) {
     phase = { kind: "waiting", url: connection.url };
-    render2();
+    render3();
     schedulePoll();
   }
   async function startConnect() {
@@ -2103,12 +2770,12 @@ ${text}`) && onclick?.();
     if (!isPda) {
       try {
         tab = window.open("", "_blank");
-      } catch (e) {
+      } catch (e2) {
         tab = null;
       }
     }
     phase = { kind: "starting" };
-    render2();
+    render3();
     try {
       const playerId = Number(getUserscriptUsersPlayerId()) || null;
       const reply = await publicApi("/script/connect", { method: "POST", data: { client: isPda ? "TornPDA" : "browser", player_id: playerId } });
@@ -2150,7 +2817,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     alert(`${BRAND.keyName} saved. Reload the page to load everything with it.`);
     return true;
   }
-  function onClick2(event) {
+  function onClick3(event) {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-nfh-connect]")) {
@@ -2164,24 +2831,24 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       stopPolling();
       setValue(PENDING_KEY, null);
       phase = null;
-      render2();
+      render3();
     } else if (target.closest("[data-nfh-connect-open]")) {
       setTimeout(poll, 1e3);
     } else if (target.closest("[data-nfh-connect-dismiss]")) {
       try {
         __editionStorage.setItem(HIDDEN_KEY, JSON.stringify({ state: connectionState(), at: Date.now() }));
-      } catch (e) {
+      } catch (e2) {
       }
       phase = null;
-      render2();
+      render3();
     }
   }
   var started = false;
   function initConnect() {
     if (started || window.top !== window.self) return;
     started = true;
-    document.addEventListener("click", onClick2);
-    onConnectionChange(render2);
+    document.addEventListener("click", onClick3);
+    onConnectionChange(render3);
     onNavigate(renderSoon);
     const resume = () => {
       if (!document.hidden && pending() && connectionState() !== Connection.Connected) poll();
@@ -2269,13 +2936,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function readJson2(key) {
     try {
       return JSON.parse(__editionStorage.getItem(key) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
   function cprState() {
-    const state8 = readJson2(CPR_KEY);
-    return state8 && state8.known && state8.sent ? state8 : { known: {}, sent: {} };
+    const state9 = readJson2(CPR_KEY);
+    return state9 && state9.known && state9.sent ? state9 : { known: {}, sent: {} };
   }
   var pending2 = /* @__PURE__ */ new Map();
   var uploadTimer = null;
@@ -2290,31 +2957,31 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (batch.length === 0) return;
     try {
       await api("/oc/cpr", { method: "POST", data: { cprs: batch.map(([, entry]) => entry) } });
-      const state8 = cprState();
-      for (const [key, entry] of batch) state8.sent[key] = entry.cpr;
-      __editionStorage.setItem(CPR_KEY, JSON.stringify(state8));
+      const state9 = cprState();
+      for (const [key, entry] of batch) state9.sent[key] = entry.cpr;
+      __editionStorage.setItem(CPR_KEY, JSON.stringify(state9));
       LogInfo(`OC Assistant sent ${batch.length} CPRs`);
     } catch (error) {
       console.error("[NFH] Could not send CPRs:", error);
     }
   }
   function learnCprs(crimes) {
-    const state8 = cprState();
+    const state9 = cprState();
     let changed = false;
     for (const crime of crimes) {
       for (const slot of crime.slots) {
         if (slot.occupied || slot.cpr === null) continue;
         const key = `${keyFor(crime.name)}|${keyFor(slot.name)}`;
-        if (state8.known[key] !== slot.cpr) {
-          state8.known[key] = slot.cpr;
+        if (state9.known[key] !== slot.cpr) {
+          state9.known[key] = slot.cpr;
           changed = true;
         }
-        if (state8.sent[key] !== slot.cpr) {
+        if (state9.sent[key] !== slot.cpr) {
           pending2.set(key, { crime: crime.name, role: slot.name, cpr: slot.cpr });
         }
       }
     }
-    if (changed) __editionStorage.setItem(CPR_KEY, JSON.stringify(state8));
+    if (changed) __editionStorage.setItem(CPR_KEY, JSON.stringify(state9));
     if (pending2.size > 0 && !uploadTimer) uploadTimer = setTimeout(upload, UPLOAD_DELAY_MS);
   }
   function knownCpr(board, crimeName2, roleName) {
@@ -2577,7 +3244,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       field.select();
       try {
         return document.execCommand("copy");
-      } catch (e) {
+      } catch (e2) {
         return false;
       }
     }
@@ -2736,11 +3403,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     prompt2.hidden = optedIn !== false;
   }
   function buildPanel() {
-    const panel2 = document.createElement("section");
-    panel2.className = "nfh-panel nfh-script-panel";
-    panel2.setAttribute("aria-label", BRAND.scriptPanel);
+    const panel3 = document.createElement("section");
+    panel3.className = "nfh-panel nfh-script-panel";
+    panel3.setAttribute("aria-label", BRAND.scriptPanel);
     const optedIn = isOptedInValue();
-    panel2.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
+    panel3.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
     <div class="nfh-panel__body"><div class="nfh-facts">
       <div class="nfh-fact nfh-script-panel__update"><span class="nfh-muted">${escapeHtml(refreshNote())}</span></div>
       <div class="nfh-fact nfh-fact--action nfh-script-panel__links"></div>
@@ -2750,11 +3417,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       <span class="nfh-script-panel__optin-text">Opt in on ${escapeHtml(BRAND.site)} to help power shared tools like the unfocused chain timer and Player Spy (public Torn data only).</span>
       <a class="nfh-script-panel__optin-link" href="${escapeHtml(BRAND.url)}/user" target="_blank" rel="noopener noreferrer">Open settings</a>
     </div></div>`;
-    panel2.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
-    panel2.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
-    return panel2;
+    panel3.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
+    panel3.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
+    return panel3;
   }
-  function init2() {
+  function init3() {
     if (!listenersRegistered) {
       listenersRegistered = true;
       onUserRoleRefreshed(syncOptInPrompt);
@@ -2766,44 +3433,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       LogInfo("Faction control buttons inserted");
     } });
   }
-  var faction_buttons_default = { name: "faction-buttons", pages: [PageType.FactionControl], init: init2 };
-  var nonce;
-  function pageNonce() {
-    if (nonce !== void 0) return nonce;
-    nonce = null;
-    for (const script of document.querySelectorAll("script")) {
-      const value = script.nonce || script.getAttribute("nonce");
-      if (value) {
-        nonce = value;
-        break;
-      }
-    }
-    return nonce;
-  }
-  function runInPage(source) {
-    const tag = document.createElement("script");
-    const value = pageNonce();
-    if (value) {
-      tag.nonce = value;
-      tag.setAttribute("nonce", value);
-    }
-    tag.textContent = source;
-    (document.head || document.documentElement).appendChild(tag);
-    tag.remove();
-  }
-  function pageWindow() {
-    try {
-      if (typeof unsafeWindow !== "undefined" && unsafeWindow) return unsafeWindow;
-    } catch (error) {
-    }
-    return window;
-  }
-  var REQUEST = "nfh:editor-request";
-  var RESPONSE = "nfh:editor-response";
-  var TIMEOUT_MS = 1500;
+  var faction_buttons_default = { name: "faction-buttons", pages: [PageType.FactionControl], init: init3 };
+  var REQUEST2 = "nfh:editor-request";
+  var RESPONSE2 = "nfh:editor-response";
+  var TIMEOUT_MS2 = 1500;
   var bridgeInstalled = false;
-  var nextId = 1;
-  function pageBridge(requestEvent, responseEvent) {
+  var nextId2 = 1;
+  function pageBridge2(requestEvent, responseEvent) {
     if (window.__nfhEditorBridge) return;
     window.__nfhEditorBridge = true;
     document.documentElement.setAttribute("data-nfh-editor-bridge", "1");
@@ -2851,7 +3487,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (bridgeInstalled) return;
     bridgeInstalled = true;
     try {
-      runInPage(`(${pageBridge.toString()})(${JSON.stringify(REQUEST)}, ${JSON.stringify(RESPONSE)});`);
+      runInPage(`(${pageBridge2.toString()})(${JSON.stringify(REQUEST2)}, ${JSON.stringify(RESPONSE2)});`);
     } catch (error) {
     }
   }
@@ -2874,12 +3510,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function ask(elementId, op, html) {
     installBridge();
     if (!document.documentElement.hasAttribute("data-nfh-editor-bridge")) return Promise.reject(new Error("The page script did not run."));
-    const id = nextId++;
+    const id = nextId2++;
     return new Promise((resolve, reject) => {
       const timer3 = setTimeout(() => {
-        document.removeEventListener(RESPONSE, listener);
+        document.removeEventListener(RESPONSE2, listener);
         reject(new Error("The editor did not answer."));
-      }, TIMEOUT_MS);
+      }, TIMEOUT_MS2);
       function listener(event) {
         let answer;
         try {
@@ -2889,12 +3525,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
         if (answer.id !== id) return;
         clearTimeout(timer3);
-        document.removeEventListener(RESPONSE, listener);
+        document.removeEventListener(RESPONSE2, listener);
         if (answer.ok) resolve(answer);
         else reject(new Error(answer.error || "The editor refused."));
       }
-      document.addEventListener(RESPONSE, listener);
-      document.dispatchEvent(new CustomEvent(REQUEST, { detail: JSON.stringify({ id, op, elementId, html }) }));
+      document.addEventListener(RESPONSE2, listener);
+      document.dispatchEvent(new CustomEvent(REQUEST2, { detail: JSON.stringify({ id, op, elementId, html }) }));
     });
   }
   function findEditor(root3) {
@@ -3095,7 +3731,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var CACHE_MS = 10 * 60 * 1e3;
   var DENIED_MS = 12 * 60 * 60 * 1e3;
   var KICK_WAIT_MS = 30 * 1e3;
-  var state2 = { data: null, loading: null, open: /* @__PURE__ */ new Set(), pendingKick: null, offer: null };
+  var state3 = { data: null, loading: null, open: /* @__PURE__ */ new Set(), pendingKick: null, offer: null };
   var observer = null;
   var observedRoot = null;
   var timer = null;
@@ -3114,17 +3750,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function load2() {
-    if (state2.data) return state2.data;
-    if (state2.loading) return state2.loading;
+    if (state3.data) return state3.data;
+    if (state3.loading) return state3.loading;
     const denied = readJson3(__editionStorage, DENIED_KEY);
     if (denied && Date.now() - denied < DENIED_MS) return null;
     const cached = readJson3(__editionStorage, CACHE_KEY2);
     if (cached && Date.now() - cached.at < CACHE_MS) {
-      state2.data = cached.data;
-      return state2.data;
+      state3.data = cached.data;
+      return state3.data;
     }
-    state2.loading = api("/faction-monitor/members").then((data) => {
-      state2.data = data;
+    state3.loading = api("/faction-monitor/members").then((data) => {
+      state3.data = data;
       writeJson(__editionStorage, CACHE_KEY2, { at: Date.now(), data });
       return data;
     }).catch((error) => {
@@ -3132,12 +3768,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       LogInfo("[kick-risk]", error);
       return null;
     }).finally(() => {
-      state2.loading = null;
+      state3.loading = null;
       schedule();
     });
-    return state2.loading;
+    return state3.loading;
   }
-  var memberById = (id) => (state2.data?.members || []).find((member) => member.player_id === Number(id)) || null;
+  var memberById = (id) => (state3.data?.members || []).find((member) => member.player_id === Number(id)) || null;
   function rows(root3) {
     return [...root3.querySelectorAll('[class*="rowWrapper___"]')].map((element) => {
       const link = element.querySelector('[class*="member___"] a[href*="profiles.php?XID="]');
@@ -3145,7 +3781,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       return { element, id, name: link ? link.textContent.trim() : null };
     });
   }
-  var hasModel = () => state2.data?.has_kick_risk !== false;
+  var hasModel = () => state3.data?.has_kick_risk !== false;
   var belowTarget = (member) => [...member.stats, ...member.missed].filter((stat) => stat.below_target).length;
   function badgeHtml(member) {
     if (!hasModel()) {
@@ -3171,7 +3807,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         badge.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          state2.open.has(row2.id) ? state2.open.delete(row2.id) : state2.open.add(row2.id);
+          state3.open.has(row2.id) ? state3.open.delete(row2.id) : state3.open.add(row2.id);
           schedule(0);
         });
         host.appendChild(badge);
@@ -3195,7 +3831,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         chip.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
-          state2.open.has(row2.id) ? state2.open.delete(row2.id) : state2.open.add(row2.id);
+          state3.open.has(row2.id) ? state3.open.delete(row2.id) : state3.open.add(row2.id);
           schedule(0);
         });
       }
@@ -3213,14 +3849,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       chip.setAttribute("aria-label", title);
     }
     let detail = row2.element.querySelector(":scope > .nfh-kr-detail");
-    if (member && state2.open.has(row2.id)) {
+    if (member && state3.open.has(row2.id)) {
       const html = detailHtml(member);
       if (!detail) {
         detail = document.createElement("div");
         detail.className = "nfh-cw nfh-kr-detail";
         detail.addEventListener("click", (event) => {
           if (event.target.closest('[data-kr="close"]')) {
-            state2.open.delete(row2.id);
+            state3.open.delete(row2.id);
             schedule(0);
           }
         });
@@ -3239,23 +3875,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function riskHtml(member) {
     const days = daysSince(member.last_action_at);
-    const parts = [];
+    const parts2 = [];
     if (member.departure_risk !== null && member.departure_risk !== void 0) {
       const delta = deltaText(member.risk_delta);
-      parts.push(`<span class="nfh-kr-stat"><span class="nfh-cw-muted">Leave risk</span> <strong>${escapeHtml(Math.round(member.departure_risk))}%</strong>${delta ? ` <span class="nfh-cw-muted" title="Change in the member's overall risk since the run before">${escapeHtml(delta)}</span>` : ""}</span>`);
+      parts2.push(`<span class="nfh-kr-stat"><span class="nfh-cw-muted">Leave risk</span> <strong>${escapeHtml(Math.round(member.departure_risk))}%</strong>${delta ? ` <span class="nfh-cw-muted" title="Change in the member's overall risk since the run before">${escapeHtml(delta)}</span>` : ""}</span>`);
     }
     if (member.last_action_at !== void 0) {
       const at = member.last_action_at ? ` title="${escapeHtml(member.last_action_at.replace("T", " ").replace(/:\d\dZ$/, " TCT"))}"` : "";
-      parts.push(`<span class="nfh-kr-stat${awayTier(days) ? " nfh-kr-stat--below" : ""}"${at}><span class="nfh-cw-muted">Last online</span> <strong>${escapeHtml(lastOnlineText(days))}</strong></span>`);
+      parts2.push(`<span class="nfh-kr-stat${awayTier(days) ? " nfh-kr-stat--below" : ""}"${at}><span class="nfh-cw-muted">Last online</span> <strong>${escapeHtml(lastOnlineText(days))}</strong></span>`);
     }
     const why = (label, reasons) => reasons && reasons.length ? `<div class="nfh-kr-why"><span class="nfh-cw-muted">${label}:</span> ${escapeHtml(reasonsText(reasons))}</div>` : "";
-    const line = parts.length ? `<div class="nfh-kr-stats">${parts.join("")}</div>` : "";
+    const line = parts2.length ? `<div class="nfh-kr-stats">${parts2.join("")}</div>` : "";
     return line + why("Kick risk raised by", member.kick_reasons) + why("Leave risk raised by", member.departure_reasons);
   }
   function detailHtml(member) {
     const stats = member.stats.map((stat) => statHtml(stat, stat.key === "avg_daily_energy_spend_7" ? member.energy_change_pct : void 0)).join("");
     const missed = member.missed.length ? `<div class="nfh-kr-missed"><span class="nfh-cw-muted">Below target:</span> ${member.missed.map((stat) => statHtml(stat)).join("")}</div>` : "";
-    const monitor = state2.data?.monitor_url ? `<a href="${escapeHtml(state2.data.monitor_url)}" target="_blank" rel="noopener">Full monitor ↗</a>` : "";
+    const monitor = state3.data?.monitor_url ? `<a href="${escapeHtml(state3.data.monitor_url)}" target="_blank" rel="noopener">Full monitor ↗</a>` : "";
     const kick = !hasModel() ? "Faction monitor" : member.kick_risk === null || member.kick_risk === void 0 ? "No kick risk score" : `Kick risk ${Math.round(member.kick_risk)}%`;
     return `<div class="nfh-cw-bar nfh-kr-detail-head"><span class="nfh-cw-toggle">${kick}</span>
       <span class="nfh-cw-status">${member.kick_risk_note && member.departure_risk === void 0 ? escapeHtml(member.kick_risk_note) : ""}</span>
@@ -3277,7 +3913,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else if (reason) {
       html = `<span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text nfh-kr-reason"><b>Suggested reason:</b> ${escapeHtml(reason)}</span>
       <span class="nfh-kr-kick-end"><button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-kr="fill">Fill in</button>
-      ${state2.data?.monitor_url ? `<a href="${escapeHtml(state2.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state2.data.has_targets ? "Targets" : "Set targets"} ↗</a>` : ""}</span>`;
+      ${state3.data?.monitor_url ? `<a href="${escapeHtml(state3.data.monitor_url)}" target="_blank" rel="noopener" title="Targets are set on the faction monitor">${state3.data.has_targets ? "Targets" : "Set targets"} ↗</a>` : ""}</span>`;
     } else {
       area?.remove();
       return;
@@ -3312,49 +3948,49 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!row2?.id) return;
       const input = element.querySelector('input[class*="reasonInput___"]');
       const member = memberById(row2.id);
-      state2.pendingKick = { id: row2.id, name: row2.name, reason: input?.value.trim() || (member ? kickReason(member) : ""), at: Date.now() };
+      state3.pendingKick = { id: row2.id, name: row2.name, reason: input?.value.trim() || (member ? kickReason(member) : ""), at: Date.now() };
     }, true);
   }
   function checkKick(root3) {
-    const pending4 = state2.pendingKick;
+    const pending4 = state3.pendingKick;
     if (!pending4) return;
     if (Date.now() - pending4.at > KICK_WAIT_MS) {
-      state2.pendingKick = null;
+      state3.pendingKick = null;
       return;
     }
     if (rows(root3).some((row2) => row2.id === pending4.id)) return;
-    state2.pendingKick = null;
+    state3.pendingKick = null;
     if (!allowed("faction.blacklist")) return;
-    state2.offer = { id: pending4.id, name: pending4.name, reason: pending4.reason, welcome: false, busy: false, done: false, error: null };
+    state3.offer = { id: pending4.id, name: pending4.name, reason: pending4.reason, welcome: false, busy: false, done: false, error: null };
   }
   function renderOffer(root3) {
-    let panel2 = document.getElementById("nfh-kr-blacklist");
-    const offer = state2.offer;
+    let panel3 = document.getElementById("nfh-kr-blacklist");
+    const offer = state3.offer;
     if (!offer) {
-      panel2?.remove();
+      panel3?.remove();
       return;
     }
-    if (!panel2) {
-      panel2 = document.createElement("div");
-      panel2.id = "nfh-kr-blacklist";
-      panel2.className = "nfh-cw nfh-kr-offer";
-      panel2.addEventListener("click", onOfferClick);
-      panel2.addEventListener("input", (event) => {
+    if (!panel3) {
+      panel3 = document.createElement("div");
+      panel3.id = "nfh-kr-blacklist";
+      panel3.className = "nfh-cw nfh-kr-offer";
+      panel3.addEventListener("click", onOfferClick);
+      panel3.addEventListener("input", (event) => {
         if (event.target.dataset.kr === "reason") offer.reason = event.target.value;
         if (event.target.dataset.kr === "welcome") offer.welcome = event.target.checked;
       });
-      root3.parentElement.insertBefore(panel2, root3);
+      root3.parentElement.insertBefore(panel3, root3);
     }
     const name = escapeHtml(offer.name || `#${offer.id}`);
     if (offer.done) {
-      panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status"></span>
+      panel3.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status"></span>
       <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">✕</button></div>
       <div class="nfh-kr-body"><div class="nfh-msg nfh-msg--success"><span class="nfh-msg__mark" aria-hidden="true">✓</span><span class="nfh-msg__text nfh-cw-ok">Added ${name} to the faction blacklist.</span></div></div>`;
       return;
     }
-    if (panel2.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
+    if (panel3.querySelector('[data-kr="reason"]') && !offer.error && !offer.refresh) return;
     offer.refresh = false;
-    panel2.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status">${name} was kicked</span>
+    panel3.innerHTML = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Faction blacklist</span><span class="nfh-cw-status">${name} was kicked</span>
       <button type="button" class="nfh-cw-btn" data-kr="dismiss" aria-label="Dismiss">✕</button></div>
     <div class="nfh-kr-body"><div class="nfh-kr-block nfh-kr-offer-body">
       <div><strong>${name} was kicked.</strong> Add them to the faction blacklist?</div>
@@ -3367,10 +4003,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function onOfferClick(event) {
     const action = event.target.closest("[data-kr]")?.dataset.kr;
-    const offer = state2.offer;
+    const offer = state3.offer;
     if (!offer) return;
     if (action === "dismiss") {
-      state2.offer = null;
+      state3.offer = null;
       schedule(0);
     } else if (action === "blacklist" && !offer.busy) {
       if (!offer.reason.trim()) {
@@ -3400,7 +4036,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const root3 = document.querySelector(ROOT);
     if (!root3) return;
     checkKick(root3);
-    if (state2.data) for (const row2 of rows(root3)) decorateRow(row2);
+    if (state3.data) for (const row2 of rows(root3)) decorateRow(row2);
     renderOffer(root3);
   }
   function crimeOf(playerId) {
@@ -3639,8 +4275,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const fine of unpaid) {
       totals[fine.currency] = (totals[fine.currency] || 0) + (fine.amount || 0);
     }
-    const parts = Object.entries(totals).map(([currency, amount]) => currency === "cash" ? `$${amount.toLocaleString("en-US")}` : `${amount.toLocaleString("en-US")} points`);
-    return `You owe ${parts.join(" and ")} in OC fines (${unpaid.length} unpaid).`;
+    const parts2 = Object.entries(totals).map(([currency, amount]) => currency === "cash" ? `$${amount.toLocaleString("en-US")}` : `${amount.toLocaleString("en-US")} points`);
+    return `You owe ${parts2.join(" and ")} in OC fines (${unpaid.length} unpaid).`;
   }
   function fineChipLabel(fine) {
     return [fine.player_name || `[${fine.player_id}]`, fine.penalty, fine.reason].filter(Boolean).join(" · ");
@@ -3708,33 +4344,33 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function scopeSelect(field, selected) {
     return `<select class="nfh-cw-input" data-field="${field}" aria-label="Where it shows">${Object.entries(SCOPE_LABELS).map(([value, label]) => `<option value="${value}"${value === selected ? " selected" : ""}>${label}</option>`).join("")}</select>`;
   }
-  function formHtml(state8) {
-    const form = state8.form;
+  function formHtml(state9) {
+    const form = state9.form;
     if (!form) return "";
     if (form.mode === "save") {
       return `<div class="nfh-mt-form">
       <input type="text" class="nfh-cw-input" data-field="name" maxlength="80" placeholder="Template name" value="${escapeHtml(form.name)}">
       <label class="nfh-cw-muted">Show in ${scopeSelect("scope", form.scope)}</label>
-      ${button2("save-confirm", state8.busy ? "Saving…" : "Save template", { primary: true, disabled: state8.busy })}${button2("form-cancel", "Cancel")}
-      <div class="nfh-cw-muted nfh-mt-note">Saves the message as it is in the editor${state8.hasSubject ? ", and the subject" : ""}. Only you can see your templates.</div>
+      ${button2("save-confirm", state9.busy ? "Saving…" : "Save template", { primary: true, disabled: state9.busy })}${button2("form-cancel", "Cancel")}
+      <div class="nfh-cw-muted nfh-mt-note">Saves the message as it is in the editor${state9.hasSubject ? ", and the subject" : ""}. Only you can see your templates.</div>
     </div>`;
     }
     return `<div class="nfh-mt-form">
     <input type="text" class="nfh-cw-input" data-field="name" maxlength="80" value="${escapeHtml(form.name)}" aria-label="Template name">
     <label class="nfh-cw-muted">Show in ${scopeSelect("scope", form.scope)}</label>
-    ${button2("rename-confirm", "Save", { primary: true, id: form.id, disabled: state8.busy })}${button2("form-cancel", "Cancel")}
+    ${button2("rename-confirm", "Save", { primary: true, id: form.id, disabled: state9.busy })}${button2("form-cancel", "Cancel")}
   </div>`;
   }
-  function confirmHtml(state8) {
-    const confirm2 = state8.confirm;
+  function confirmHtml(state9) {
+    const confirm2 = state9.confirm;
     if (!confirm2) return "";
     return `<div class="nfh-mt-confirm"><span>${escapeHtml(confirm2.text)}</span>
-    ${button2("confirm-yes", escapeHtml(confirm2.yes), { primary: true, disabled: state8.busy })}${button2("confirm-no", "Cancel")}</div>`;
+    ${button2("confirm-yes", escapeHtml(confirm2.yes), { primary: true, disabled: state9.busy })}${button2("confirm-no", "Cancel")}</div>`;
   }
-  function helpHtml(state8) {
-    if (!state8.help) return "";
-    const rows2 = PLACEHOLDERS.filter((placeholder) => !placeholder.where || placeholder.where === state8.page).map((placeholder) => `<li><code>{${placeholder.key}}</code> ${escapeHtml(placeholder.label)}</li>`).join("");
-    const recipient = state8.page === "messages" ? " Pick the recipient before you use a template with <code>{name}</code> or <code>{id}</code>." : "";
+  function helpHtml(state9) {
+    if (!state9.help) return "";
+    const rows2 = PLACEHOLDERS.filter((placeholder) => !placeholder.where || placeholder.where === state9.page).map((placeholder) => `<li><code>{${placeholder.key}}</code> ${escapeHtml(placeholder.label)}</li>`).join("");
+    const recipient = state9.page === "messages" ? " Pick the recipient before you use a template with <code>{name}</code> or <code>{id}</code>." : "";
     return `<div class="nfh-mt-help">
     <div>Write these in a template (in the message or the subject) and they are filled in when you use it:</div>
     <ul>${rows2}</ul>
@@ -3742,10 +4378,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   </div>`;
   }
   var matches = (query, ...texts) => !query || texts.some((text) => String(text || "").toLowerCase().includes(query));
-  function allHtml(state8) {
-    if (!state8.open || !state8.list) return "";
-    const list = state8.list;
-    const query = state8.query.trim().toLowerCase();
+  function allHtml(state9) {
+    if (!state9.open || !state9.list) return "";
+    const list = state9.list;
+    const query = state9.query.trim().toLowerCase();
     const sections2 = [];
     const personal = (list.personal || []).filter((template) => matches(query, template.name, template.subject));
     sections2.push(`<div class="nfh-mt-section"><div class="nfh-mt-heading">Your templates</div>${personal.length ? personal.map((template) => `<div class="nfh-mt-row">
@@ -3783,39 +4419,39 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     const siteLink = list.links && list.links.faction_mail ? `<a href="${escapeHtml(list.links.faction_mail)}" target="_blank" rel="noopener">Faction mail on ${escapeHtml(BRAND.site)} ↗</a>` : "";
     return `<div class="nfh-mt-all">
-    <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state8.query)}">
+    <input type="search" class="nfh-cw-input nfh-mt-search" data-field="query" placeholder="Search templates" value="${escapeHtml(state9.query)}">
     ${sections2.join("")}
     ${siteLink ? `<div class="nfh-mt-foot">${siteLink}</div>` : ""}
   </div>`;
   }
-  function finesHtml(state8) {
-    const fines = state8.list && state8.list.fines || [];
-    if (state8.page !== "messages" || fines.length === 0) return "";
-    const to = state8.recipientId ? String(state8.recipientId) : null;
+  function finesHtml(state9) {
+    const fines = state9.list && state9.list.fines || [];
+    if (state9.page !== "messages" || fines.length === 0) return "";
+    const to = state9.recipientId ? String(state9.recipientId) : null;
     const sorted = [...fines].sort((a, b) => (String(b.player_id) === to) - (String(a.player_id) === to));
     return `<div class="nfh-mt-fines"><span class="nfh-mt-heading">Recent fines</span>${sorted.slice(0, 8).map((fine) => `<button type="button" class="nfh-cw-chip nfh-mt-chip nfh-mt-chip--fine${String(fine.player_id) === to ? " nfh-mt-chip--match" : ""}" data-act="use" data-kind="fine" data-id="${escapeHtml(fine.id)}" title="Put this fine's mail in the editor, addressed to them">${escapeHtml(fineChipLabel(fine))}</button>`).join("")}</div>`;
   }
-  function renderBar2(state8) {
-    const list = state8.list;
+  function renderBar2(state9) {
+    const list = state9.list;
     const total = list ? (list.personal || []).length + (list.faction || []).length : 0;
     const pins = list ? pinnedChips(list) : "";
-    const status = state8.loading ? `<span class="nfh-cw-muted">Loading…</span>` : state8.error && !list ? `<span class="nfh-cw-error">${escapeHtml(state8.error)}</span>` : pins || `<span class="nfh-cw-muted">${total ? "Pin templates (☆ in All) to show them here." : "Save a message to use it again later."}</span>`;
-    const message = state8.message ? `<div class="nfh-mt-message nfh-mt-message--${state8.message.tone}" role="status">${escapeHtml(state8.message.text)}${state8.sentFine ? ` ${button2("fine-mailed", "I sent it: mark mailed", { primary: true, id: state8.sentFine.id, disabled: state8.busy })}${button2("fine-dismiss", "Not yet")}` : ""}</div>` : "";
+    const status = state9.loading ? `<span class="nfh-cw-muted">Loading…</span>` : state9.error && !list ? `<span class="nfh-cw-error">${escapeHtml(state9.error)}</span>` : pins || `<span class="nfh-cw-muted">${total ? "Pin templates (☆ in All) to show them here." : "Save a message to use it again later."}</span>`;
+    const message = state9.message ? `<div class="nfh-mt-message nfh-mt-message--${state9.message.tone}" role="status">${escapeHtml(state9.message.text)}${state9.sentFine ? ` ${button2("fine-mailed", "I sent it: mark mailed", { primary: true, id: state9.sentFine.id, disabled: state9.busy })}${button2("fine-dismiss", "Not yet")}` : ""}</div>` : "";
     return `<div class="nfh-cw-bar nfh-mt-bar">
       <span class="nfh-mt-title">Templates</span>
       <span class="nfh-mt-pins">${status}</span>
       <span class="nfh-cw-actions nfh-mt-buttons">
-        ${button2("toggle-all", `All${total ? ` (${total})` : ""} ${state8.open ? "▴" : "▾"}`, { disabled: !list })}
-        ${button2("save", state8.form?.mode === "save" ? "Save template" : "Save", { disabled: state8.busy || !list, primary: state8.form?.mode === "save" })}
+        ${button2("toggle-all", `All${total ? ` (${total})` : ""} ${state9.open ? "▴" : "▾"}`, { disabled: !list })}
+        ${button2("save", state9.form?.mode === "save" ? "Save template" : "Save", { disabled: state9.busy || !list, primary: state9.form?.mode === "save" })}
         ${button2("help", "?", { title: "Placeholders you can use", extra: ' aria-label="Placeholders"' })}
       </span>
     </div>
-    ${finesHtml(state8)}${message}${confirmHtml(state8)}${formHtml(state8)}${helpHtml(state8)}${allHtml(state8)}`;
+    ${finesHtml(state9)}${message}${confirmHtml(state9)}${formHtml(state9)}${helpHtml(state9)}${allHtml(state9)}`;
   }
   var BAR_ID = "nfh-mail-templates";
   var PAGES = { messages: { container: "#editor-form", anchor: (container) => container.closest(".mailbox-container") || container, root: () => document.getElementById("editor-form"), subject: (root3) => root3 && root3.querySelector('input[name="subject"]'), recipient: (root3) => root3 && root3.querySelector('input[name="sendto"]') }, newsletter: { container: "#react-root-faction-newsletter", anchor: (container) => container, root: () => document.getElementById("react-root-faction-newsletter"), subject: (root3) => root3 && root3.querySelector('input[class*="titleField"]'), recipient: () => null } };
-  var state3 = freshState(null);
-  function freshState(page) {
+  var state4 = freshState2(null);
+  function freshState2(page) {
     return { page, list: null, loading: false, error: null, open: false, query: "", form: null, confirm: null, help: false, message: null, busy: false, hasSubject: false, sentFine: null };
   }
   function currentPage() {
@@ -3827,17 +4463,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function bar() {
     return document.getElementById(BAR_ID);
   }
-  function render3() {
+  function render4() {
     const element = bar();
     if (!element) return;
     const focused = document.activeElement && element.contains(document.activeElement) ? document.activeElement.dataset.field : null;
     const caret = focused && document.activeElement.selectionStart;
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const subject = page && page.subject(page.root());
-    state3.hasSubject = !!(subject && subject.value.trim());
+    state4.hasSubject = !!(subject && subject.value.trim());
     const recipient = page && page.recipient(page.root());
-    state3.recipientId = parseRecipient(recipient?.value).id || (/[?&]XID=(\d+)/.exec(window.location.hash) || [])[1] || null;
-    element.innerHTML = renderBar2(state3);
+    state4.recipientId = parseRecipient(recipient?.value).id || (/[?&]XID=(\d+)/.exec(window.location.hash) || [])[1] || null;
+    element.innerHTML = renderBar2(state4);
     if (focused) {
       const input = element.querySelector(`[data-field="${focused}"]`);
       if (input) {
@@ -3847,8 +4483,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function say(tone, text) {
-    state3.message = { tone, text };
-    render3();
+    state4.message = { tone, text };
+    render4();
   }
   function describeError(error) {
     if (error instanceof ApiError) {
@@ -3862,27 +4498,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function load3(force = false) {
     if (connectionState() === "missing") {
-      state3.error = `Connect the script to ${BRAND.site} to use templates.`;
-      render3();
+      state4.error = `Connect the script to ${BRAND.site} to use templates.`;
+      render4();
       return;
     }
-    state3.loading = !state3.list;
-    render3();
+    state4.loading = !state4.list;
+    render4();
     try {
-      state3.list = await listTemplates(state3.page, { force });
-      state3.error = null;
+      state4.list = await listTemplates(state4.page, { force });
+      state4.error = null;
     } catch (error) {
-      state3.error = describeError(error);
+      state4.error = describeError(error);
     } finally {
-      state3.loading = false;
-      render3();
+      state4.loading = false;
+      render4();
     }
-    if (!force && state3.list) {
+    if (!force && state4.list) {
       try {
-        const latest = await listTemplates(state3.page, { maxAgeMs: RECHECK_MS });
-        if (latest !== state3.list) {
-          state3.list = latest;
-          render3();
+        const latest = await listTemplates(state4.page, { maxAgeMs: RECHECK_MS });
+        if (latest !== state4.list) {
+          state4.list = latest;
+          render4();
         }
       } catch (error) {
       }
@@ -3890,7 +4526,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   var RECHECK_MS = 30 * 1e3;
   function placeholderValues() {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const recipient = parseRecipient(page.recipient(page.root())?.value);
     const { date, time } = tornDate();
     return { name: recipient.name, id: recipient.id, me: getUserscriptUsersPlayerName() || null, myid: getUserscriptUsersPlayerId() || null, date, time };
@@ -3912,7 +4548,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return { name: message.subject || "the mail", subject: message.subject, html: message.html };
   }
   async function insert(content) {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const root3 = page.root();
     const editor = findEditor(root3);
     if (!editor) throw new Error("Torn's editor was not found on the page.");
@@ -3929,7 +4565,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       setInputValue(page.subject(root3), subject.text);
     }
     if (content.fine) {
-      state3.sentFine = content.fine;
+      state4.sentFine = content.fine;
       say("ok", `Put the mail for fine #${content.fine.id} in the editor, addressed to ${content.fine.player_name || content.fine.player_id}. Send it, then mark it as mailed.`);
       return;
     }
@@ -3942,10 +4578,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function use(kind, id, { replace = false } = {}) {
-    const editor = findEditor(PAGES[state3.page].root());
+    const editor = findEditor(PAGES[state4.page].root());
     if (!replace && editorHasContent(editor)) {
-      state3.confirm = { action: "use", kind, id, text: "Replace what is in the editor now?", yes: "Replace" };
-      render3();
+      state4.confirm = { action: "use", kind, id, text: "Replace what is in the editor now?", yes: "Replace" };
+      render4();
       return;
     }
     await busy(async () => {
@@ -3954,10 +4590,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
   }
   async function busy(work) {
-    if (state3.busy) return;
-    state3.busy = true;
-    state3.confirm = null;
-    render3();
+    if (state4.busy) return;
+    state4.busy = true;
+    state4.confirm = null;
+    render4();
     try {
       await work();
     } catch (error) {
@@ -3965,12 +4601,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       say("error", error instanceof ApiError || !error?.message ? describeError(error) : error.message);
       if (error instanceof ApiError && error.status === 404) load3(true);
     } finally {
-      state3.busy = false;
-      render3();
+      state4.busy = false;
+      render4();
     }
   }
   async function editorContents() {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const root3 = page.root();
     const editor = findEditor(root3);
     if (!editorHasContent(editor)) throw new Error("The editor is empty: write the message first.");
@@ -3979,72 +4615,72 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return { body: html, subject };
   }
   function findPersonal(id) {
-    return (state3.list?.personal || []).find((template) => String(template.id) === String(id));
+    return (state4.list?.personal || []).find((template) => String(template.id) === String(id));
   }
-  async function onClick3(event) {
+  async function onClick4(event) {
     const target = event.target.closest("[data-act]");
     if (!target || target.disabled) return;
     const { act: act2, id, kind } = target.dataset;
     switch (act2) {
       case "toggle-all":
-        state3.open = !state3.open;
-        if (state3.open) load3();
-        render3();
+        state4.open = !state4.open;
+        if (state4.open) load3();
+        render4();
         return;
       case "help":
-        state3.help = !state3.help;
-        render3();
+        state4.help = !state4.help;
+        render4();
         return;
       case "save":
-        if (state3.form?.mode === "save") return bar()?.querySelector('[data-act="save-confirm"]')?.click();
-        state3.form = { mode: "save", name: "", scope: state3.page };
-        state3.confirm = null;
-        render3();
+        if (state4.form?.mode === "save") return bar()?.querySelector('[data-act="save-confirm"]')?.click();
+        state4.form = { mode: "save", name: "", scope: state4.page };
+        state4.confirm = null;
+        render4();
         bar()?.querySelector('[data-field="name"]')?.focus();
         return;
       case "form-cancel":
       case "confirm-no":
-        state3.form = null;
-        state3.confirm = null;
-        render3();
+        state4.form = null;
+        state4.confirm = null;
+        render4();
         return;
       case "save-confirm":
-        if (!state3.form.name.trim()) return say("error", "Give the template a name.");
+        if (!state4.form.name.trim()) return say("error", "Give the template a name.");
         return busy(async () => {
           const contents = await editorContents();
-          await savePersonal({ name: state3.form.name.trim(), scope: state3.form.scope, ...contents });
-          const name = state3.form.name.trim();
-          state3.form = null;
+          await savePersonal({ name: state4.form.name.trim(), scope: state4.form.scope, ...contents });
+          const name = state4.form.name.trim();
+          state4.form = null;
           await load3(true);
           say("ok", `Saved "${name}". Pin it with ☆ under All to keep it on the bar.`);
         });
       case "rename": {
         const template = findPersonal(id);
         if (!template) return;
-        state3.form = { mode: "rename", id, name: template.name, scope: template.scope };
-        render3();
+        state4.form = { mode: "rename", id, name: template.name, scope: template.scope };
+        render4();
         return;
       }
       case "rename-confirm":
-        if (!state3.form.name.trim()) return say("error", "Give the template a name.");
+        if (!state4.form.name.trim()) return say("error", "Give the template a name.");
         return busy(async () => {
-          await updatePersonal(id, { name: state3.form.name.trim(), scope: state3.form.scope });
-          state3.form = null;
+          await updatePersonal(id, { name: state4.form.name.trim(), scope: state4.form.scope });
+          state4.form = null;
           await load3(true);
           say("ok", "Saved.");
         });
       case "overwrite": {
         const template = findPersonal(id);
         if (!template) return;
-        state3.confirm = { action: "overwrite", id, text: `Replace "${template.name}" with what is in the editor now?`, yes: "Update" };
-        render3();
+        state4.confirm = { action: "overwrite", id, text: `Replace "${template.name}" with what is in the editor now?`, yes: "Update" };
+        render4();
         return;
       }
       case "delete": {
         const template = findPersonal(id);
         if (!template) return;
-        state3.confirm = { action: "delete", id, text: `Delete "${template.name}"? This can't be undone.`, yes: "Delete" };
-        render3();
+        state4.confirm = { action: "delete", id, text: `Delete "${template.name}"? This can't be undone.`, yes: "Delete" };
+        render4();
         return;
       }
       case "confirm-yes":
@@ -4052,7 +4688,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       case "pin":
         return busy(async () => {
           if (kind === "faction") {
-            const template = (state3.list?.faction || []).find((entry) => String(entry.id) === String(id));
+            const template = (state4.list?.faction || []).find((entry) => String(entry.id) === String(id));
             await pinFaction(id, !template?.pinned);
           } else {
             await updatePersonal(id, { pinned: !findPersonal(id)?.pinned });
@@ -4064,20 +4700,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       case "fine-mailed":
         return busy(async () => {
           await markFineMailed(id);
-          state3.sentFine = null;
+          state4.sentFine = null;
           await load3(true);
           say("ok", `Fine #${id} marked as mailed.`);
         });
       case "fine-dismiss":
-        state3.sentFine = null;
-        state3.message = null;
-        render3();
+        state4.sentFine = null;
+        state4.message = null;
+        render4();
         return;
       default:
     }
   }
   async function confirmed() {
-    const confirm2 = state3.confirm;
+    const confirm2 = state4.confirm;
     if (!confirm2) return;
     if (confirm2.action === "use") return use(confirm2.kind, confirm2.id, { replace: true });
     if (confirm2.action === "overwrite") {
@@ -4100,31 +4736,31 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const field = event.target.dataset.field;
     if (!field) return;
     if (field === "query") {
-      state3.query = event.target.value;
-      render3();
-    } else if (state3.form && (field === "name" || field === "scope")) {
-      state3.form[field] = event.target.value;
+      state4.query = event.target.value;
+      render4();
+    } else if (state4.form && (field === "name" || field === "scope")) {
+      state4.form[field] = event.target.value;
     }
   }
   function onKeydown(event) {
-    if (event.key !== "Enter" || !state3.form || event.target.dataset.field !== "name") return;
+    if (event.key !== "Enter" || !state4.form || event.target.dataset.field !== "name") return;
     event.preventDefault();
-    bar()?.querySelector(state3.form.mode === "save" ? '[data-act="save-confirm"]' : '[data-act="rename-confirm"]')?.click();
+    bar()?.querySelector(state4.form.mode === "save" ? '[data-act="save-confirm"]' : '[data-act="rename-confirm"]')?.click();
   }
   function mount2(container) {
-    const page = PAGES[state3.page];
+    const page = PAGES[state4.page];
     const element = document.createElement("div");
     element.id = BAR_ID;
     element.className = "nfh-cw nfh-mt";
-    element.dataset.page = state3.page;
-    element.addEventListener("click", onClick3);
+    element.dataset.page = state4.page;
+    element.addEventListener("click", onClick4);
     element.addEventListener("input", onInput2);
     element.addEventListener("change", onInput2);
     element.addEventListener("keydown", onKeydown);
     const anchor = page.anchor(container);
     anchor.parentNode.insertBefore(element, anchor);
-    render3();
-    if (!state3.list) load3();
+    render4();
+    if (!state4.list) load3();
   }
   var mail_templates_default = { name: "Mail templates", pages: [PageType.Messages, PageType.FactionNewsletter], init() {
     const page = currentPage();
@@ -4132,7 +4768,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar()?.remove();
       return;
     }
-    if (state3.page !== page) Object.assign(state3, freshState(page));
+    if (state4.page !== page) Object.assign(state4, freshState2(page));
     ensureInjected({ containerSelector: PAGES[page].container, isPresent: () => bar()?.dataset.page === page, inject: (container) => {
       bar()?.remove();
       mount2(container);
@@ -4160,38 +4796,38 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (!wanted.has(child)) child.remove();
       }
     }
-    for (const block2 of blocks2) {
-      if (!block2.parentElement || block2.parentElement !== left && block2.parentElement !== right) left.appendChild(block2);
+    for (const block3 of blocks2) {
+      if (!block3.parentElement || block3.parentElement !== left && block3.parentElement !== right) left.appendChild(block3);
     }
     const narrow = flow.clientWidth > 0 && flow.clientWidth < NARROW_PX;
-    const focused = blocks2.find((block2) => block2.contains(document.activeElement));
+    const focused = blocks2.find((block3) => block3.contains(document.activeElement));
     const target = [[], []];
     const height = [0, 0];
-    for (const block2 of blocks2) {
+    for (const block3 of blocks2) {
       let side;
       if (narrow) side = 0;
-      else if (block2 === focused) side = block2.parentElement === right ? 1 : 0;
+      else if (block3 === focused) side = block3.parentElement === right ? 1 : 0;
       else side = height[1] < height[0] ? 1 : 0;
-      target[side].push(block2);
-      height[side] += block2.offsetHeight + 8;
+      target[side].push(block3);
+      height[side] += block3.offsetHeight + 8;
     }
     for (const [index, col] of [left, right].entries()) {
       const current2 = [...col.children];
       const want = target[index];
       if (current2.length === want.length && current2.every((child, i) => child === want[i])) continue;
-      for (const block2 of want) {
-        if (block2 === focused && block2.parentElement === col) continue;
-        col.appendChild(block2);
+      for (const block3 of want) {
+        if (block3 === focused && block3.parentElement === col) continue;
+        col.appendChild(block3);
       }
     }
     flow.classList.toggle("nfh-flow--single", target[1].length === 0);
     flow.hidden = blocks2.length === 0;
   }
-  var PANEL_ID = "nfh-profile-panel";
+  var PANEL_ID2 = "nfh-profile-panel";
   var ANCHOR = ".profile-wrapper";
   var sections = /* @__PURE__ */ new Map();
   var blocks = /* @__PURE__ */ new Map();
-  var panel = null;
+  var panel2 = null;
   var panelPlayer = null;
   var mounting = null;
   var renderQueued = false;
@@ -4200,8 +4836,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var ICONS = { danger: '<path d="M12 5v9"></path><path d="M12 19h.01"></path>', warning: '<path d="M12 5v9"></path><path d="M12 19h.01"></path>', info: '<path d="M12 5v14"></path><path d="M5 12h14"></path>', success: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>' };
   var COG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>';
   onSettingsChanged(() => {
-    if (panel && panel.root.isConnected) {
-      placePanel(panel.root);
+    if (panel2 && panel2.root.isConnected) {
+      placePanel(panel2.root);
     }
     scheduleRender();
   });
@@ -4215,7 +4851,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     settingsOpener = open;
   }
   function settingsHost() {
-    return panel ? panel.settings : null;
+    return panel2 ? panel2.settings : null;
   }
   function refreshPanel() {
     scheduleRender();
@@ -4226,8 +4862,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       sections.clear();
       blocks.clear();
       viewOverride = null;
-      if (panel) panel.root.remove();
-      panel = null;
+      if (panel2) panel2.root.remove();
+      panel2 = null;
     }
     panelPlayer = playerId;
   }
@@ -4238,11 +4874,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       renderQueued = false;
       if (!IsPage(PageType.Profile)) return;
       if (!hasContent()) {
-        if (panel) panel.root.remove();
+        if (panel2) panel2.root.remove();
         return;
       }
       if (!await ensurePanel()) return;
-      render4();
+      render5();
     });
   }
   function hasContent() {
@@ -4252,23 +4888,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return false;
   }
   async function ensurePanel() {
-    if (panel && panel.root.isConnected) return true;
-    if (panel && !panel.root.isConnected) {
+    if (panel2 && panel2.root.isConnected) return true;
+    if (panel2 && !panel2.root.isConnected) {
       const anchor = document.querySelector(ANCHOR);
       if (anchor) {
-        placePanel(panel.root);
+        placePanel(panel2.root);
         return true;
       }
     }
     if (!mounting) {
       mounting = waitForElm(ANCHOR).then(() => {
         mounting = null;
-        if (!panel) panel = buildPanel2();
-        placePanel(panel.root);
+        if (!panel2) panel2 = buildPanel2();
+        placePanel(panel2.root);
       });
     }
     await mounting;
-    return Boolean(panel);
+    return Boolean(panel2);
   }
   function placePanel(root3) {
     const anchor = document.querySelector(ANCHOR);
@@ -4281,7 +4917,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function buildPanel2() {
     const root3 = document.createElement("section");
-    root3.id = PANEL_ID;
+    root3.id = PANEL_ID2;
     root3.className = "nfh-panel nfh-pp";
     root3.setAttribute("aria-label", BRAND.panel);
     root3.innerHTML = `
@@ -4302,7 +4938,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const view2 = root3.querySelector('[data-pp="view"]');
     view2.addEventListener("click", () => {
       viewOverride = !root3.classList.contains("nfh-panel--compact");
-      render4();
+      render5();
     });
     root3.querySelector('[data-pp="settings"]').addEventListener("click", () => {
       if (settingsOpener) settingsOpener();
@@ -4320,13 +4956,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function ordered() {
     return [...sections.entries()].sort((a, b) => (a[1].order ?? 50) - (b[1].order ?? 50));
   }
-  function render4() {
-    if (!panel) return;
+  function render5() {
+    if (!panel2) return;
     const list = ordered();
-    panel.messages.replaceChildren(...list.filter(([, spec]) => spec.message).map(([key, spec]) => messageElement(key, spec.message)));
-    const facts = list.filter(([, spec]) => spec.fact);
-    panel.facts.hidden = facts.length === 0;
-    panel.facts.replaceChildren(...facts.flatMap(([key, spec]) => factElements(key, spec.fact)));
+    panel2.messages.replaceChildren(...list.filter(([, spec]) => spec.message).map(([key, spec]) => messageElement(key, spec.message)));
+    const facts2 = list.filter(([, spec]) => spec.fact);
+    panel2.facts.hidden = facts2.length === 0;
+    panel2.facts.replaceChildren(...facts2.flatMap(([key, spec]) => factElements(key, spec.fact)));
     renderCompact(list);
     renderBlocks(list);
   }
@@ -4353,27 +4989,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function renderBlocks(list) {
     const wanted = list.filter(([, spec]) => spec.block);
     const keys = new Set(wanted.map(([key]) => key));
-    for (const [key, block2] of blocks) {
+    for (const [key, block3] of blocks) {
       if (!keys.has(key)) {
-        block2.element.remove();
+        block3.element.remove();
         blocks.delete(key);
       }
     }
     for (const [key, spec] of wanted) {
-      const block2 = blocks.get(key) || createBlock(key);
-      block2.title.textContent = spec.block.title;
-      block2.meta.textContent = spec.block.meta || "";
-      if (block2.content !== spec.block.body) {
-        block2.body.replaceChildren(spec.block.body);
-        block2.content = spec.block.body;
+      const block3 = blocks.get(key) || createBlock(key);
+      block3.title.textContent = spec.block.title;
+      block3.meta.textContent = spec.block.meta || "";
+      if (block3.content !== spec.block.body) {
+        block3.body.replaceChildren(spec.block.body);
+        block3.content = spec.block.body;
       }
     }
     layoutBlocks();
   }
   function layoutBlocks() {
-    if (!panel) return;
+    if (!panel2) return;
     const order = ordered().filter(([, spec]) => spec.block).map(([key]) => blocks.get(key)?.element).filter(Boolean);
-    balanceFlow(panel.flow, order);
+    balanceFlow(panel2.flow, order);
   }
   function createBlock(key) {
     const element = document.createElement("div");
@@ -4394,9 +5030,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (SettingsManager.isRememberCollapsed()) SettingsManager.setSectionCollapsed(key, !open);
       layoutBlocks();
     });
-    const block2 = { element, title: element.querySelector(".nfh-pp-block-title"), meta: element.querySelector(".nfh-block__meta"), body, content: null };
-    blocks.set(key, block2);
-    return block2;
+    const block3 = { element, title: element.querySelector(".nfh-pp-block-title"), meta: element.querySelector(".nfh-block__meta"), body, content: null };
+    blocks.set(key, block3);
+    return block3;
   }
   function isCompact(list) {
     if (viewOverride !== null) return viewOverride;
@@ -4407,10 +5043,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function renderCompact(list) {
     const compact = isCompact(list);
-    panel.root.classList.toggle("nfh-panel--compact", compact);
-    panel.view.textContent = compact ? "Expand" : "Compact";
-    panel.view.setAttribute("aria-pressed", String(compact));
-    panel.compact.hidden = !compact;
+    panel2.root.classList.toggle("nfh-panel--compact", compact);
+    panel2.view.textContent = compact ? "Expand" : "Compact";
+    panel2.view.setAttribute("aria-pressed", String(compact));
+    panel2.compact.hidden = !compact;
     if (!compact) return;
     const tags = list.flatMap(([, spec]) => spec.compact || []);
     const lines = list.map(([, spec]) => spec.compactLine).filter(Boolean);
@@ -4422,8 +5058,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       html += `<div class="nfh-pp-tags"><span class="nfh-tag">Nothing on record</span></div>`;
     }
     html += lines.map((line) => `<div class="nfh-pp-line">${line}</div>`).join("");
-    panel.compact.innerHTML = html;
-    panel.compact.hidden = html === "";
+    panel2.compact.innerHTML = html;
+    panel2.compact.hidden = html === "";
   }
   function describeError2(error, fallback) {
     if (error instanceof ApiError) {
@@ -4443,11 +5079,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-error">${escapeHtml(describeError2(error, `Couldn't reach ${BRAND.site}.`))}</div>`;
       return;
     }
-    const state8 = { reason: opts.reason && context.reasons.some((r) => r.key === opts.reason) ? opts.reason : "", crime: null, note: "", busy: false, error: null, issued: null };
-    state8.crime = state8.reason ? defaultCrimeFor(context, state8.reason, opts.crime ? opts.crime.id : null) : null;
-    const render9 = () => {
-      if (state8.issued) {
-        const fine = state8.issued;
+    const state9 = { reason: opts.reason && context.reasons.some((r) => r.key === opts.reason) ? opts.reason : "", crime: null, note: "", busy: false, error: null, issued: null };
+    state9.crime = state9.reason ? defaultCrimeFor(context, state9.reason, opts.crime ? opts.crime.id : null) : null;
+    const render10 = () => {
+      if (state9.issued) {
+        const fine = state9.issued;
         container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-done">
         ✅ ${fine.kind === "warning" ? "Warning" : "Fine"} #${escapeHtml(fine.id)}: ${escapeHtml(fine.reason_label)}, <strong>${escapeHtml(fine.penalty)}</strong>${fine.strike ? ` (strike ${escapeHtml(fine.strike)})` : ""}.
         <div class="nfh-ocf-actions">
@@ -4458,81 +5094,81 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       </div>`;
         return;
       }
-      const reason = context.reasons.find((r) => r.key === state8.reason);
+      const reason = context.reasons.find((r) => r.key === state9.reason);
       const choices = crimeChoices(context, opts.crime);
       const crimeField = !reason || reason.crime === "never" ? reason ? `<div class="nfh-cw-muted">This reason is about not being in a crime, so it names none.</div>` : "" : `<label class="nfh-ocf-field"><span>Crime</span><select class="nfh-cw-input" data-ocf="crime">
             <option value="">None</option>
-            ${choices.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === state8.crime ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}
+            ${choices.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === state9.crime ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}
           </select></label>`;
-      const quote = state8.reason ? quoteLine(context, state8.reason) : "";
+      const quote = state9.reason ? quoteLine(context, state9.reason) : "";
       container.innerHTML = `<div class="nfh-ocf-form">
       <div class="nfh-cw-muted">Fining <strong>${escapeHtml(context.player.name || opts.playerId)}</strong> in ${escapeHtml(context.faction.name)}</div>
       <label class="nfh-ocf-field"><span>Reason</span><select class="nfh-cw-input" data-ocf="reason">
         <option value="">Choose a reason…</option>
-        ${context.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state8.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
+        ${context.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state9.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
       </select></label>
       ${crimeField}
       <label class="nfh-ocf-field"><span>Note${reason && reason.note_required ? " (required)" : ""}</span>
-        <textarea class="nfh-cw-input" data-ocf="note" rows="2" maxlength="1000">${escapeHtml(state8.note)}</textarea></label>
+        <textarea class="nfh-cw-input" data-ocf="note" rows="2" maxlength="1000">${escapeHtml(state9.note)}</textarea></label>
       ${quote ? `<div class="nfh-ocf-quote">${escapeHtml(quote)}</div>` : ""}
-      ${state8.error ? `<div class="nfh-ocf-error">${escapeHtml(state8.error)}</div>` : ""}
+      ${state9.error ? `<div class="nfh-ocf-error">${escapeHtml(state9.error)}</div>` : ""}
       <div class="nfh-ocf-actions">
-        <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-ocf-act="issue"${state8.busy || !state8.reason ? " disabled" : ""}>${state8.busy ? "Issuing…" : "Issue"}</button>
+        <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-ocf-act="issue"${state9.busy || !state9.reason ? " disabled" : ""}>${state9.busy ? "Issuing…" : "Issue"}</button>
         <button type="button" class="nfh-cw-btn" data-ocf-act="close">Cancel</button>
       </div>
       ${(context.record || []).length ? recordHtml(context.record) : ""}
     </div>`;
     };
     const issue = async (force = false) => {
-      state8.busy = true;
-      state8.error = null;
-      render9();
+      state9.busy = true;
+      state9.error = null;
+      render10();
       try {
-        const payload = { player_id: Number(opts.playerId), faction_id: context.faction.id, reason: state8.reason, via: "script", details: opts.details || {} };
-        if (state8.crime) payload.crime_id = Number(state8.crime);
-        if (state8.note.trim()) payload.note = state8.note.trim();
+        const payload = { player_id: Number(opts.playerId), faction_id: context.faction.id, reason: state9.reason, via: "script", details: opts.details || {} };
+        if (state9.crime) payload.crime_id = Number(state9.crime);
+        if (state9.note.trim()) payload.note = state9.note.trim();
         if (force) payload.force = true;
         const result = await api("/oc-fines", { method: "POST", data: payload });
-        state8.issued = result.data;
+        state9.issued = result.data;
         document.dispatchEvent(new CustomEvent("nfh:oc-fine-issued"));
         LogInfo(`[oc-fines] issued fine ${result.data.id} to ${opts.playerId}`);
         if (opts.onIssued) opts.onIssued(result.data);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409 && !force) {
-          state8.error = `${describeError2(error, "Already fined.")} Press Issue again to give another anyway.`;
-          state8.forceNext = true;
+          state9.error = `${describeError2(error, "Already fined.")} Press Issue again to give another anyway.`;
+          state9.forceNext = true;
         } else {
-          state8.error = describeError2(error, "Couldn't issue the fine. Try again.");
+          state9.error = describeError2(error, "Couldn't issue the fine. Try again.");
         }
       }
-      state8.busy = false;
-      render9();
+      state9.busy = false;
+      render10();
     };
     container.onchange = (event) => {
       const field = event.target.getAttribute("data-ocf");
       if (field === "reason") {
-        state8.reason = event.target.value;
-        state8.crime = defaultCrimeFor(context, state8.reason, opts.crime ? opts.crime.id : null);
-        state8.forceNext = false;
-        render9();
+        state9.reason = event.target.value;
+        state9.crime = defaultCrimeFor(context, state9.reason, opts.crime ? opts.crime.id : null);
+        state9.forceNext = false;
+        render10();
       } else if (field === "crime") {
-        state8.crime = event.target.value || null;
+        state9.crime = event.target.value || null;
       }
     };
     container.oninput = (event) => {
-      if (event.target.getAttribute("data-ocf") === "note") state8.note = event.target.value;
+      if (event.target.getAttribute("data-ocf") === "note") state9.note = event.target.value;
     };
     container.onclick = (event) => {
       const act2 = event.target.closest("[data-ocf-act]");
       if (!act2) return;
-      if (act2.getAttribute("data-ocf-act") === "issue" && !state8.busy) {
-        issue(Boolean(state8.forceNext));
+      if (act2.getAttribute("data-ocf-act") === "issue" && !state9.busy) {
+        issue(Boolean(state9.forceNext));
       } else if (act2.getAttribute("data-ocf-act") === "close") {
         container.innerHTML = "";
         if (opts.onClose) opts.onClose();
       }
     };
-    render9();
+    render10();
   }
   function recordHtml(record) {
     return `<details class="nfh-ocf-record"><summary>Their OC record (${record.length})</summary><ul>${record.map((fine) => `<li>${escapeHtml(new Date(fine.issued_at * 1e3).toISOString().slice(0, 10))} · ${escapeHtml(fine.reason_label)} · ${escapeHtml(fine.penalty)} · ${escapeHtml(fine.status_label)}</li>`).join("")}</ul></details>`;
@@ -4600,7 +5236,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     try {
       const cached = JSON.parse(__editionStorage.getItem(MINE_CACHE_KEY) || "null");
       if (cached && Date.now() - cached.at < MINE_TTL_MS) return cached.data;
-    } catch (e) {
+    } catch (e2) {
     }
     try {
       const data = await api("/oc-fines/mine");
@@ -4632,11 +5268,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const anchor = document.querySelector(".content-wrapper") || document.querySelector("#mainContainer");
     if (anchor) anchor.insertAdjacentElement("afterbegin", banner);
   }
-  function init3() {
+  function init4() {
     insertProfileBox();
     showBanner();
   }
-  var oc_fines_default = { name: "oc-fines", pages: [PageType.Profile, PageType.Faction], init: init3 };
+  var oc_fines_default = { name: "oc-fines", pages: [PageType.Profile, PageType.Faction], init: init4 };
   var MODAL_ID = "nfh-ocf-modal";
   function openFineModal(opts) {
     document.getElementById(MODAL_ID)?.remove();
@@ -4685,8 +5321,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const offsetY = event.clientY - rect.top;
       let moved = null;
       head.setPointerCapture(event.pointerId);
-      const onMove = (e) => {
-        moved = clampPanel(e.clientX - offsetX, e.clientY - offsetY, viewport(), sizes());
+      const onMove = (e2) => {
+        moved = clampPanel(e2.clientX - offsetX, e2.clientY - offsetY, viewport(), sizes());
         place2(moved);
       };
       const onUp = () => {
@@ -4712,62 +5348,6 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function savePanelPosition(pos) {
     setItem(PANEL_KEY, pos ? JSON.stringify(pos) : null);
-  }
-  var REQUEST2 = "nfh:torn-action";
-  var RESPONSE2 = "nfh:torn-action-done";
-  var TIMEOUT_MS2 = 15e3;
-  var installed = false;
-  var nextId2 = 1;
-  function pageBridge2(requestEvent, responseEvent) {
-    if (window.__nfhTornAction) return;
-    window.__nfhTornAction = true;
-    document.documentElement.setAttribute("data-nfh-torn-action", "1");
-    document.addEventListener(requestEvent, (event) => {
-      let request3;
-      try {
-        request3 = JSON.parse(event.detail);
-      } catch (error) {
-        return;
-      }
-      const answer = (payload) => document.dispatchEvent(new CustomEvent(responseEvent, { detail: JSON.stringify({ id: request3.id, ...payload }) }));
-      fetch(request3.url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" }, body: request3.body }).then((response) => response.text().then((text) => answer({ ok: response.ok, status: response.status, text }))).catch((error) => answer({ ok: false, status: 0, text: String(error && error.message || error) }));
-    });
-  }
-  function install() {
-    if (installed) return;
-    installed = true;
-    runInPage(`(${pageBridge2.toString()})(${JSON.stringify(REQUEST2)}, ${JSON.stringify(RESPONSE2)});`);
-  }
-  function postTornAction(page, fields) {
-    const rfcv = getCookie("rfc_v");
-    if (!rfcv) return Promise.reject(new Error("Torn's page token was not found. Reload the page and try again."));
-    install();
-    if (!document.documentElement.hasAttribute("data-nfh-torn-action")) {
-      return Promise.reject(new Error("Torn's page blocked the script that sends it. Use the Loan box on the row instead."));
-    }
-    const id = nextId2++;
-    const url2 = `/${page}?rfcv=${encodeURIComponent(rfcv)}`;
-    const body = new URLSearchParams(fields).toString();
-    return new Promise((resolve, reject) => {
-      const timer3 = setTimeout(() => {
-        document.removeEventListener(RESPONSE2, listener);
-        reject(new Error("Torn did not answer in time (or the page blocked the request). Check the armoury before trying again."));
-      }, TIMEOUT_MS2);
-      function listener(event) {
-        let answer;
-        try {
-          answer = JSON.parse(event.detail);
-        } catch (error) {
-          return;
-        }
-        if (answer.id !== id) return;
-        clearTimeout(timer3);
-        document.removeEventListener(RESPONSE2, listener);
-        resolve(answer);
-      }
-      document.addEventListener(RESPONSE2, listener);
-      document.dispatchEvent(new CustomEvent(REQUEST2, { detail: JSON.stringify({ id, url: url2, body }) }));
-    });
   }
   var tabSelector = (tab) => `[id="tab=armoury&sub=${tab}"]`;
   function readArmoury(tabs) {
@@ -4900,14 +5480,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function stripTags(html) {
     return String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   }
-  var PANEL_ID2 = "nfh-oc-items";
+  var PANEL_ID3 = "nfh-oc-items";
   var WANTED_TAB_KEY = "nfhOcItemsTab";
   var FILL_CLASS = "nfh-oci-fill";
   var BADGE_CLASS = "nfh-oci-badge";
   var COLLAPSED_KEY = "nfhOcItemsCollapsed";
   var FRESH_MS = 60 * 1e3;
   var PLACES = { crimes: { container: "#faction-crimes-root", insert: (container) => container.parentElement.insertBefore(panelElement(), container) }, armoury: { container: "#faction-armoury-tabs", insert: (container) => container.parentElement.insertBefore(panelElement(), container) } };
-  var state4 = { data: null, fetchedAt: 0, loading: null, error: null, message: null, busy: /* @__PURE__ */ new Set(), loanedNow: /* @__PURE__ */ new Set() };
+  var state5 = { data: null, fetchedAt: 0, loading: null, error: null, message: null, busy: /* @__PURE__ */ new Set(), loanedNow: /* @__PURE__ */ new Set() };
   var observer2 = null;
   var observed = null;
   var redrawTimer = null;
@@ -4925,50 +5505,50 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function panelElement() {
-    const panel2 = document.createElement("div");
-    panel2.id = PANEL_ID2;
-    panel2.className = "nfh-cw nfh-oci";
-    panel2.addEventListener("click", onPanelClick);
-    return panel2;
+    const panel3 = document.createElement("div");
+    panel3.id = PANEL_ID3;
+    panel3.className = "nfh-cw nfh-oci";
+    panel3.addEventListener("click", onPanelClick);
+    return panel3;
   }
   async function load4() {
-    if (state4.loading) return state4.loading;
-    if (state4.data && Date.now() - state4.fetchedAt < FRESH_MS) return state4.data;
-    state4.loading = api("/oc/items").then((answer) => {
-      state4.data = answer.data || answer;
-      state4.fetchedAt = Date.now();
-      state4.error = null;
+    if (state5.loading) return state5.loading;
+    if (state5.data && Date.now() - state5.fetchedAt < FRESH_MS) return state5.data;
+    state5.loading = api("/oc/items").then((answer) => {
+      state5.data = answer.data || answer;
+      state5.fetchedAt = Date.now();
+      state5.error = null;
       settingsListeners.forEach((listener) => listener());
-      return state4.data;
+      return state5.data;
     }).catch((error) => {
-      state4.error = error instanceof ApiError && error.status === 403 ? null : `${BRAND.site} could not be reached for OC items.`;
+      state5.error = error instanceof ApiError && error.status === 403 ? null : `${BRAND.site} could not be reached for OC items.`;
       LogInfo("[oc-items]", error);
       return null;
     }).finally(() => {
-      state4.loading = null;
+      state5.loading = null;
       redraw();
     });
-    return state4.loading;
+    return state5.loading;
   }
   function view() {
-    const data = state4.data;
+    const data = state5.data;
     if (!data || !data.enabled) return null;
     const where = place();
     const tab = where === "armoury" ? openArmouryTab() : null;
     const staff = data.staff;
     const live = where === "armoury" ? readArmoury(Object.keys(TAB_LABELS)) : {};
-    const missing = staff ? stillMissing(staff.missing, state4.loanedNow) : [];
-    const mine = (data.mine || []).filter((entry) => !state4.loanedNow.has(`${entry.player_id}:${entry.item_id}`));
+    const missing = staff ? stillMissing(staff.missing, state5.loanedNow) : [];
+    const mine = (data.mine || []).filter((entry) => !state5.loanedNow.has(`${entry.player_id}:${entry.item_id}`));
     const unused = staff && where === "armoury" ? unusedLoans(currentLoans(staff.loans, live), staff.needs, staff.oc_item_ids) : [];
     return { where, tab, staff, live, missing, mine, unused, show: shown(staff) };
   }
   function shown(staff) {
-    const show = itemShow(staff, state4.data?.faction_id);
+    const show = itemShow(staff, state5.data?.faction_id);
     return { missingPanel: show.missing_panel, missingTags: show.missing_tags, retrievePanel: show.retrieve_panel, retrieveTags: show.retrieve_tags };
   }
   var settingsListeners = /* @__PURE__ */ new Set();
   function itemSettings() {
-    const data = state4.data;
+    const data = state5.data;
     if (!data || !data.enabled || !data.staff) return null;
     const own = ownItemChoices(data.faction_id);
     return { factionId: data.faction_id, show: itemShow(data.staff, data.faction_id), defaults: itemShow({ show: data.staff.show, kinds: data.staff.kinds }, null), kinds: { missing: data.staff.kinds?.missing !== false, retrieve: data.staff.kinds?.retrieve !== false }, changed: Object.keys(own).length > 0 };
@@ -5036,27 +5616,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (!copy) return `<span class="nfh-cw-muted">None free in the armoury</span>`;
     const key = `${entry.player_id}:${entry.item_id}`;
     const name = entry.player_name || `#${entry.player_id}`;
-    return `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-act="loan" data-key="${escapeHtml(key)}"${state4.busy.has(key) ? " disabled" : ""}
-    title="Sends Torn one loan request now, as if you used the Loan box">${state4.busy.has(key) ? "Loaning…" : `Loan to ${escapeHtml(name)}`}</button>`;
+    return `<button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-act="loan" data-key="${escapeHtml(key)}"${state5.busy.has(key) ? " disabled" : ""}
+    title="Sends Torn one loan request now, as if you used the Loan box">${state5.busy.has(key) ? "Loaning…" : `Loan to ${escapeHtml(name)}`}</button>`;
   }
-  function block(title, count, rows2) {
+  function block2(title, count, rows2) {
     return `<div class="nfh-cw-section nfh-oci-section"><div class="nfh-cw-heading nfh-oci-heading">${title}${count ? ` <span class="nfh-cw-muted">${count}</span>` : ""}</div>${rows2.join("")}</div>`;
   }
   function renderMissing(v) {
-    const parts = [];
-    if (!v.missing.length) parts.push(`<div class="nfh-oci-row nfh-cw-muted">Everyone in a crime has their item.</div>`);
+    const parts2 = [];
+    if (!v.missing.length) parts2.push(`<div class="nfh-oci-row nfh-cw-muted">Everyone in a crime has their item.</div>`);
     for (const entry of v.missing) {
-      parts.push(`<div class="nfh-oci-row">
+      parts2.push(`<div class="nfh-oci-row">
       <span class="nfh-oci-who"><a href="/profiles.php?XID=${entry.player_id}">${escapeHtml(entry.player_name || `#${entry.player_id}`)}</a></span>
       <span class="nfh-oci-what"><strong>${escapeHtml(entry.item_name || `Item ${entry.item_id}`)}</strong>
         <span class="nfh-cw-muted">${escapeHtml(entry.position)} · ${escapeHtml(entry.crime)}</span></span>
       <span class="nfh-cw-actions">${missingAction(entry, v)}</span></div>`);
     }
-    return [block("Missing items", v.missing.length, parts)];
+    return [block2("Missing items", v.missing.length, parts2)];
   }
   function renderStaff(v) {
-    const parts = [];
-    if (v.show.missingPanel) parts.push(...renderMissing(v));
+    const parts2 = [];
+    if (v.show.missingPanel) parts2.push(...renderMissing(v));
     if (v.where === "armoury" && v.show.retrievePanel) {
       const rows2 = [];
       if (!v.unused.length) rows2.push(`<div class="nfh-oci-row nfh-cw-muted">No OC items are out with members who don't need them.</div>`);
@@ -5070,18 +5650,18 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const staff = v.staff;
       const when = staff.loans_at ? new Date(staff.loans_at * 1e3).toISOString().slice(11, 16) : null;
       rows2.push(`<div class="nfh-cw-muted nfh-oci-foot">${staff.loans_error ? escapeHtml(staff.loans_error) + " Open each armoury tab to check it here." : `Loans from Torn's armoury list${when ? ` at ${when} TCT` : ""} (Torn updates it up to hourly). Tabs you open here are read live.`}</div>`);
-      parts.push(block("Loaned, not needed", v.unused.length, rows2));
+      parts2.push(block2("Loaned, not needed", v.unused.length, rows2));
     }
-    return parts.join("");
+    return parts2.join("");
   }
-  function render5(v) {
-    const panel2 = document.getElementById(PANEL_ID2);
-    if (!panel2) return;
+  function render6(v) {
+    const panel3 = document.getElementById(PANEL_ID3);
+    if (!panel3) return;
     const staffPanel = v?.staff && (v.show.missingPanel || v.where === "armoury" && v.show.retrievePanel);
     const show = v && (v.mine.length || staffPanel);
-    panel2.hidden = !show && !state4.error;
+    panel3.hidden = !show && !state5.error;
     if (!show) {
-      panel2.innerHTML = state4.error ? `<div class="nfh-cw-bar"><span class="nfh-cw-error">${escapeHtml(state4.error)}</span></div>` : "";
+      panel3.innerHTML = state5.error ? `<div class="nfh-cw-bar"><span class="nfh-cw-error">${escapeHtml(state5.error)}</span></div>` : "";
       return;
     }
     const counts = [];
@@ -5091,16 +5671,16 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (missingShown) counts.push(`${v.missing.length} missing`);
     if (retrieveShown) counts.push(`${v.unused.length} to retrieve`);
     const attention = v.mine.length || missingShown && v.missing.length || retrieveShown && v.unused.length;
-    panel2.classList.toggle("nfh-cw--attn", !!attention);
+    panel3.classList.toggle("nfh-cw--attn", !!attention);
     const isCollapsed = collapsed();
-    const tone = state4.message && state4.message.tone === "ok" ? "success" : "danger";
-    const message = state4.message ? `<div class="nfh-msg nfh-msg--${tone} nfh-oci-message nfh-oci-message--${state4.message.tone}" role="status"><span class="nfh-msg__mark" aria-hidden="true">${tone === "success" ? "✓" : "!"}</span><span class="nfh-msg__text">${escapeHtml(state4.message.text)}</span></div>` : "";
+    const tone = state5.message && state5.message.tone === "ok" ? "success" : "danger";
+    const message = state5.message ? `<div class="nfh-msg nfh-msg--${tone} nfh-oci-message nfh-oci-message--${state5.message.tone}" role="status"><span class="nfh-msg__mark" aria-hidden="true">${tone === "success" ? "✓" : "!"}</span><span class="nfh-msg__text">${escapeHtml(state5.message.text)}</span></div>` : "";
     const hint = wantedTabHint(v);
     const html = `<div class="nfh-cw-bar">
       <button type="button" class="nfh-cw-toggle" data-act="toggle" aria-expanded="${!isCollapsed}"><span class="nfh-cw-caret">${isCollapsed ? "▸" : "▾"}</span> OC items</button>
       <span class="nfh-cw-status">${escapeHtml(counts.join(" · "))}</span>
     </div>${isCollapsed ? "" : `<div class="nfh-oci-body">${hint}${message}${renderMine(v.mine, v.where)}${staffPanel ? renderStaff(v) : ""}</div>`}`;
-    if (panel2.innerHTML !== html) panel2.innerHTML = html;
+    if (panel3.innerHTML !== html) panel3.innerHTML = html;
   }
   function decorate(v) {
     if (!v || !v.staff || v.where !== "armoury" || !v.tab) return;
@@ -5110,8 +5690,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const row2 of rows2) {
       let badge = null;
       if (!row2.loanedTo && v.show.missingTags && needers.has(row2.itemId)) {
-        const who = needers.get(row2.itemId);
-        badge = { kind: "need", text: `Need ×${who.length}`, title: `Needed by ${who.map((entry) => `${entry.player_name || entry.player_id} (${entry.position}, ${entry.crime})`).join(", ")}` };
+        const who2 = needers.get(row2.itemId);
+        badge = { kind: "need", text: `Need ×${who2.length}`, title: `Needed by ${who2.map((entry) => `${entry.player_name || entry.player_id} (${entry.position}, ${entry.crime})`).join(", ")}` };
       } else if (row2.loanedTo && v.show.retrieveTags && retrieve.has(`${row2.loanedTo}:${row2.itemId}`)) {
         const loan2 = retrieve.get(`${row2.loanedTo}:${row2.itemId}`);
         badge = { kind: "retrieve", text: "Retrieve", title: `${loan2.player_name || loan2.player_id}: ${loan2.reason}` };
@@ -5123,8 +5703,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!box2 || !box2.box.contains(fill2)) fill2.remove();
     });
     if (box2 && needers.has(box2.itemId)) {
-      const who = needers.get(box2.itemId);
-      const html = `<span class="nfh-cw-muted">Fill in:</span> ${who.map((entry) => `<button type="button" class="nfh-cw-chip" data-fill="${escapeHtml(`${entry.player_name} [${entry.player_id}]`)}">${escapeHtml(entry.player_name || entry.player_id)}</button>`).join(" ")}`;
+      const who2 = needers.get(box2.itemId);
+      const html = `<span class="nfh-cw-muted">Fill in:</span> ${who2.map((entry) => `<button type="button" class="nfh-cw-chip" data-fill="${escapeHtml(`${entry.player_name} [${entry.player_id}]`)}">${escapeHtml(entry.player_name || entry.player_id)}</button>`).join(" ")}`;
       let fill2 = box2.box.querySelector(`.${FILL_CLASS}`);
       if (!fill2) {
         fill2 = document.createElement("div");
@@ -5159,14 +5739,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function redraw() {
     const v = view();
-    render5(v);
+    render6(v);
     decorate(v);
   }
   function scheduleRedraw() {
     clearTimeout(redrawTimer);
     redrawTimer = setTimeout(redraw, 250);
   }
-  var ourNode = (node) => node.nodeType !== 1 || node.id === PANEL_ID2 || node.classList.contains(BADGE_CLASS) || node.classList.contains(FILL_CLASS) || !!node.closest?.(`#${PANEL_ID2}`);
+  var ourNode = (node) => node.nodeType !== 1 || node.id === PANEL_ID3 || node.classList.contains(BADGE_CLASS) || node.classList.contains(FILL_CLASS) || !!node.closest?.(`#${PANEL_ID3}`);
   function isOurs(record) {
     if (record.type === "attributes") {
       const before = new Set(String(record.oldValue || "").split(/\s+/).filter((name) => name && !name.startsWith("nfh-")));
@@ -5188,25 +5768,25 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   async function loan(key) {
     const v = view();
     const entry = v?.missing.find((candidate) => `${candidate.player_id}:${candidate.item_id}` === key);
-    if (!entry || state4.busy.has(key)) return;
+    if (!entry || state5.busy.has(key)) return;
     const copy = availableCopy(v.live[entry.tab], entry.item_id);
     if (!copy) return;
-    state4.busy.add(key);
-    state4.message = null;
+    state5.busy.add(key);
+    state5.message = null;
     redraw();
     try {
       const answer = await postTornAction("factions.php", { ajax: "true", step: "armouryActionItem", role: "loan", item: copy.armoryId, itemID: String(entry.item_id), type: copy.type, user: `${entry.player_name} [${entry.player_id}]`, quantity: "1" });
       const result = readLoanAnswer(answer.text);
       if (answer.ok && result.ok) {
-        state4.loanedNow.add(key);
-        state4.message = { tone: "ok", text: result.message || `Loaned ${entry.item_name} to ${entry.player_name}. The armoury list updates when Torn redraws it.` };
+        state5.loanedNow.add(key);
+        state5.message = { tone: "ok", text: result.message || `Loaned ${entry.item_name} to ${entry.player_name}. The armoury list updates when Torn redraws it.` };
       } else {
-        state4.message = { tone: "error", text: `Torn did not loan it${result.message ? `: ${result.message}` : ` (status ${answer.status})`}. Use the Loan box on the row instead.` };
+        state5.message = { tone: "error", text: `Torn did not loan it${result.message ? `: ${result.message}` : ` (status ${answer.status})`}. Use the Loan box on the row instead.` };
       }
     } catch (error) {
-      state4.message = { tone: "error", text: error.message };
+      state5.message = { tone: "error", text: error.message };
     } finally {
-      state4.busy.delete(key);
+      state5.busy.delete(key);
       redraw();
     }
   }
@@ -5236,25 +5816,25 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var oc_items_default = { name: "OC items", pages: [PageType.FactionCrimes, PageType.FactionArmoury], init() {
     const where = place();
     if (!where) {
-      document.getElementById(PANEL_ID2)?.remove();
+      document.getElementById(PANEL_ID3)?.remove();
       observer2?.disconnect();
       observed = null;
       return;
     }
-    const settle = (container2) => {
-      if (!document.getElementById(PANEL_ID2)) PLACES[where].insert(container2);
+    const settle2 = (container2) => {
+      if (!document.getElementById(PANEL_ID3)) PLACES[where].insert(container2);
       watch(where === "armoury" ? document.getElementById("faction-armoury") || container2 : container2.parentElement || container2);
       redraw();
       load4();
     };
     const container = document.querySelector(PLACES[where].container);
-    if (container) settle(container);
+    if (container) settle2(container);
     let tries = 10;
     const again = () => {
       const now = document.querySelector(PLACES[where].container);
-      if (now && (!document.getElementById(PANEL_ID2) || document.getElementById(PANEL_ID2).nextElementSibling !== now)) {
-        document.getElementById(PANEL_ID2)?.remove();
-        settle(now);
+      if (now && (!document.getElementById(PANEL_ID3) || document.getElementById(PANEL_ID3).nextElementSibling !== now)) {
+        document.getElementById(PANEL_ID3)?.remove();
+        settle2(now);
       }
       if (--tries > 0 && place() === where) setTimeout(again, 400);
     };
@@ -5316,7 +5896,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let saved2 = null;
     try {
       saved2 = JSON.parse(getItem(KEY2) || "null");
-    } catch (e) {
+    } catch (e2) {
       saved2 = null;
     }
     return { ...DEFAULTS2, ...saved2 || {}, show: { ...DEFAULTS2.show, ...saved2 && saved2.show || {} } };
@@ -5330,7 +5910,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function getWeightsPref() {
     try {
       return JSON.parse(getItem(WEIGHTS_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -5377,14 +5957,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     try {
       const cached = JSON.parse(__editionStorage.getItem(CACHE_KEY3) || "null");
       if (cached && Date.now() - cached.at < (cached.refused ? REFUSED_TTL_MS : TTL_MS3)) return cached;
-    } catch (e) {
+    } catch (e2) {
     }
     return null;
   }
   function writeCache(entry) {
     try {
       __editionStorage.setItem(CACHE_KEY3, JSON.stringify({ at: Date.now(), ...entry }));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   async function loadStatus() {
@@ -5474,9 +6054,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const free = (tier.seeking || 0) + (tier.back_later || 0);
     const verdict = tier.spawn > 0 ? `<span class="nfh-oc-plan__verdict nfh-oc-plan__verdict--spawn">Spawn ${tier.spawn}${forLevels(tier)}</span><span class="nfh-oc-plan__muted">${tier.spawn * tier.scope_cost} scope</span>` : tier.waiting > 0 ? `<span class="nfh-oc-plan__verdict nfh-oc-plan__verdict--wait">${escapeHtml(tier.waiting)} wait</span>` : '<span class="nfh-oc-plan__verdict nfh-oc-plan__verdict--ok">Enough open</span>';
     const quiet = tier.below_productive || tier.below_minimum;
-    const summary = [plural(free, "member free soon", "members free soon"), plural(tier.open_slots_taken || 0, "open slot fits", "open slots fit")];
+    const summary2 = [plural(free, "member free soon", "members free soon"), plural(tier.open_slots_taken || 0, "open slot fits", "open slots fit")];
     const why = (tier.reasons || []).map((reason) => `<li>${escapeHtml(reason)}</li>`).join("");
-    return `<details class="nfh-oc-plan__row${quiet ? " nfh-oc-plan__row--quiet" : ""}" data-nfh-key="tier-${escapeHtml(tier.tier)}"><summary><span class="nfh-oc-plan__symbol" aria-hidden="true">${SYMBOLS[tier.tier] || ""}</span><span class="nfh-oc-plan__name">${escapeHtml(tier.label)} <span class="nfh-oc-plan__muted">${levelsHtml(tier)}</span></span>` + verdict + `<span class="nfh-oc-plan__summary">${summary.join(" · ")}</span></summary><ul class="nfh-oc-plan__why">${why}</ul></details>`;
+    return `<details class="nfh-oc-plan__row${quiet ? " nfh-oc-plan__row--quiet" : ""}" data-nfh-key="tier-${escapeHtml(tier.tier)}"><summary><span class="nfh-oc-plan__symbol" aria-hidden="true">${SYMBOLS[tier.tier] || ""}</span><span class="nfh-oc-plan__name">${escapeHtml(tier.label)} <span class="nfh-oc-plan__muted">${levelsHtml(tier)}</span></span>` + verdict + `<span class="nfh-oc-plan__summary">${summary2.join(" · ")}</span></summary><ul class="nfh-oc-plan__why">${why}</ul></details>`;
   }
   function risksHtml(risks) {
     if (!risks.length) return "";
@@ -5499,12 +6079,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var FRESH_MS2 = 5 * 60 * 1e3;
   var REFUSED_MS = 12 * 60 * 60 * 1e3;
   var SPAWNER_SELECTOR = '[class*="manualSpawnerContainer"]';
-  var PANEL_ID3 = "nfh-oc-plan";
+  var PANEL_ID4 = "nfh-oc-plan";
   var BADGE_CLASS2 = "nfh-oc-plan-badge";
   function readCache3() {
     try {
       return JSON.parse(__editionStorage.getItem(PLAN_KEY) || "null");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -5535,7 +6115,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function isSpawnPlanElement(node) {
     const element = node && node.nodeType === Node.ELEMENT_NODE ? node : node && node.parentElement;
-    return Boolean(element && element.closest && element.closest(`#${PANEL_ID3}, .${BADGE_CLASS2}`));
+    return Boolean(element && element.closest && element.closest(`#${PANEL_ID4}, .${BADGE_CLASS2}`));
   }
   function renderSpawnPlan(root3, plan) {
     const spawner = root3.querySelector(SPAWNER_SELECTOR);
@@ -5560,23 +6140,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (el.title !== badge.title) el.title = badge.title;
       }
     }
-    let panel2 = document.getElementById(PANEL_ID3);
+    let panel3 = document.getElementById(PANEL_ID4);
     const html = spawner && plan ? spawnPanelHtml(plan) : "";
     if (!html) {
-      if (panel2) panel2.remove();
+      if (panel3) panel3.remove();
       return;
     }
-    if (!panel2) {
-      panel2 = document.createElement("div");
-      panel2.id = PANEL_ID3;
-      panel2.className = "nfh-oc-plan";
+    if (!panel3) {
+      panel3 = document.createElement("div");
+      panel3.id = PANEL_ID4;
+      panel3.className = "nfh-oc-plan";
     }
-    if (panel2.previousElementSibling !== spawner) spawner.after(panel2);
-    if (panel2.dataset.nfhHtml !== html) {
-      const open = new Set([...panel2.querySelectorAll("details[open]")].map((el) => el.dataset.nfhKey));
-      panel2.dataset.nfhHtml = html;
-      panel2.innerHTML = html;
-      for (const el of panel2.querySelectorAll("details[data-nfh-key]")) {
+    if (panel3.previousElementSibling !== spawner) spawner.after(panel3);
+    if (panel3.dataset.nfhHtml !== html) {
+      const open = new Set([...panel3.querySelectorAll("details[open]")].map((el) => el.dataset.nfhKey));
+      panel3.dataset.nfhHtml = html;
+      panel3.innerHTML = html;
+      for (const el of panel3.querySelectorAll("details[data-nfh-key]")) {
         if (open.has(el.dataset.nfhKey)) el.open = true;
       }
     }
@@ -5635,8 +6215,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     if (element.title !== chip.title) element.title = chip.title;
     element.classList.add(CHIP_CLASS);
-    for (const state8 of CHIP_STATES) {
-      element.classList.toggle(`${CHIP_CLASS}--${state8}`, state8 === chip.state);
+    for (const state9 of CHIP_STATES) {
+      element.classList.toggle(`${CHIP_CLASS}--${state9}`, state9 === chip.state);
     }
     if (!existing) slot.headerEl.insertAdjacentElement("afterend", element);
   }
@@ -5661,8 +6241,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var FLAG_KINDS = [Flag.Unqualified, Flag.Unproductive, Flag.UnderLevel];
   function staffHtml(staff, after = "") {
     const shown2 = FLAG_KINDS.filter((kind) => staff.prefs.show[kind]);
-    const summary = shown2.length === 0 ? "all hidden" : shown2.map((kind) => `${staff.counts[kind] || 0} ${FLAG_LABELS[kind].toLowerCase()}`).join(", ");
-    return `<span class="nfh-oc-staff"><span class="nfh-oc-bar-muted">Staff flags on this page:</span> ${escapeHtml(summary)} ${after}</span>`;
+    const summary2 = shown2.length === 0 ? "all hidden" : shown2.map((kind) => `${staff.counts[kind] || 0} ${FLAG_LABELS[kind].toLowerCase()}`).join(", ");
+    return `<span class="nfh-oc-staff"><span class="nfh-oc-bar-muted">Staff flags on this page:</span> ${escapeHtml(summary2)} ${after}</span>`;
   }
   function staffSettingsHtml(staff) {
     const toggles = FLAG_KINDS.map((kind) => `<label class="nfh-oc-staff-option"><input type="checkbox" data-nfh-oc-flag="${kind}"${staff.prefs.show[kind] ? " checked" : ""}> <span class="nfh-oc-flag nfh-oc-flag--${kind}"><span aria-hidden="true">${FLAG_SYMBOLS[kind]}</span> ${FLAG_LABELS[kind]}</span></label>`).join("");
@@ -5753,10 +6333,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const crimes = count === 1 ? "1 stalled crime further down the list has" : `${count} stalled crimes further down the list have`;
     return ` <span class="nfh-oc-bar-muted" data-nfh-oc-stalled-hint>${escapeHtml(crimes)} an open slot your CPR is not known for yet. Scroll down to check it.</span>`;
   }
-  function barHtml(state8) {
+  function barHtml(state9) {
     const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
-    if (state8.kind === "best") {
-      const [best, ...rest] = state8.suggestions;
+    if (state9.kind === "best") {
+      const [best, ...rest] = state9.suggestions;
       const { slot, minCpr } = best.rated;
       const others = rest.filter((suggestion2) => !suggestion2.crime.offPage);
       const flawed = suggestionCaveats(best).length > 0;
@@ -5766,20 +6346,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const late = best.productive ? "" : ` <strong class="nfh-oc-bar-warning">That is later than the ${escapeHtml(best.thresholdHours)} hours that count as productive,</strong> <span class="nfh-oc-bar-muted">but nothing open would start you sooner.</span>`;
       const belowLevel = best.belowLevel ? ` <strong class="nfh-oc-bar-warning">This crime is below your level (${escapeHtml(best.memberLevel)}).</strong>` : "";
       let lead = flawed ? "Best slot available: " : "Best slot for you: ";
-      if (state8.warning) {
-        lead = `<strong class="nfh-oc-bar-warning">${escapeHtml(state8.warning)}</strong> ${flawed ? "The best slot available: " : "A better slot: "}`;
+      if (state9.warning) {
+        lead = `<strong class="nfh-oc-bar-warning">${escapeHtml(state9.warning)}</strong> ${flawed ? "The best slot available: " : "A better slot: "}`;
       }
-      return `${label}<span class="nfh-oc-bar-text">${lead}<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), <strong>${escapeHtml(slot.name)}</strong>. Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ${best.pooled === false && !best.stalled ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state8.hiddenStalled)}</span><button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`;
+      return `${label}<span class="nfh-oc-bar-text">${lead}<strong>${escapeHtml(best.crime.name)}</strong> (level ${escapeHtml(best.crime.level ?? "?")}), <strong>${escapeHtml(slot.name)}</strong>. Your CPR is ${escapeHtml(slot.cpr)} and the minimum is ${escapeHtml(minCpr)}. ${best.pooled === false && !best.stalled ? "" : escapeHtml(waitSentence(best))}${late}${belowLevel}${unweighted}${offPage}${more}${stalledHint(state9.hiddenStalled)}</span><button type="button" class="nfh-oc-bar-button" data-nfh-oc-show>${best.crime.offPage ? "Scroll down" : "Show me"}</button>`;
     }
-    if (state8.kind === "joined") {
-      return `${label}<span class="nfh-oc-bar-text">You are in <strong>${escapeHtml(state8.crime)}</strong> (level ${escapeHtml(state8.level ?? "?")}) as <strong>${escapeHtml(state8.role)}</strong>, so no other slot is suggested.</span>`;
+    if (state9.kind === "joined") {
+      return `${label}<span class="nfh-oc-bar-text">You are in <strong>${escapeHtml(state9.crime)}</strong> (level ${escapeHtml(state9.level ?? "?")}) as <strong>${escapeHtml(state9.role)}</strong>, so no other slot is suggested.</span>`;
     }
-    if (state8.kind === "warning") {
-      return `${label}<span class="nfh-oc-bar-text"><strong class="nfh-oc-bar-warning">${escapeHtml(state8.warning)}</strong></span>`;
+    if (state9.kind === "warning") {
+      return `${label}<span class="nfh-oc-bar-text"><strong class="nfh-oc-bar-warning">${escapeHtml(state9.warning)}</strong></span>`;
     }
     const messages = { none: "None of the open slots loaded so far meets your faction's minimum CPR for you. Scroll down to load more crimes.", blocked: "Torn is not letting you join a crime right now (you are probably already in one), so no slot is suggested.", full: "No open slot is loaded yet. Scroll down to load more crimes.", low: "The open slots you qualify for are all in crimes below your level, so none is suggested." };
-    const hint = state8.kind === "blocked" ? "" : stalledHint(state8.hiddenStalled);
-    return `${label}<span class="nfh-oc-bar-text">${messages[state8.kind]}${hint}</span>`;
+    const hint = state9.kind === "blocked" ? "" : stalledHint(state9.hiddenStalled);
+    return `${label}<span class="nfh-oc-bar-text">${messages[state9.kind]}${hint}</span>`;
   }
   function renderBar3(root3, html) {
     let bar2 = document.getElementById(BAR_ID2);
@@ -5886,7 +6466,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return window.location.search.includes("step=your") && IsPage(PageType.FactionCrimes);
   }
   var permissionsAsked = false;
-  function render6() {
+  function render7() {
     const root3 = document.querySelector(CRIMES_ROOT_SELECTOR);
     if (!root3 || !isOwnFactionCrimesTab()) return;
     const config = ocConfigStore.data;
@@ -5968,16 +6548,16 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let memberPart = "";
     if (features2.enabled && recruiting && crimes.length > 0) {
       if (features2.suggest) {
-        let state8;
+        let state9;
         const hiddenStalled = result.hiddenStalled;
-        if (suggestions.length > 0) state8 = { kind: "best", suggestions, warning, hiddenStalled };
-        else if (warning) state8 = { kind: "warning", warning };
-        else if (own) state8 = { kind: "joined", crime: own.crime.name, level: own.crime.level, role: own.crime.slots[own.index].name };
-        else if (joining === JoinState.Blocked) state8 = { kind: "blocked" };
-        else if (joining === JoinState.Open && result.withheld > 0) state8 = { kind: "low", hiddenStalled };
-        else if (joining === JoinState.Full) state8 = { kind: "full", hiddenStalled };
-        else state8 = { kind: "none", hiddenStalled };
-        memberPart = barHtml(state8);
+        if (suggestions.length > 0) state9 = { kind: "best", suggestions, warning, hiddenStalled };
+        else if (warning) state9 = { kind: "warning", warning };
+        else if (own) state9 = { kind: "joined", crime: own.crime.name, level: own.crime.level, role: own.crime.slots[own.index].name };
+        else if (joining === JoinState.Blocked) state9 = { kind: "blocked" };
+        else if (joining === JoinState.Open && result.withheld > 0) state9 = { kind: "low", hiddenStalled };
+        else if (joining === JoinState.Full) state9 = { kind: "full", hiddenStalled };
+        else state9 = { kind: "none", hiddenStalled };
+        memberPart = barHtml(state9);
       } else if (warning) {
         memberPart = barHtml({ kind: "warning", warning });
       }
@@ -5998,11 +6578,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2.addEventListener("change", (event) => {
         const flag = event.target.getAttribute("data-nfh-oc-flag");
         const limit = event.target.getAttribute("data-nfh-oc-limit");
-        const item = event.target.getAttribute("data-nfh-oc-item");
-        if (item) {
+        const item2 = event.target.getAttribute("data-nfh-oc-item");
+        if (item2) {
           const items = itemSettings();
           if (!items) return;
-          setItemChoice(items.factionId, item, event.target.checked);
+          setItemChoice(items.factionId, item2, event.target.checked);
           itemSettingsChanged();
         } else if (event.target.hasAttribute("data-nfh-oc-spawn-plan")) {
           setStaffPrefs({ spawnPlan: event.target.checked });
@@ -6074,7 +6654,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     renderTimer = setTimeout(() => {
       renderTimer = null;
       try {
-        render6();
+        render7();
       } catch (error) {
         console.error("[NFH] OC Assistant failed to render:", error);
       }
@@ -6111,7 +6691,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     observer3.observe(root3, { childList: true, subtree: true });
     LogInfo("OC Assistant watching the crimes list");
   }
-  function init4() {
+  function init5() {
     if (!isOwnFactionCrimesTab()) return;
     if (!subscribed) {
       subscribed = true;
@@ -6123,7 +6703,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       scheduleRender2();
     });
   }
-  var organized_crimes_default = { name: "organized-crimes", pages: [PageType.FactionCrimes], init: init4 };
+  var organized_crimes_default = { name: "organized-crimes", pages: [PageType.FactionCrimes], init: init5 };
   var Group = { Out: 0, Okay: 1, Hospital: 2, Incoming: 3, Abroad: 4, Outgoing: 5, Traveling: 6, Away: 7 };
   var SortMode = { Off: "off", Status: "status", StatsAsc: "stats-asc", StatsDesc: "stats-desc" };
   var Then = { StatsAsc: "stats-asc", StatsDesc: "stats-desc", ScoreDesc: "score-desc", ScoreAsc: "score-asc", Recent: "recent" };
@@ -6281,7 +6861,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let stored = null;
     try {
       stored = JSON.parse(getItem(STORAGE_KEY2) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     prefs2 = sanitize2(stored);
     return prefs2;
@@ -6307,7 +6887,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var UPLOAD_RETRY_MS = 5 * 60 * 1e3;
   var UPLOAD_MAX = 300;
   var STALE_MS = 60 * 1e3;
-  var state5 = { target: null, war: void 0, members: {}, held: { bsp: {}, ffscouter: {} }, fresh: { bsp: /* @__PURE__ */ new Set(), ffscouter: /* @__PURE__ */ new Set() }, statsAt: 0, anyStats: false, heldShown: false, sources: /* @__PURE__ */ new Set(), uploadAfter: 0, fetchedAt: 0, clockOffset: 0, nextPollAt: 0, loading: false, error: false };
+  var state6 = { target: null, war: void 0, members: {}, held: { bsp: {}, ffscouter: {} }, fresh: { bsp: /* @__PURE__ */ new Set(), ffscouter: /* @__PURE__ */ new Set() }, statsAt: 0, anyStats: false, heldShown: false, sources: /* @__PURE__ */ new Set(), uploadAfter: 0, fetchedAt: 0, clockOffset: 0, nextPollAt: 0, loading: false, error: false };
   var memos = /* @__PURE__ */ new Map();
   var written = /* @__PURE__ */ new WeakMap();
   var pending3 = { bsp: /* @__PURE__ */ new Map(), ffscouter: /* @__PURE__ */ new Map() };
@@ -6322,20 +6902,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return id && /^\d+$/.test(id) ? id : null;
   }
   function watch3(target) {
-    if (state5.target === target) return;
-    state5.target = target;
-    state5.war = void 0;
-    state5.members = {};
+    if (state6.target === target) return;
+    state6.target = target;
+    state6.war = void 0;
+    state6.members = {};
     for (const source of SOURCES) {
-      state5.held[source] = {};
-      state5.fresh[source] = /* @__PURE__ */ new Set();
+      state6.held[source] = {};
+      state6.fresh[source] = /* @__PURE__ */ new Set();
       pending3[source].clear();
     }
-    state5.statsAt = 0;
-    state5.uploadAfter = 0;
-    state5.fetchedAt = 0;
-    state5.nextPollAt = 0;
-    state5.error = false;
+    state6.statsAt = 0;
+    state6.uploadAfter = 0;
+    state6.fetchedAt = 0;
+    state6.nextPollAt = 0;
+    state6.error = false;
     memos.clear();
   }
   function setAttr(element, name, value) {
@@ -6386,9 +6966,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return cell && Number(cell.textContent.replace(/,/g, "")) || 0;
   }
   function noteForUpload(id, onPage) {
-    if (!BRAND.sharesEstimates || state5.statsAt === 0 || Date.now() < state5.uploadAfter) return;
+    if (!BRAND.sharesEstimates || state6.statsAt === 0 || Date.now() < state6.uploadAfter) return;
     for (const source of SOURCES) {
-      if (!onPage[source] || state5.fresh[source].has(id) || pending3[source].has(id)) continue;
+      if (!onPage[source] || state6.fresh[source].has(id) || pending3[source].has(id)) continue;
       pending3[source].set(id, onPage[source]);
       clearTimeout(uploadTimer2);
       uploadTimer2 = setTimeout(upload2, UPLOAD_DELAY_MS2);
@@ -6396,18 +6976,18 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function upload2() {
     uploadTimer2 = null;
-    const target = state5.target;
+    const target = state6.target;
     for (const source of SOURCES) {
       const batch = [...pending3[source].entries()].slice(0, UPLOAD_MAX);
       if (batch.length === 0) continue;
       pending3[source].clear();
       try {
         await api("/war/estimates", { method: "POST", data: { source, ...target ? { faction_id: Number(target) } : {}, estimates: batch.map(([id, total]) => ({ id: Number(id), total })) } });
-        if (state5.target !== target) return;
-        for (const [id] of batch) state5.fresh[source].add(id);
+        if (state6.target !== target) return;
+        for (const [id] of batch) state6.fresh[source].add(id);
         LogInfo(`War board sent ${batch.length} ${source} estimates`);
       } catch (error) {
-        state5.uploadAfter = Date.now() + UPLOAD_RETRY_MS;
+        state6.uploadAfter = Date.now() + UPLOAD_RETRY_MS;
         console.error(`[NFH] Could not send stat estimates to ${BRAND.site}:`, error);
       }
     }
@@ -6432,12 +7012,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     written = /* @__PURE__ */ new WeakMap();
   }
   function hasData() {
-    return !!state5.war && Date.now() - state5.fetchedAt < STALE_MS;
+    return !!state6.war && Date.now() - state6.fetchedAt < STALE_MS;
   }
   function decorate2(lists) {
     const prefs4 = getPrefs2();
     const live = hasData();
-    const now = Date.now() + state5.clockOffset;
+    const now = Date.now() + state6.clockOffset;
     const compare = live ? comparatorFor(prefs4.sort, prefs4.then) : null;
     let anyStats = false;
     let heldShown = false;
@@ -6452,10 +7032,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
         const statusCell = cellOf(row2, "status");
         const pageKind = pageKindOf(statusCell);
-        const entry = classify(state5.members[id], pageKind, now, memos.get(id));
+        const entry = classify(state6.members[id], pageKind, now, memos.get(id));
         memos.set(id, entry.memo);
         const onPage = pageEstimatesOf(row2);
-        const held = { bsp: state5.held.bsp[id], ffscouter: state5.held.ffscouter[id] };
+        const held = { bsp: state6.held.bsp[id], ffscouter: state6.held.ffscouter[id] };
         const estimate = pickEstimate(onPage, held, prefs4.source);
         noteForUpload(id, onPage);
         for (const source of SOURCES) {
@@ -6480,9 +7060,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       }
       if (compare && !list.closest(FF_BUSY_SELECTOR)) reorder(list, entries, compare);
     }
-    state5.anyStats = anyStats;
-    state5.heldShown = heldShown;
-    state5.sources = sources;
+    state6.anyStats = anyStats;
+    state6.heldShown = heldShown;
+    state6.sources = sources;
   }
   function reorder(list, entries, compare) {
     const sorted = [...entries].sort(compare);
@@ -6492,23 +7072,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     list.insertBefore(fragment, list.firstChild);
   }
   function statusText() {
-    if (state5.war === null) {
-      return state5.target ? `${BRAND.site} found no ranked war on for this faction.` : `${BRAND.site} has no ranked war on for your faction yet.`;
+    if (state6.war === null) {
+      return state6.target ? `${BRAND.site} found no ranked war on for this faction.` : `${BRAND.site} has no ranked war on for your faction yet.`;
     }
-    if (state5.error && !hasData()) return `Could not reach ${BRAND.site}. Trying again shortly.`;
+    if (state6.error && !hasData()) return `Could not reach ${BRAND.site}. Trying again shortly.`;
     if (!hasData()) return "Loading statuses…";
-    const age = Math.round((Date.now() - state5.fetchedAt) / 1e3);
+    const age = Math.round((Date.now() - state6.fetchedAt) / 1e3);
     return age < 15 ? "Live" : `Updated ${age}s ago`;
   }
   function thenSelect(prefs4) {
-    const options2 = [...state5.anyStats ? [[Then.StatsAsc, "lowest stats"], [Then.StatsDesc, "highest stats"]] : [], [Then.ScoreDesc, "highest score"], [Then.ScoreAsc, "lowest score"], [Then.Recent, "latest out of hospital"]];
+    const options2 = [...state6.anyStats ? [[Then.StatsAsc, "lowest stats"], [Then.StatsDesc, "highest stats"]] : [], [Then.ScoreDesc, "highest score"], [Then.ScoreAsc, "lowest score"], [Then.Recent, "latest out of hospital"]];
     const chosen = options2.some(([value]) => value === prefs4.then) ? prefs4.then : "";
     return '<label title="How members with the same status are ordered">then <select data-pref="then">' + (chosen === "" ? `<option value="" selected>Torn's order</option>` : "") + options2.map(([value, label]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${label}</option>`).join("") + "</select></label>";
   }
   function renderBar4() {
     const prefs4 = getPrefs2();
     const chip = (mode, label, title) => `<button type="button" class="nfh-cw-chip${prefs4.sort === mode ? " is-armed" : ""}" data-sort="${mode}" title="${title}">${label}</button>`;
-    return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state5.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state5.anyStats ? chip(SortMode.StatsAsc, "Stats ▲", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats ▼", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state5.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state5.heldShown || state5.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
+    return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state6.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state6.anyStats ? chip(SortMode.StatsAsc, "Stats ▲", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats ▼", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state6.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state6.heldShown || state6.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
   }
   function ensureBar() {
     let bar2 = document.getElementById(BAR_ID3);
@@ -6518,8 +7098,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2 = document.createElement("div");
       bar2.id = BAR_ID3;
       bar2.className = "nfh-cw nfh-war-bar";
-      bar2.addEventListener("click", onClick4);
-      bar2.addEventListener("change", onChange2);
+      bar2.addEventListener("click", onClick5);
+      bar2.addEventListener("change", onChange3);
       anchor.insertAdjacentElement("beforebegin", bar2);
       barHtml2 = "";
     }
@@ -6529,13 +7109,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2.innerHTML = html;
     }
   }
-  function onClick4(event) {
+  function onClick5(event) {
     const button3 = event.target.closest("[data-sort]");
     if (!button3) return;
     setPrefs2({ sort: button3.dataset.sort });
     refresh();
   }
-  function onChange2(event) {
+  function onChange3(event) {
     const pref = event.target.dataset.pref;
     if (pref === "showStats") {
       setPrefs2({ showStats: event.target.checked });
@@ -6557,39 +7137,39 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function poll2() {
-    const wantStats = BRAND.sharesEstimates && Date.now() - state5.statsAt > STATS_REFRESH_MS;
-    const target = state5.target;
+    const wantStats = BRAND.sharesEstimates && Date.now() - state6.statsAt > STATS_REFRESH_MS;
+    const target = state6.target;
     const query = [target ? `faction_id=${target}` : "", wantStats ? "stats=1" : ""].filter(Boolean).join("&");
-    state5.loading = true;
+    state6.loading = true;
     try {
       const response = await api("/war/board" + (query ? `?${query}` : ""));
-      if (state5.target !== target) return;
+      if (state6.target !== target) return;
       const data = response.data || {};
-      state5.error = false;
+      state6.error = false;
       if (!data.war) {
-        state5.war = null;
-        state5.nextPollAt = Date.now() + (data.recheck_seconds || 600) * 1e3;
+        state6.war = null;
+        state6.nextPollAt = Date.now() + (data.recheck_seconds || 600) * 1e3;
         return;
       }
-      state5.war = data.war;
-      state5.members = data.members || {};
-      state5.fetchedAt = Date.now();
-      state5.clockOffset = data.server_time * 1e3 - Date.now();
-      state5.nextPollAt = Date.now() + (data.poll_seconds * 1e3 || DEFAULT_POLL_MS);
+      state6.war = data.war;
+      state6.members = data.members || {};
+      state6.fetchedAt = Date.now();
+      state6.clockOffset = data.server_time * 1e3 - Date.now();
+      state6.nextPollAt = Date.now() + (data.poll_seconds * 1e3 || DEFAULT_POLL_MS);
       if (data.estimates) {
         for (const source of SOURCES) {
-          state5.held[source] = data.estimates[source] || {};
-          state5.fresh[source] = new Set(((data.estimates_fresh || {})[source] || []).map(String));
+          state6.held[source] = data.estimates[source] || {};
+          state6.fresh[source] = new Set(((data.estimates_fresh || {})[source] || []).map(String));
         }
-        state5.statsAt = Date.now();
+        state6.statsAt = Date.now();
       }
     } catch (error) {
-      if (state5.target !== target) return;
-      state5.error = true;
-      state5.nextPollAt = Date.now() + ERROR_RETRY_MS;
+      if (state6.target !== target) return;
+      state6.error = true;
+      state6.nextPollAt = Date.now() + ERROR_RETRY_MS;
       console.error(`[NFH] Could not load the war board from ${BRAND.site}:`, error);
     } finally {
-      state5.loading = false;
+      state6.loading = false;
       refresh();
     }
   }
@@ -6605,7 +7185,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (lists.length === 0) return;
     decorate2(lists);
     ensureBar();
-    if (!state5.loading && Date.now() >= state5.nextPollAt) {
+    if (!state6.loading && Date.now() >= state6.nextPollAt) {
       poll2();
     }
   }
@@ -6621,7 +7201,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const source of SOURCES) pending3[source].clear();
     LogInfo("War board stopped");
   }
-  function init5() {
+  function init6() {
     if (viewedWar() === null) {
       if (ticker2) stop2();
       return;
@@ -6631,7 +7211,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     tick2();
     LogInfo("War board started");
   }
-  var ranked_war_default = { name: "ranked-war", pages: [PageType.Faction], init: init5 };
+  var ranked_war_default = { name: "ranked-war", pages: [PageType.Faction], init: init6 };
   var EVENT = `nfh:chain-feed${BRAND.feedSuffix}`;
   var FLAG = `__nfhChainFeedTap${BRAND.feedSuffix}`;
   var started2 = false;
@@ -6653,7 +7233,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const send2 = (source, detail) => {
       try {
         document.dispatchEvent(new CustomEvent(eventName, { detail: JSON.stringify({ source, ...detail }) }));
-      } catch (e) {
+      } catch (e2) {
       }
     };
     const findFeed = (value, depth) => {
@@ -6672,7 +7252,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         const feed = findFeed(body, 0);
         if (feed) send2(source, { feed: pick(feed, body && body.userFactionID), keys: Object.keys(body || {}).slice(0, 20) });
         else send2(source, { feed: null, keys: Object.keys(body || {}).slice(0, 20) });
-      } catch (e) {
+      } catch (e2) {
         send2(source, { feed: null, error: "not_json" });
       }
     };
@@ -6693,7 +7273,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         }
         return sendRequest.apply(this, arguments);
       };
-    } catch (e) {
+    } catch (e2) {
       send2("xhr", { feed: null, error: "wrap_failed" });
     }
     try {
@@ -6707,12 +7287,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
               answer.then((response) => response.clone().text()).then((text) => fromBody("fetch", text)).catch(() => {
               });
             }
-          } catch (e) {
+          } catch (e2) {
           }
           return answer;
         };
       }
-    } catch (e) {
+    } catch (e2) {
       send2("fetch", { feed: null, error: "wrap_failed" });
     }
     let lastSeen = "";
@@ -6768,8 +7348,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let key;
     try {
       key = Object.keys(element).find((k) => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"));
-    } catch (e) {
-      noteLocal(`cannot look at the list (${e.message})`);
+    } catch (e2) {
+      noteLocal(`cannot look at the list (${e2.message})`);
       return null;
     }
     if (!key) {
@@ -6807,7 +7387,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       let detail;
       try {
         detail = JSON.parse(event.detail);
-      } catch (e) {
+      } catch (e2) {
         return;
       }
       if (detail.ready) {
@@ -6823,8 +7403,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
     try {
       runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, true);`);
-    } catch (e) {
-      LogInfo("[retals] could not add the page script", e);
+    } catch (e2) {
+      LogInfo("[retals] could not add the page script", e2);
     }
     setTimeout(() => {
       if (!pageTapRan) LogInfo("[retals] page script did not run (the page may block added scripts); reading from the script only");
@@ -6898,8 +7478,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function retalsToAnnounce(retals, announced, nowSeconds, minSeconds) {
     return visibleRetals(retals, nowSeconds).filter((retal) => {
-      const state8 = retalState(retal, nowSeconds);
-      return (state8 === "free" || state8 === "mine") && retal.expires_at - nowSeconds >= minSeconds && !announced.has(noticeKey(retal));
+      const state9 = retalState(retal, nowSeconds);
+      return (state9 === "free" || state9 === "mine") && retal.expires_at - nowSeconds >= minSeconds && !announced.has(noticeKey(retal));
     });
   }
   var SENT_KEY = "nfhRetalsSent";
@@ -6911,7 +7491,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     try {
       const stored = JSON.parse(__editionStorage.getItem(SENT_KEY) || "{}");
       for (const [id, at] of Object.entries(stored)) sent.set(id, Number(at));
-    } catch (e) {
+    } catch (e2) {
     }
     return sent;
   }
@@ -6920,7 +7500,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const [id, at] of sent) if (at < oldest) sent.delete(id);
     try {
       __editionStorage.setItem(SENT_KEY, JSON.stringify(Object.fromEntries(sent)));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function sentIds() {
@@ -6966,7 +7546,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     let stored = null;
     try {
       stored = JSON.parse(getItem(STORAGE_KEY3) || "null");
-    } catch (e) {
+    } catch (e2) {
     }
     prefs3 = sanitize3(stored);
     return prefs3;
@@ -6988,7 +7568,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function loadAnnounced() {
     try {
       return JSON.parse(__editionStorage.getItem(ANNOUNCED_KEY) || "{}") || {};
-    } catch (e) {
+    } catch (e2) {
       return {};
     }
   }
@@ -6996,7 +7576,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const [key, at] of Object.entries(list)) if (at < nowSeconds - KEEP_SECONDS) delete list[key];
     try {
       __editionStorage.setItem(ANNOUNCED_KEY, JSON.stringify(list));
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function desktopSupported() {
@@ -7010,7 +7590,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (window.Notification.permission !== "default") return window.Notification.permission;
     try {
       return await window.Notification.requestPermission();
-    } catch (e) {
+    } catch (e2) {
       return "denied";
     }
   }
@@ -7032,7 +7612,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         oscillator.start(at);
         oscillator.stop(at + 0.16);
       });
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function describe(retal, nowSeconds) {
@@ -7082,7 +7662,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         window.focus();
         notice.close();
       };
-    } catch (e) {
+    } catch (e2) {
     }
   }
   function announce(retals, nowSeconds, onAttack) {
@@ -7139,7 +7719,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const stored = JSON.parse(window.localStorage.getItem(`tdup.battleStatsPredictor.cache.prediction.${enemyId}`) || "null");
       const total = Number(stored && stored.TBS);
       return total > 0 ? total : null;
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -7190,38 +7770,38 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const more = list.length > 1 ? ` +${list.length - 1}` : "";
     return `<span class="nfh-rt-muted">hit ${first}${more}</span>`;
   }
-  function buttons(retal, state8, ui) {
+  function buttons(retal, state9, ui) {
     const busy2 = ui.busy === retal.enemy_id ? " disabled" : "";
     const id = escapeHtml(retal.enemy_id);
-    const claim = state8 === "mine" ? `<button type="button" class="nfh-cw-btn" data-action="unclaim" data-enemy="${id}"${busy2}>Unclaim</button>` : state8 === "free" ? `<button type="button" class="nfh-cw-btn" data-action="claim" data-enemy="${id}"${busy2}>Claim</button>` : "";
+    const claim = state9 === "mine" ? `<button type="button" class="nfh-cw-btn" data-action="unclaim" data-enemy="${id}"${busy2}>Unclaim</button>` : state9 === "free" ? `<button type="button" class="nfh-cw-btn" data-action="claim" data-enemy="${id}"${busy2}>Claim</button>` : "";
     const attack2 = `<a class="nfh-cw-btn nfh-cw-btn--primary nfh-rt-attack" href="${attackUrl(retal.enemy_id)}" data-action="attack" data-enemy="${id}">Attack</a>`;
     return `<span class="nfh-rt-actions">${claim}${attack2}</span>`;
   }
   function row(retal, now, ui) {
-    const state8 = retalState(retal, now);
+    const state9 = retalState(retal, now);
     const id = escapeHtml(retal.enemy_id);
-    if (state8 === "done") {
+    if (state9 === "done") {
       const by = retal.done_by && retal.done_by.name ? ` by ${escapeHtml(retal.done_by.name)}` : "";
       return `<li class="nfh-rt-row is-done" data-enemy="${id}"><span class="nfh-rt-main">${enemyName(retal)} <span class="nfh-rt-muted">retal done${by}</span></span></li>`;
     }
     const left = retal.expires_at - now;
-    const hold = state8 === "mine" ? `<span class="nfh-rt-held is-mine">Claimed by you</span>` : state8 === "taken" ? `<span class="nfh-rt-held">Claimed by ${escapeHtml(retal.claimed_by.name || "someone")}</span>` : "";
+    const hold = state9 === "mine" ? `<span class="nfh-rt-held is-mine">Claimed by you</span>` : state9 === "taken" ? `<span class="nfh-rt-held">Claimed by ${escapeHtml(retal.claimed_by.name || "someone")}</span>` : "";
     const warning = ui.warn && ui.warn.enemyId === retal.enemy_id ? `<div class="nfh-rt-warn" role="alert">${escapeHtml(ui.warn.name || "Someone")} has claimed this retal.
           <a class="nfh-cw-btn" href="${attackUrl(retal.enemy_id)}" data-action="attack-anyway" data-enemy="${id}">Attack anyway</a>
           <button type="button" class="nfh-cw-btn" data-action="dismiss" data-enemy="${id}">Cancel</button></div>` : "";
-    return `<li class="nfh-rt-row is-${state8}${left <= 60 ? " is-ending" : ""}" data-enemy="${id}">
+    return `<li class="nfh-rt-row is-${state9}${left <= 60 ? " is-ending" : ""}" data-enemy="${id}">
     <span class="nfh-rt-main">${enemyName(retal)} ${victims(retal)}</span>
     <span class="nfh-rt-left" title="Time left to retaliate">${formatLeft(left)}</span>
     ${hold}
-    ${buttons(retal, state8, ui)}
+    ${buttons(retal, state9, ui)}
     ${warning}
   </li>`;
   }
   function renderHead(retals, now, prefs4, ui = {}) {
     const open = prefs4.show ? visibleRetals(retals, now).filter((retal) => !retal.done_at).length : 0;
-    const summary = !prefs4.show ? "off" : open ? `${open} open` : "none open";
+    const summary2 = !prefs4.show ? "off" : open ? `${open} open` : "none open";
     return `<div class="nfh-rt-head">
-    <span><span class="nfh-rt-title">Retals</span> <span class="nfh-rt-muted">${summary}</span></span>
+    <span><span class="nfh-rt-title">Retals</span> <span class="nfh-rt-muted">${summary2}</span></span>
     <button type="button" class="nfh-cw-chip${ui.settingsOpen ? " is-armed" : ""}" data-action="settings" aria-expanded="${ui.settingsOpen ? "true" : "false"}">Settings</button>
   </div>`;
   }
@@ -7257,7 +7837,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var POLL_CLOSED_MS = 10 * 1e3;
   var POLL_UNFOCUSED_MS = 15 * 1e3;
   var ERROR_MS = 6e3;
-  var state6 = { retals: [], offset: 0, lastAnswerAt: 0, polling: false, refused: false, ui: { busy: null, warn: null, error: null, settingsOpen: false }, errorUntil: 0 };
+  var state7 = { retals: [], offset: 0, lastAnswerAt: 0, polling: false, refused: false, ui: { busy: null, warn: null, error: null, settingsOpen: false }, errorUntil: 0 };
   var sourcesSeen = /* @__PURE__ */ new Set();
   var sending = false;
   var queued = false;
@@ -7266,23 +7846,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var regions2 = null;
   var rendered = {};
   var ticker3 = null;
-  var serverNow = () => Math.floor(Date.now() / 1e3) + state6.offset;
+  var serverNow = () => Math.floor(Date.now() / 1e3) + state7.offset;
   function take(answer) {
     if (!answer || !Array.isArray(answer.retals)) return;
-    state6.retals = answer.retals;
-    if (answer.server_now) state6.offset = answer.server_now - Math.floor(Date.now() / 1e3);
-    state6.lastAnswerAt = Date.now();
-    forgetTags(state6.retals);
-    if (getPrefs3().show && pageInUse()) announce(state6.retals, serverNow(), attack);
-    render7();
+    state7.retals = answer.retals;
+    if (answer.server_now) state7.offset = answer.server_now - Math.floor(Date.now() / 1e3);
+    state7.lastAnswerAt = Date.now();
+    forgetTags(state7.retals);
+    if (getPrefs3().show && pageInUse()) announce(state7.retals, serverNow(), attack);
+    render8();
   }
   function isRefusal(error) {
     return error instanceof ApiError && (error.status === 403 || error.status === 423 || error.status === 404 && !(error.body && error.body.retals));
   }
   function showError(text) {
-    state6.ui.error = text;
-    state6.errorUntil = Date.now() + ERROR_MS;
-    render7();
+    state7.ui.error = text;
+    state7.errorUntil = Date.now() + ERROR_MS;
+    render8();
   }
   function unmount() {
     if (root2) root2.remove();
@@ -7291,13 +7871,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     rendered = {};
   }
   function stop3() {
-    state6.refused = true;
+    state7.refused = true;
     if (ticker3) clearInterval(ticker3);
     ticker3 = null;
     unmount();
   }
   function onFeed(feed, source, keys) {
-    if (!isOwnFactionMainTab() || state6.refused) return;
+    if (!isOwnFactionMainTab() || state7.refused) return;
     if (!sourcesSeen.has(source)) {
       sourcesSeen.add(source);
       LogInfo(`[retals] first chain feed from ${source}`, { answer_keys: keys, sample: feed.recentAttacks[0] });
@@ -7349,14 +7929,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     regions2[name].hidden = html === "";
     return true;
   }
-  function render7() {
+  function render8() {
     if (!root2) return;
-    if (state6.ui.error && Date.now() > state6.errorUntil) state6.ui.error = null;
+    if (state7.ui.error && Date.now() > state7.errorUntil) state7.ui.error = null;
     const prefs4 = getPrefs3();
     const now = serverNow();
-    setRegion2("head", renderHead(state6.retals, now, prefs4, state6.ui));
-    setRegion2("settings", state6.ui.settingsOpen ? renderSettings2(prefs4, desktopPermission()) : "");
-    if (setRegion2("list", prefs4.show ? renderList(state6.retals, now, state6.ui) : "")) applyTags(regions2.list);
+    setRegion2("head", renderHead(state7.retals, now, prefs4, state7.ui));
+    setRegion2("settings", state7.ui.settingsOpen ? renderSettings2(prefs4, desktopPermission()) : "");
+    if (setRegion2("list", prefs4.show ? renderList(state7.retals, now, state7.ui) : "")) applyTags(regions2.list);
   }
   function mount3() {
     const anchor = document.querySelector(ANCHOR_SELECTOR3);
@@ -7375,21 +7955,21 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         regions2[name].dataset.region = name;
         root2.appendChild(regions2[name]);
       }
-      root2.addEventListener("click", onClick5);
-      root2.addEventListener("change", onChange3);
-      root2.addEventListener("input", onChange3);
+      root2.addEventListener("click", onClick6);
+      root2.addEventListener("change", onChange4);
+      root2.addEventListener("input", onChange4);
       anchor.insertAdjacentElement("afterend", root2);
     }
-    render7();
+    render8();
     return true;
   }
   function start() {
-    if (state6.refused || !getApiToken() || !isOwnFactionMainTab()) return;
+    if (state7.refused || !getApiToken() || !isOwnFactionMainTab()) return;
     mount3();
     if (!ticker3) ticker3 = setInterval(tick3, 1e3);
   }
   function tick3() {
-    if (state6.refused || !isOwnFactionMainTab()) {
+    if (state7.refused || !isOwnFactionMainTab()) {
       clearInterval(ticker3);
       ticker3 = null;
       unmount();
@@ -7398,35 +7978,35 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const prefs4 = getPrefs3();
     if (viewed()) {
       const open = mount3();
-      if (open) captureTags(state6.retals);
+      if (open) captureTags(state7.retals);
       const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
-      if (prefs4.show && !state6.polling && Date.now() - state6.lastAnswerAt >= every) poll3(open);
+      if (prefs4.show && !state7.polling && Date.now() - state7.lastAnswerAt >= every) poll3(open);
       return;
     }
     if (!document.hidden) {
       const open = mount3();
-      if (open) captureTags(state6.retals);
+      if (open) captureTags(state7.retals);
     }
     const wantUnfocusedAlerts = BRAND.alertsUnfocused && prefs4.show && (prefs4.sound || prefs4.desktop);
-    if (wantUnfocusedAlerts && !state6.polling && Date.now() - state6.lastAnswerAt >= POLL_UNFOCUSED_MS) poll3(false);
+    if (wantUnfocusedAlerts && !state7.polling && Date.now() - state7.lastAnswerAt >= POLL_UNFOCUSED_MS) poll3(false);
   }
   async function poll3(pageFeed = false) {
-    state6.polling = true;
+    state7.polling = true;
     try {
       take(await fetchRetals({ pageFeed }));
     } catch (error) {
       if (isRefusal(error)) stop3();
-      state6.lastAnswerAt = Date.now();
+      state7.lastAnswerAt = Date.now();
     } finally {
-      state6.polling = false;
+      state7.polling = false;
     }
   }
   function find(enemyId) {
-    return state6.retals.find((retal) => retal.enemy_id === enemyId);
+    return state7.retals.find((retal) => retal.enemy_id === enemyId);
   }
   async function changeClaim(enemyId, change) {
-    state6.ui.busy = enemyId;
-    render7();
+    state7.ui.busy = enemyId;
+    render8();
     try {
       take(await change(enemyId));
       return { ok: true };
@@ -7437,8 +8017,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (isRefusal(error)) stop3();
       return { ok: false, failed: true };
     } finally {
-      state6.ui.busy = null;
-      render7();
+      state7.ui.busy = null;
+      render8();
     }
   }
   function openAttack(enemyId, tab = null) {
@@ -7454,7 +8034,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (isPda) return null;
     try {
       return window.open("", "_blank");
-    } catch (e) {
+    } catch (e2) {
       return null;
     }
   }
@@ -7463,8 +8043,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const now = serverNow();
     const current2 = retal ? retalState(retal, now) : "free";
     if (current2 === "taken") {
-      state6.ui.warn = { enemyId, name: retal.claimed_by.name };
-      render7();
+      state7.ui.warn = { enemyId, name: retal.claimed_by.name };
+      render8();
       return;
     }
     if (current2 === "mine" || current2 === "done") {
@@ -7476,14 +8056,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const result = await changeClaim(enemyId, claimRetal);
     if (result.takenBy) {
       if (tab) tab.close();
-      state6.ui.warn = { enemyId, name: result.takenBy.name };
-      render7();
+      state7.ui.warn = { enemyId, name: result.takenBy.name };
+      render8();
       return;
     }
     if (result.failed) showError(`Could not claim it on ${BRAND.site}; attacking anyway.`);
     openAttack(enemyId, tab);
   }
-  function onClick5(event) {
+  function onClick6(event) {
     const target = event.target.closest("[data-action]");
     if (!target || !root2.contains(target)) return;
     const enemyId = Number(target.dataset.enemy);
@@ -7493,8 +8073,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (action === "claim") {
       changeClaim(enemyId, claimRetal).then((result) => {
         if (result.takenBy) {
-          state6.ui.warn = { enemyId, name: result.takenBy.name };
-          render7();
+          state7.ui.warn = { enemyId, name: result.takenBy.name };
+          render8();
         } else if (result.failed) showError(`Could not reach ${BRAND.site} to claim it.`);
       });
     } else if (action === "unclaim") {
@@ -7504,20 +8084,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else if (action === "attack") {
       attack(enemyId);
     } else if (action === "attack-anyway") {
-      state6.ui.warn = null;
-      render7();
+      state7.ui.warn = null;
+      render8();
       openAttack(enemyId);
     } else if (action === "dismiss") {
-      state6.ui.warn = null;
-      render7();
+      state7.ui.warn = null;
+      render8();
     } else if (action === "settings") {
-      state6.ui.settingsOpen = !state6.ui.settingsOpen;
-      render7();
+      state7.ui.settingsOpen = !state7.ui.settingsOpen;
+      render8();
     } else if (action === "test-sound") {
       chime(getPrefs3().volume);
     }
   }
-  async function onChange3(event) {
+  async function onChange4(event) {
     const input = event.target.closest("[data-pref]");
     if (!input || !root2 || !root2.contains(input)) return;
     const pref = input.dataset.pref;
@@ -7535,11 +8115,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else {
       setPrefs3({ [pref]: Number(input.value) });
     }
-    if (pref === "show" && input.checked) state6.lastAnswerAt = 0;
-    if (pref !== "volume") render7();
+    if (pref === "show" && input.checked) state7.lastAnswerAt = 0;
+    if (pref !== "volume") render8();
   }
   var retals_default = { name: "retals", pages: [PageType.Faction], init() {
-    if (!isOwnFactionMainTab() || state6.refused) return;
+    if (!isOwnFactionMainTab() || state7.refused) return;
     startCapture(onFeed);
     start();
   } };
@@ -7620,7 +8200,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     <div class="nfh-block__actions"><button type="button" class="torn-btn" data-pps="done">Done</button></div>
   </div>`;
   }
-  function onChange4(event) {
+  function onChange5(event) {
     const control = event.target.closest("[data-pps]");
     if (!control) return;
     const key = control.dataset.pps;
@@ -7635,7 +8215,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     refreshPanel();
   }
   document.addEventListener("change", (event) => {
-    if (event.target.closest(".nfh-pp-settings")) onChange4(event);
+    if (event.target.closest(".nfh-pp-settings")) onChange5(event);
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest('.nfh-pp-settings [data-pps="done"]')) return;
@@ -7668,17 +8248,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return days === null ? "" : `${shortDate(iso2)} (${agoText(days)})`;
   }
   function attemptParts(attempt, now) {
-    const who = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
-    return { when: whenText(attempt.at, now), who, faction: attempt.faction?.name || null, score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite))) };
+    const who2 = attempt.recruiter?.name || (attempt.recruiter?.id ? `Player ${attempt.recruiter.id}` : "Someone");
+    return { when: whenText(attempt.at, now), who: who2, faction: attempt.faction?.name || null, score: attempt.composite === null || attempt.composite === void 0 ? null : String(Math.round(Number(attempt.composite))) };
   }
   function noteMeta(note, attempts = []) {
     const author = note.author?.name || "Someone";
-    const parts = [note.author?.faction ? `${author} (${note.author.faction})` : author];
-    if (note.at) parts.push(shortDate(note.at));
+    const parts2 = [note.author?.faction ? `${author} (${note.author.faction})` : author];
+    if (note.at) parts2.push(shortDate(note.at));
     const attempt = note.attempt_id ? attempts.find((candidate) => candidate.id === note.attempt_id) : null;
-    if (attempt) parts.push(`with the attempt of ${shortDate(attempt.at)}`);
-    if (note.edited) parts.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
-    return parts.join(" · ");
+    if (attempt) parts2.push(`with the attempt of ${shortDate(attempt.at)}`);
+    if (note.edited) parts2.push(`edited by ${note.edited.name || "someone"}, ${shortDate(note.edited.at)}`);
+    return parts2.join(" · ");
   }
   var FEATURE = "recruiting";
   var SCORES = "recruiting.scores";
@@ -7700,7 +8280,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const element = (name) => {
       const body = document.createElement("div");
       body.className = `nfh-rn nfh-rn--${name}`;
-      body.addEventListener("click", (event) => onClick6(event));
+      body.addEventListener("click", (event) => onClick7(event));
       return body;
     };
     return { playerId, data: null, loading: false, mode: null, editing: null, confirming: null, busy: false, error: null, errorAt: null, bodies: { attempts: element("attempts"), notes: element("notes") } };
@@ -7716,7 +8296,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     if (playerId !== getPlayerId()) return;
     if (!box || box.playerId !== playerId) box = newBox(playerId);
-    render8();
+    render9();
     if (!box.data && !box.loading) load6(box);
   }
   async function load6(current2) {
@@ -7731,22 +8311,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } finally {
       current2.loading = false;
     }
-    if (current2 === box) render8();
+    if (current2 === box) render9();
   }
-  function render8() {
+  function render9() {
     if (!box) return;
     renderAttempts();
     renderNotes2();
   }
   function attemptRow(attempt, now) {
-    const parts = attemptParts(attempt, now);
+    const parts2 = attemptParts(attempt, now);
     const days = daysSince2(attempt.at, now);
     const remove = box.confirming && box.confirming.kind === "attempt" && box.confirming.id === attempt.id ? `<span class="nfh-rn-confirm">Take it back? <button type="button" class="nfh-link-btn" data-rn="remove-attempt" data-id="${attempt.id}">Yes</button> <button type="button" class="nfh-link-btn" data-rn="cancel">No</button></span>` : attempt.can_remove ? `<button type="button" class="nfh-link-btn" data-rn="confirm-attempt" data-id="${attempt.id}">Take back</button>` : "";
     return `<div class="nfh-rn-attempt">
     <span title="${escapeHtml(days === null ? "" : agoText(days))}">${escapeHtml(shortDate(attempt.at))}</span>
-    <span>${escapeHtml(parts.who)}</span>
-    <span class="nfh-muted">${escapeHtml(parts.faction || "")}</span>
-    ${allowed(SCORES) ? `<span class="nfh-num">${escapeHtml(parts.score || "–")}</span>` : ""}
+    <span>${escapeHtml(parts2.who)}</span>
+    <span class="nfh-muted">${escapeHtml(parts2.faction || "")}</span>
+    ${allowed(SCORES) ? `<span class="nfh-num">${escapeHtml(parts2.score || "–")}</span>` : ""}
     <span class="nfh-num">${remove}</span>
   </div>`;
   }
@@ -7842,7 +8422,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     box.busy = true;
     box.error = null;
     box.errorAt = null;
-    render8();
+    render9();
     try {
       const answer = await api(path, { method: "POST", data });
       box.data = answer.data;
@@ -7855,10 +8435,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       box.errorAt = where;
     } finally {
       box.busy = false;
-      render8();
+      render9();
     }
   }
-  function onClick6(event) {
+  function onClick7(event) {
     const control = event.target.closest("[data-rn]");
     if (!control || !box || box.busy) return;
     event.preventDefault();
@@ -7876,7 +8456,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         box.confirming = null;
         box.focus = true;
         reset();
-        render8();
+        render9();
         break;
       case "edit":
         box.editing = id;
@@ -7884,19 +8464,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         box.confirming = null;
         box.focus = true;
         reset();
-        render8();
+        render9();
         break;
       case "confirm-attempt":
       case "confirm-note":
         box.confirming = { kind: control.dataset.rn === "confirm-note" ? "note" : "attempt", id };
-        render8();
+        render9();
         break;
       case "cancel":
         box.mode = null;
         box.editing = null;
         box.confirming = null;
         reset();
-        render8();
+        render9();
         break;
       case "save-attempt":
         send(`/recruiting/players/${box.playerId}/attempts`, { name: getPlayerName() || void 0, note: text("attempt") || void 0 }, "attempts");
@@ -7962,7 +8542,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var DENIED_KEY2 = "nfhStockSignalsDenied";
   var CACHE_MS2 = 2 * 60 * 1e3;
   var DENIED_MS2 = 12 * 60 * 60 * 1e3;
-  var state7 = { data: null, loading: null };
+  var state8 = { data: null, loading: null };
   var observer4 = null;
   var observedRoot3 = null;
   var timer2 = null;
@@ -7980,17 +8560,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   async function load7() {
-    if (state7.data) return state7.data;
-    if (state7.loading) return state7.loading;
+    if (state8.data) return state8.data;
+    if (state8.loading) return state8.loading;
     const denied = readJson4(DENIED_KEY2);
     if (denied && Date.now() - denied < DENIED_MS2) return null;
     const cached = readJson4(CACHE_KEY4);
     if (cached && Date.now() - cached.at < CACHE_MS2) {
-      state7.data = cached.data;
-      return state7.data;
+      state8.data = cached.data;
+      return state8.data;
     }
-    state7.loading = api("/stocks/signals").then((data) => {
-      state7.data = data;
+    state8.loading = api("/stocks/signals").then((data) => {
+      state8.data = data;
       writeJson2(CACHE_KEY4, { at: Date.now(), data });
       return data;
     }).catch((error) => {
@@ -7998,13 +8578,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       LogInfo("[stocks]", error);
       return null;
     }).finally(() => {
-      state7.loading = null;
+      state8.loading = null;
       schedule2(0);
     });
-    return state7.loading;
+    return state8.loading;
   }
-  var both = () => (state7.data?.portfolios || []).length > 1;
-  var hasAnything = () => (state7.data?.portfolios || []).length > 0 || (state7.data?.lots || []).length > 0;
+  var both = () => (state8.data?.portfolios || []).length > 1;
+  var hasAnything = () => (state8.data?.portfolios || []).length > 0 || (state8.data?.lots || []).length > 0;
   function renderBar5(root3) {
     let bar2 = document.getElementById(BAR_ID4);
     if (!hasAnything()) {
@@ -8019,17 +8599,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2.className = "nfh-cw nfh-st-bar";
       market.parentElement.insertBefore(bar2, market);
     }
-    const lines = (state7.data.portfolios || []).map((portfolio) => `<div><strong>${escapeHtml(BUCKET_LABELS[portfolio.bucket] || portfolio.bucket)}:</strong> ${escapeHtml(portfolio.summary)}</div>`);
+    const lines = (state8.data.portfolios || []).map((portfolio) => `<div><strong>${escapeHtml(BUCKET_LABELS[portfolio.bucket] || portfolio.bucket)}:</strong> ${escapeHtml(portfolio.summary)}</div>`);
     if (!lines.length) lines.push(`<div class="nfh-cw-muted">Signals are off: your blocks are labelled, but nothing says buy or sell.</div>`);
     const html = `<div class="nfh-cw-bar"><span class="nfh-cw-toggle">Stock tracker</span><span class="nfh-cw-status"></span>
-    <a class="nfh-cw-btn" href="${escapeHtml(state7.data.tracker_url)}" target="_blank" rel="noopener">Open the tracker ↗</a></div>
+    <a class="nfh-cw-btn" href="${escapeHtml(state8.data.tracker_url)}" target="_blank" rel="noopener">Open the tracker ↗</a></div>
     <div class="nfh-st-body"><div class="nfh-st-lines">${lines.join("")}</div></div>`;
     if (bar2.innerHTML !== html) bar2.innerHTML = html;
   }
   function tagRows(root3) {
     for (const row2 of root3.querySelectorAll('ul[id][class*="stock___"]')) {
       const stockId = Number(row2.id);
-      const tags = rowTags(signalsFor(state7.data, stockId));
+      const tags = rowTags(signalsFor(state8.data, stockId));
       const host = row2.querySelector('[class*="nameContainer___"]') || row2.querySelector('[class*="stockName___"]');
       if (!host) continue;
       let element = host.querySelector(".nfh-st-tags");
@@ -8047,23 +8627,23 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function decoratePanel(root3) {
-    const panel2 = root3.querySelector("#panel-ownedTab");
-    if (!panel2) return;
-    const stockRow = panel2.previousElementSibling?.matches('ul[id][class*="stock___"]') ? panel2.previousElementSibling : panel2.closest("[id]")?.previousElementSibling;
-    const stockId = Number(stockRow?.id || panel2.parentElement?.querySelector('ul[id][class*="stock___"]')?.id);
+    const panel3 = root3.querySelector("#panel-ownedTab");
+    if (!panel3) return;
+    const stockRow = panel3.previousElementSibling?.matches('ul[id][class*="stock___"]') ? panel3.previousElementSibling : panel3.closest("[id]")?.previousElementSibling;
+    const stockId = Number(stockRow?.id || panel3.parentElement?.querySelector('ul[id][class*="stock___"]')?.id);
     if (!stockId) return;
-    const signals = signalsFor(state7.data, stockId);
-    const lots = (state7.data.lots || []).filter((lot) => lot.stock_id === stockId);
+    const signals = signalsFor(state8.data, stockId);
+    const lots = (state8.data.lots || []).filter((lot) => lot.stock_id === stockId);
     const lines = [];
     for (const signal of signals) {
-      const who = both() || signal.bucket === "faction" ? `${BUCKET_LABELS[signal.bucket]}: ` : "";
-      if (signal.action === "BUY") lines.push(`<div class="nfh-st-buy">${escapeHtml(who)}<strong>Buy ~${escapeHtml(shares(signal.buy_shares))} shares</strong> (${escapeHtml(money(signal.buy_amount))}).</div>`);
-      else if (signal.action === "SELL") lines.push(`<div class="nfh-st-sell">${escapeHtml(who)}<strong>Sell the blocks marked SELL</strong>${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
-      else if (signal.action === "HOLD") lines.push(`<div>${escapeHtml(who)}Hold${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
-      else if (signal.note) lines.push(`<div class="nfh-cw-muted">${escapeHtml(who)}${escapeHtml(signal.note)}</div>`);
+      const who2 = both() || signal.bucket === "faction" ? `${BUCKET_LABELS[signal.bucket]}: ` : "";
+      if (signal.action === "BUY") lines.push(`<div class="nfh-st-buy">${escapeHtml(who2)}<strong>Buy ~${escapeHtml(shares(signal.buy_shares))} shares</strong> (${escapeHtml(money(signal.buy_amount))}).</div>`);
+      else if (signal.action === "SELL") lines.push(`<div class="nfh-st-sell">${escapeHtml(who2)}<strong>Sell the blocks marked SELL</strong>${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
+      else if (signal.action === "HOLD") lines.push(`<div>${escapeHtml(who2)}Hold${signal.note ? ` <span class="nfh-cw-muted">${escapeHtml(signal.note)}</span>` : ""}</div>`);
+      else if (signal.note) lines.push(`<div class="nfh-cw-muted">${escapeHtml(who2)}${escapeHtml(signal.note)}</div>`);
     }
-    const anchor = panel2.querySelector('[class*="transactionsContainer___"]') || panel2.querySelector('[class*="manageTab___"]');
-    let box2 = panel2.querySelector(".nfh-st-advice");
+    const anchor = panel3.querySelector('[class*="transactionsContainer___"]') || panel3.querySelector('[class*="manageTab___"]');
+    let box2 = panel3.querySelector(".nfh-st-advice");
     if (lines.length && anchor) {
       if (!box2) {
         box2 = document.createElement("div");
@@ -8075,9 +8655,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else {
       box2?.remove();
     }
-    const rows2 = [...panel2.querySelectorAll('ul[class*="transaction___"]')];
-    const read2 = rows2.map((row2) => ({ shares: parseNumber(row2.querySelector('[class*="shares___"]')?.textContent), price: parseNumber(row2.querySelector('[class*="bought___"]')?.textContent) }));
-    const matched = matchTransactions(read2, lots);
+    const rows2 = [...panel3.querySelectorAll('ul[class*="transaction___"]')];
+    const read3 = rows2.map((row2) => ({ shares: parseNumber(row2.querySelector('[class*="shares___"]')?.textContent), price: parseNumber(row2.querySelector('[class*="bought___"]')?.textContent) }));
+    const matched = matchTransactions(read3, lots);
     rows2.forEach((row2, index) => {
       const label = lotLabel(matched[index], both());
       const next = row2.nextElementSibling;
@@ -8101,7 +8681,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function redraw2() {
     const root3 = document.querySelector(ROOT2);
-    if (!root3 || !state7.data) return;
+    if (!root3 || !state8.data) return;
     renderBar5(root3);
     tagRows(root3);
     decoratePanel(root3);
@@ -8135,9 +8715,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     attach();
   } };
   var initTokenCapture = null;
-  var features = [profile_panel_default, faction_buttons_default, { ...chain_watch_default, requires: "chain.watch" }, { ...retals_default, requires: "war.reports" }, { ...ranked_war_default, requires: "war.reports" }, { ...oc_fines_default, requires: "oc.fines" }, { ...organized_crimes_default, requires: "oc.assistant" }, { ...oc_items_default, requires: "oc.assistant" }, { ...kick_risk_default, requires: "faction.monitor" }, { ...mail_templates_default, requires: "faction.mail" }, { ...recruiting_box_default, requires: "recruiting" }, { ...stocks_default, requires: "stocks" }];
+  var features = [profile_panel_default, faction_buttons_default, batch_pay_default, { ...chain_watch_default, requires: "chain.watch" }, { ...retals_default, requires: "war.reports" }, { ...ranked_war_default, requires: "war.reports" }, { ...oc_fines_default, requires: "oc.fines" }, { ...organized_crimes_default, requires: "oc.assistant" }, { ...oc_items_default, requires: "oc.assistant" }, { ...kick_risk_default, requires: "faction.monitor" }, { ...mail_templates_default, requires: "faction.mail" }, { ...recruiting_box_default, requires: "recruiting" }, { ...stocks_default, requires: "stocks" }];
   var stores2 = [ocConfigStore];
-  var styles_default = ':root {\n    --nfh-bg: #1a1a1a;\n    --nfh-text: #ffffff;\n    --nfh-section-bg: #2a2a2a;\n    --nfh-container-bg: #222;\n    --nfh-btn-bg: #333;\n    --nfh-btn-hover: #444;\n    --nfh-border: #444;\n    --nfh-list-key: #b0b0b0;\n    --nfh-hidden-count: #999;\n\n        --nfh-gutter: #1c1c1c;\n    --nfh-block-border: #0e0e0e;\n    --nfh-row-bg: #333;\n    --nfh-row-alt-bg: #2d2d2d;\n    --nfh-label-bg: #2a2a2a;\n    --nfh-sep: #222;\n    --nfh-sub-bg: linear-gradient(180deg, #454545 0%, #393939 100%);\n    --nfh-sub-fg: #e2e2e2;\n    --nfh-fg: #ddd;\n    --nfh-muted: #a8a8a8;\n    --nfh-link: #8cc4e8;\n    --nfh-input-bg: #262626;\n    --nfh-input-border: #4a4a4a;\n    --nfh-good: #93c947;\n    --nfh-mid: #e3a92c;\n    --nfh-low: #f07f6c;\n    --nfh-track: #1b1b1b;\n    --nfh-track-border: #0d0d0d;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #a9d95e 0%, #679b1d 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f3c552 0%, #c48510 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #f08a76 0%, #b83a2c 100%);\n    --nfh-msg-border: #151515;\n    --nfh-danger-bg: #3b2523;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #f4c1b8;\n    --nfh-info-bg: #1c3332;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #aee5e1;\n    --nfh-success-bg: #263519;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #d3eaa9;\n    --nfh-warning-bg: #3a2f14;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #f3d58a;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    --nfh-btn-fg: #eee;\n    --nfh-btn-border: #111;\n    --nfh-btn-shadow: 0 0 5px #000;\n    --nfh-tried-bg: #2e2338;\n    --nfh-tried-mark: #8a5cc2;\n    --nfh-tried-fg: #dcc8f4;\n}\n\nbody:not(.dark-mode) {\n    --nfh-bg: #f5f5f5;\n    --nfh-text: #333333;\n    --nfh-section-bg: #ffffff;\n    --nfh-container-bg: #eaeaea;\n    --nfh-btn-bg: #dddddd;\n    --nfh-btn-hover: #cccccc;\n    --nfh-border: #cccccc;\n    --nfh-list-key: #666666;\n    --nfh-hidden-count: #666666;\n\n        --nfh-gutter: #dedede;\n    --nfh-block-border: #c2c2c2;\n    --nfh-row-bg: #fff;\n    --nfh-row-alt-bg: #f6f6f6;\n    --nfh-label-bg: #f2f2f2;\n    --nfh-sep: #dcdcdc;\n    --nfh-sub-bg: linear-gradient(180deg, #fdfdfd 0%, #e3e3e3 100%);\n    --nfh-sub-fg: #333;\n    --nfh-fg: #333;\n    --nfh-muted: #666;\n    --nfh-link: #006699;\n    --nfh-input-bg: #fff;\n    --nfh-input-border: #c4c4c4;\n    --nfh-good: #3b7600;\n    --nfh-mid: #946300;\n    --nfh-low: #b8321f;\n    --nfh-track: #e4e4e4;\n    --nfh-track-border: #b9b9b9;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #9ccd4f 0%, #5c8c14 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f0bd45 0%, #b97a0a 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #ee8270 0%, #b3301f 100%);\n    --nfh-msg-border: #d2d2d2;\n    --nfh-danger-bg: #fcebe8;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #76200f;\n    --nfh-info-bg: #e2f3f2;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #0d5350;\n    --nfh-success-bg: #eef6de;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #35520a;\n    --nfh-warning-bg: #fdf3d7;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #5c4300;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #dedede 0%, #f7f7f7 25%, #cfcfcf 60%, #e7e7e7 78%, #d9d9d9 100%);\n    --nfh-btn-fg: #555;\n    --nfh-btn-border: #aaa;\n    --nfh-btn-shadow: 0 1px 0 #fff;\n    --nfh-tried-bg: #f0e6fa;\n    --nfh-tried-mark: #7b4bb5;\n    --nfh-tried-fg: #4a2a73;\n}\n\n\n.nfh-panel {\n    container-type: inline-size;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-panel__title {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    padding-right: 0 !important;\n}\n\n.nfh-panel__tools {\n    display: flex;\n    align-items: center;\n    font-weight: normal;\n}\n\n.nfh-panel__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-icon-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    min-width: 34px;\n    height: 30px;\n    padding: 0 8px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-icon-btn:hover,\n.nfh-icon-btn:focus-visible {\n    color: #fff;\n    background: rgba(255, 255, 255, 0.08);\n}\n\n.nfh-flow {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n.nfh-flow--single {\n    grid-template-columns: minmax(0, 1fr);\n}\n\n.nfh-flow__col {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    min-width: 0;\n}\n\n.nfh-flow__col:empty {\n    display: none;\n}\n\n@container (max-width: 600px) {\n    .nfh-flow {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-block__head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 0 10px;\n    border: 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n    text-align: left;\n}\n\n.nfh-block__head--toggle {\n    min-height: 34px;\n    cursor: pointer;\n}\n\n.nfh-block__head--toggle::after {\n    content: "";\n    width: 7px;\n    height: 7px;\n    margin: 0 2px 3px 6px;\n    border-right: 2px solid currentColor;\n    border-bottom: 2px solid currentColor;\n    transform: rotate(45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"]::after {\n    margin-bottom: 0;\n    transform: rotate(-45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"] {\n    border-bottom: 0;\n}\n\n.nfh-block__meta {\n    margin-left: auto;\n    font-size: 12px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-block__body {\n    padding: 8px 10px;\n}\n\n.nfh-block__actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 10px;\n    padding: 8px 10px;\n}\n\n.nfh-row {\n    display: grid;\n    grid-template-columns: 104px minmax(0, 1fr);\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-row--wide-label {\n    grid-template-columns: 150px minmax(0, 1fr);\n}\n\n.nfh-row__label {\n    padding: 6px 10px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-row__value {\n    padding: 6px 10px;\n    min-width: 0;\n    overflow-wrap: anywhere;\n}\n\n.nfh-table {\n    display: grid;\n}\n\n.nfh-table > * {\n    display: contents;\n}\n\n.nfh-table > * > * {\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n    min-width: 0;\n}\n\n.nfh-table__head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-num {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-facts {\n    display: flex;\n    flex-wrap: wrap;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-fact {\n    display: flex;\n    flex: 1 1 120px;\n    flex-direction: column;\n    padding: 7px 10px;\n    border-right: 1px solid var(--nfh-sep);\n}\n\n.nfh-fact:last-child {\n    border-right: 0;\n}\n\n.nfh-fact__label {\n    font-size: 11px;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-fact--action {\n    flex: 0 0 auto;\n    flex-direction: row;\n    align-items: center;\n}\n\n.nfh-msg {\n    display: flex;\n    border: 1px solid var(--nfh-msg-border);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-msg__mark {\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 30px;\n    color: #fff;\n}\n\n.nfh-msg__text {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 2px 12px;\n    padding: 7px 10px;\n}\n\n.nfh-msg--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); }\n.nfh-msg--danger .nfh-msg__mark { background: var(--nfh-danger-mark); }\n.nfh-msg--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); }\n.nfh-msg--info .nfh-msg__mark { background: var(--nfh-info-mark); }\n.nfh-msg--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); }\n.nfh-msg--success .nfh-msg__mark { background: var(--nfh-success-mark); }\n.nfh-msg--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); }\n.nfh-msg--warning .nfh-msg__mark { background: var(--nfh-warning-mark); }\n\n.nfh-tag {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    padding: 2px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-tag--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); border-color: var(--nfh-danger-mark); }\n.nfh-tag--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); border-color: var(--nfh-info-mark); }\n.nfh-tag--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); border-color: var(--nfh-success-mark); }\n.nfh-tag--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); border-color: var(--nfh-warning-mark); }\n\n.nfh-good { color: var(--nfh-good); }\n.nfh-mid { color: var(--nfh-mid); }\n.nfh-low { color: var(--nfh-low); }\n.nfh-muted { color: var(--nfh-muted); }\n\n.nfh-meters {\n    display: flex;\n    flex-direction: column;\n    gap: 7px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-sep);\n    border-radius: 5px;\n    background: var(--nfh-label-bg);\n}\n\n.nfh-meter {\n    display: grid;\n    grid-template-columns: 78px minmax(0, 1fr) 26px;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-meter__label {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-meter__track {\n    display: block;\n    height: 10px;\n    border: 1px solid var(--nfh-track-border);\n    border-radius: 3px;\n    background: var(--nfh-track);\n    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);\n    overflow: hidden;\n}\n\n.nfh-meter__fill {\n    display: block;\n    height: 100%;\n    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);\n}\n\n.nfh-meter__fill--good { background: var(--nfh-fill-good); }\n.nfh-meter__fill--mid { background: var(--nfh-fill-mid); }\n.nfh-meter__fill--low { background: var(--nfh-fill-low); }\n\n.nfh-meter__value {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-field__label {\n    color: var(--nfh-muted);\n}\n\n.nfh-input {\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 5px 7px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\ntextarea.nfh-input {\n    resize: vertical;\n}\n\n.nfh-link-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-link-btn:hover,\n.nfh-link-btn:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-msg .nfh-link-btn,\n.nfh-msg a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-link {\n    color: var(--nfh-link);\n}\n\n.nfh-sr-only {\n    position: absolute;\n    width: 1px;\n    height: 1px;\n    margin: -1px;\n    padding: 0;\n    overflow: hidden;\n    clip: rect(0 0 0 0);\n    white-space: nowrap;\n    border: 0;\n}\n\n.nfh-floating {\n    position: fixed;\n    z-index: 100000;\n    max-width: min(420px, calc(100vw - 16px));\n    max-height: calc(100vh - 16px);\n    overflow: auto;\n}\n\n\n.nfh-pp {\n    clear: both;\n}\n\n.nfh-pp [hidden],\n.nfh-overlay [hidden] {\n    display: none !important;\n}\n\n.nfh-pp-messages {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n    gap: 8px;\n}\n\n.nfh-pp-messages:empty {\n    display: none;\n}\n\n.nfh-panel--compact .nfh-pp-facts,\n.nfh-panel--compact .nfh-pp-flow,\n.nfh-panel--compact .nfh-pp-msg:not(.nfh-pp-msg--keep) {\n    display: none !important;\n}\n\n.nfh-pp-compact {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n}\n\n.nfh-pp-tags {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 6px;\n}\n\n.nfh-pp-tags .nfh-tag {\n    padding: 3px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-pp-line {\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-pp .nfh-block__head--toggle {\n    min-height: 34px;\n}\n\n.nfh-pp-group {\n    display: flex;\n    align-items: center;\n    min-height: 28px;\n    padding: 0 10px;\n    border-top: 6px solid var(--nfh-gutter);\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font-size: 13px;\n    font-weight: bold;\n}\n\n.nfh-pp-setting {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-pp-setting .nfh-input {\n    width: auto;\n    max-width: 60%;\n}\n\n.nfh-pp-check {\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    cursor: pointer;\n}\n\n.nfh-pp-check input {\n    flex: none;\n    width: 16px;\n    height: 16px;\n    margin: 0;\n}\n\n.nfh-pp-check__label {\n    display: block;\n}\n\n.nfh-pp-hint {\n    display: block;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-pp-categories {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n\n.nfh-pp-categories .nfh-pp-check {\n    border-bottom: 0;\n}\n\n.nfh-pp-note {\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n}\n\n\n.nfh-rn-attempts {\n    display: grid;\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;\n}\n\n.nfh-rn-attempts--unscored {\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;\n}\n\n.nfh-rn-attempt {\n    display: contents;\n}\n\n.nfh-rn-attempt > * {\n    min-width: 0;\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-attempt--head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-rn-note {\n    padding: 7px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-note:nth-child(even) {\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-rn-note-body {\n    white-space: pre-wrap;\n    overflow-wrap: anywhere;\n}\n\n.nfh-rn-meta {\n    margin-top: 3px;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-rn-actions {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n}\n\n.nfh-rn-note .nfh-rn-actions,\n.nfh-rn-form .nfh-rn-actions {\n    margin-top: 8px;\n}\n\n.nfh-rn-confirm {\n    white-space: nowrap;\n}\n\n.nfh-overlay {\n    position: fixed;\n    inset: 0;\n    z-index: 100000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 16px;\n    background: rgba(0, 0, 0, 0.6);\n}\n\n.nfh-dialog {\n    width: min(480px, 100%);\n    margin-top: 0;\n}\n\n.nfh-dialog__text p {\n    margin: 0 0 8px;\n}\n\n.nfh-dialog__list {\n    margin: 0;\n    padding-left: 18px;\n}\n\n.nfh-dialog__list li {\n    display: list-item;\n    margin-bottom: 4px;\n    list-style: disc;\n}\n\n.nfh-dialog__actions {\n    justify-content: flex-end;\n}\n\n@container (max-width: 600px) {\n    .nfh-pp-categories {\n        grid-template-columns: minmax(0, 1fr);\n    }\n\n    .nfh-pp-setting {\n        flex-direction: column;\n        align-items: stretch;\n    }\n\n    .nfh-pp-setting .nfh-input {\n        max-width: none;\n    }\n\n    .nfh-pp .nfh-block__head--toggle {\n        min-height: 38px;\n    }\n\n    .nfh-rn-attempts {\n        grid-template-columns: 84px minmax(0, 1fr) 34px auto;\n    }\n\n    .nfh-rn-attempts--unscored {\n        grid-template-columns: 84px minmax(0, 1fr) auto;\n    }\n\n    .nfh-rn-attempt > :nth-child(3) {\n        display: none;\n    }\n\n    .nfh-rs-drivers {\n        margin-left: 0;\n    }\n}\n\n\n.nfh-cw {\n    --nfh-cw-accent: var(--nfh-good);\n    --nfh-cw-warn: var(--nfh-mid);\n    --nfh-cw-muted: var(--nfh-muted);\n    --nfh-cw-empty: var(--nfh-low);\n    container-type: inline-size;\n    clear: both;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-cw [hidden] {\n    display: none !important;\n}\n\n.nfh-cw a {\n    color: var(--nfh-link);\n    text-decoration: none;\n}\n\n.nfh-cw a:hover {\n    text-decoration: underline;\n}\n\n.nfh-cw-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #e6e6e6;\n}\n\n.nfh-cw-bar a {\n    color: #e6e6e6;\n}\n\n.nfh-cw-toggle {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    padding: 0;\n    border: 0;\n    background: none;\n    color: #fff;\n    font: bold 12px Arial, Helvetica, sans-serif;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-toggle:disabled {\n    cursor: default;\n}\n\n.nfh-cw-caret {\n    display: inline-block;\n    width: 10px;\n    color: #ccc;\n}\n\n.nfh-cw-title,\n.nfh-cw-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-bar .nfh-cw-title,\n.nfh-cw-bar .nfh-cw-muted {\n    color: #c8c8c8;\n}\n\n.nfh-cw-title {\n    font-weight: normal;\n    white-space: nowrap;\n}\n\n.nfh-cw-status {\n    flex: 1;\n    min-width: 0;\n    color: #e6e6e6;\n}\n\n.nfh-cw-status[data-action] {\n    cursor: pointer;\n}\n\n.nfh-cw--attn .nfh-cw-status {\n    color: #f3d58a;\n    font-weight: bold;\n}\n\n.nfh-cw--in .nfh-cw-status {\n    color: #c5e88f;\n}\n\n.nfh-cw-need,\n.nfh-cw-error {\n    color: var(--nfh-low);\n}\n\n.nfh-cw-ok {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-bar .nfh-cw-need,\n.nfh-cw-bar .nfh-cw-error {\n    color: #ffb4a6;\n}\n\n.nfh-cw-bar .nfh-cw-ok {\n    color: #c5e88f;\n}\n\n.nfh-cw-actions,\n.nfh-cw-detail-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-cw .is-busy {\n    opacity: 0.6;\n    pointer-events: none;\n}\n\n.nfh-cw-btn,\n.nfh-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid var(--nfh-btn-border);\n    border-radius: 5px;\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    text-decoration: none;\n    cursor: pointer;\n}\n\n.nfh-cw-btn:hover,\n.nfh-cw-btn:focus-visible,\n.nfh-btn:hover,\n.nfh-btn:focus-visible {\n    filter: brightness(1.12);\n    text-decoration: none;\n}\n\n.nfh-cw-btn:disabled,\n.nfh-btn:disabled {\n    opacity: 0.55;\n    cursor: default;\n    filter: none;\n}\n\n.nfh-cw-bar .nfh-cw-btn,\n.nfh-panel__title .nfh-btn {\n    border-color: #111;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n}\n\n.nfh-cw-btn--primary,\n.nfh-btn--primary {\n    box-shadow: inset 0 0 0 1px var(--nfh-success-mark);\n}\n\n.nfh-cw a.nfh-cw-btn {\n    color: var(--nfh-btn-fg);\n}\n\n.nfh-cw-bar a.nfh-cw-btn {\n    color: #eee;\n}\n\n.nfh-cw-chip {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-bar .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-cw-chip.is-armed,\n.nfh-cw-bar .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-cw-chip:hover {\n    filter: brightness(1.15);\n}\n\n.nfh-cw-mode {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 7px;\n    border: 1px solid #4d7fa8;\n    border-radius: 4px;\n    background: #1e354a;\n    color: #d6ebff;\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-cw-mode.is-error {\n    border-color: #c25547;\n    background: #4e1e18;\n    color: #ffd8d1;\n}\n\n.nfh-cw-picker,\n.nfh-cw-settings select,\n.nfh-cw-bar select,\n.nfh-cw-input {\n    box-sizing: border-box;\n    height: 26px;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-bar select,\n.nfh-cw-bar .nfh-cw-picker {\n    max-width: 180px;\n    border-color: #111;\n    background: #2a2a2a;\n    color: #eee;\n}\n\n.nfh-cw-settings,\n.nfh-cw-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-cw-cols {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n@container (max-width: 600px) {\n    .nfh-cw-cols {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-cw-settings-row,\n.nfh-cw-footer {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-settings label,\n.nfh-cw-footer label {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    white-space: nowrap;\n}\n\n.nfh-cw-settings input[type="range"] {\n    width: 80px;\n}\n\n.nfh-cw-settings input[type="color"] {\n    width: 30px;\n    height: 22px;\n    padding: 0;\n    border: 1px solid var(--nfh-input-border);\n    background: none;\n}\n\n.nfh-cw-time {\n    width: 52px;\n    text-align: center;\n}\n\n.nfh-cw-input.is-invalid {\n    border-color: var(--nfh-low);\n}\n\n.nfh-cw-settings .nfh-cw-need,\n.nfh-cw-help {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-help {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-heading .nfh-cw-muted {\n    font: 12px Arial, Helvetica, sans-serif;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section-body {\n    padding: 8px 10px;\n}\n\n.nfh-cw-roster-row {\n    display: grid;\n    grid-template-columns: 64px 74px minmax(0, 1fr);\n    align-items: baseline;\n    gap: 8px;\n    margin: 0 -10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-cw-roster-row:first-child {\n    margin-top: -8px;\n}\n\n.nfh-cw-roster-row:last-child {\n    margin-bottom: -8px;\n    border-bottom: 0;\n}\n\n.nfh-cw-roster-when {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-roster-row.is-now .nfh-cw-roster-when {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-roster-time {\n    font-weight: bold;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-cw-people {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 14px;\n}\n\n.nfh-cw-person {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-cw-person::before {\n    content: "";\n    flex: none;\n    width: 7px;\n    height: 7px;\n    border: 1.5px solid var(--nfh-muted);\n    border-radius: 50%;\n}\n\n.nfh-cw-person--plain::before {\n    display: none;\n}\n\n.nfh-cw-person.is-present::before {\n    border-color: var(--nfh-good);\n    background: var(--nfh-good);\n}\n\n.nfh-cw-person.is-me > a,\n.nfh-cw-person.is-me > span:first-child {\n    font-weight: bold;\n}\n\n.nfh-cw-person .nfh-cw-btn {\n    height: 20px;\n    padding: 0 6px;\n    font-size: 11px;\n}\n\n.nfh-cw-tag {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-cw-tag--scheduled {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-tag--past_slot {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-cw-staff {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 8px;\n}\n\n.nfh-cw-search {\n    width: 100%;\n    height: 30px;\n}\n\n.nfh-cw-mine,\n.nfh-cw-day {\n    margin-bottom: 6px;\n}\n\n.nfh-cw-day-label {\n    display: block;\n    margin-bottom: 4px;\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));\n    gap: 4px;\n}\n\n.nfh-cw-slot {\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    padding: 3px 0;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-fg);\n    font: bold 12px Arial, Helvetica, sans-serif;\n    line-height: 14px;\n    cursor: pointer;\n}\n\n.nfh-cw-slot-fill {\n    font-size: 11px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-slot--empty .nfh-cw-slot-fill,\n.nfh-cw-slot--short .nfh-cw-slot-fill {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-cw-slot--full {\n    opacity: 0.8;\n}\n\n.nfh-cw-slot.is-now {\n    box-shadow: inset 0 0 0 2px var(--nfh-info-mark);\n}\n\n.nfh-cw-slot.is-mine {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n    opacity: 1;\n}\n\n.nfh-cw-slot.is-mine .nfh-cw-slot-fill {\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-slot.is-selected {\n    box-shadow: inset 0 0 0 2px var(--nfh-fg);\n}\n\n.nfh-cw-slot:hover {\n    filter: brightness(1.1);\n}\n\n.nfh-cw-detail {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 8px -10px -8px;\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-cw-link {\n    color: var(--nfh-link);\n}\n\n#nfh-chain-flash {\n    position: fixed;\n    inset: 0;\n    z-index: 99999;\n    pointer-events: none;\n    animation: nfh-chain-flash 2s steps(1, end) infinite;\n}\n\n@keyframes nfh-chain-flash {\n    0% { opacity: 1; }\n    50% { opacity: 0; }\n}\n\nbody.nfh-mark-wall .faction-war .members-list .your .user.name {\n    text-decoration: line-through !important;\n    cursor: not-allowed !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .user.name {\n    color: #e53935 !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n    display: inline-block;\n    animation: nfh-wall-ring 4s 0.7s ease-in-out infinite;\n}\n\n@keyframes nfh-wall-ring {\n    0%, 39%, 100% { transform: rotate(0); }\n    2% { transform: rotate(15deg); }\n    6% { transform: rotate(-15deg); color: #e53935; }\n    10% { transform: rotate(13deg); }\n    14% { transform: rotate(-12deg); }\n    18% { transform: rotate(10deg); }\n    22% { transform: rotate(-8deg); }\n    26% { transform: rotate(6deg); }\n    30% { transform: rotate(-4deg); }\n    34% { transform: rotate(2deg); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n    body.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n        animation: none;\n    }\n}\n\n\n.nfh-war-bar {\n    margin-top: 0;\n    margin-bottom: 10px;\n}\n\n.nfh-war-bar .nfh-cw-bar {\n    flex-wrap: wrap;\n    padding-top: 4px;\n    padding-bottom: 4px;\n}\n\n.nfh-war-bar label {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    cursor: pointer;\n}\n\n.nfh-war-bar .nfh-cw-status {\n    text-align: right;\n}\n\n.faction-war .members-list [data-nfh-war] {\n    position: relative !important;\n    color: transparent !important;\n}\n\n.faction-war .members-list [data-nfh-war]::after {\n    content: attr(data-nfh-war);\n    position: absolute;\n    top: 0;\n    left: 0;\n    width: calc(100% - 10px);\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    color: var(--user-status-red-color, #d83500);\n}\n\n.faction-war .members-list [data-nfh-war][data-nfh-war-tone="travel"]::after {\n    color: var(--user-status-blue-color, #2f7fb5);\n}\n\n.faction-war .members-list li[data-nfh-war-row="soon"] {\n    background-color: rgba(76, 175, 80, 0.3) !important;\n}\n\n.faction-war .members-list li[data-nfh-war-row="out"] {\n    background-color: rgba(255, 152, 0, 0.32) !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats] {\n    position: relative !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats]::after {\n    content: attr(data-nfh-war-stats);\n    position: absolute;\n    right: 6px;\n    top: 50%;\n    transform: translateY(-50%);\n    padding: 0 4px;\n    border-radius: 3px;\n    background-color: rgba(0, 0, 0, 0.45);\n    color: #fff;\n    font-size: 10px;\n    line-height: 15px;\n    pointer-events: none;\n}\n\n\n.nfh-oc-bar {\n    container-type: inline-size;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 6px;\n    margin-bottom: 10px;\n    padding: 0 0 8px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background:\n        linear-gradient(180deg, #555 0%, #333 100%) top / 100% 30px no-repeat,\n        var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-oc-bar-label {\n    order: 0;\n    flex: 1 1 auto;\n    display: flex;\n    align-items: center;\n    height: 30px;\n    padding-left: 10px;\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button {\n    order: 1;\n    margin-top: 0;\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button:last-of-type {\n    margin-right: 6px;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-label):not(.nfh-oc-bar-button)) {\n    order: 2;\n    flex: 1 1 100%;\n    box-sizing: border-box;\n    margin: 0 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-bar-text {\n    font-size: 13px;\n    line-height: 18px;\n}\n\n.nfh-oc-bar-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-bar-button {\n    flex: none;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid #111;\n    border-radius: 5px;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-button)) .nfh-oc-bar-button {\n    border-color: var(--nfh-btn-border);\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n}\n\n.nfh-oc-bar-button:hover {\n    filter: brightness(1.12);\n}\n\n.nfh-oc-min {\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-min--ok {\n    background-color: #2e7d32;\n}\n\n.nfh-oc-min--below {\n    background-color: #c62828;\n}\n\n.nfh-oc-min--filled,\n.nfh-oc-min--weight {\n    background-color: #5f6368;\n}\n\n.nfh-oc-min-weight {\n    font-weight: 400;\n    opacity: 0.85;\n}\n\n.nfh-oc-pick {\n    position: relative;\n    border-radius: 5px;\n}\n\n.nfh-oc-pick--best {\n    box-shadow: 0 0 0 2px #9c4dcc;\n}\n\n.nfh-oc-pick--good {\n    box-shadow: 0 0 0 2px #1976d2;\n}\n\n.nfh-oc-tag {\n    padding: 2px 6px;\n    border-radius: 3px 3px 0 0;\n    color: #ffffff;\n    font-size: 11px;\n    font-weight: 700;\n    line-height: 15px;\n    text-align: center;\n}\n\n.nfh-oc-pick--best > .nfh-oc-tag {\n    background-color: #6a1b9a;\n}\n\n.nfh-oc-pick--good > .nfh-oc-tag {\n    background-color: #1565c0;\n}\n\n.nfh-script-panel {\n    margin: 10px 0;\n}\n\n.nfh-script-panel__version {\n    margin-left: 6px;\n    color: #c8c8c8;\n    font-weight: normal;\n    text-shadow: none;\n}\n\n.nfh-script-panel__update {\n    flex-direction: row;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-script-panel__links {\n    gap: 14px;\n}\n\n.nfh-script-panel__optin {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    margin-top: 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-script-panel__optin[hidden] {\n    display: none;\n}\n\n.nfh-script-panel__optin-badge {\n    display: inline-block;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 999px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 11px;\n    font-weight: bold;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-text {\n    flex: 1 1 220px;\n}\n\n.nfh-script-panel__optin-link {\n    color: var(--nfh-link);\n    font-weight: bold;\n    text-decoration: none;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-link:hover,\n.nfh-script-panel__optin-link:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-debug-dialog {\n    width: min(640px, 100%);\n}\n\n.nfh-debug-text {\n    height: 280px;\n    font: 11px/15px Consolas, Menlo, monospace;\n    white-space: pre;\n}\n\n.nfh-debug-reference {\n    display: inline-block;\n    width: 90px;\n    min-height: 24px;\n    padding: 2px 6px;\n    font-weight: bold;\n    letter-spacing: 0.08em;\n    color: var(--nfh-fg) !important;\n    -webkit-text-fill-color: var(--nfh-fg);\n}\n\n.nfh-debug-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    justify-content: flex-end;\n    gap: 10px 14px;\n}\n\n.nfh-debug-status {\n    flex: 1 1 auto;\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-tag > .nfh-oc-flag {\n    margin: 2px -6px -2px;\n}\n\n.nfh-oc-flags {\n    display: flex;\n    flex-direction: column;\n}\n\n.nfh-oc-flag {\n    display: block;\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-flag--unqualified {\n    background-color: #b71c1c;\n}\n\n.nfh-oc-flag--unproductive {\n    background-color: #8a5300;\n}\n\n.nfh-oc-flag--underlevel {\n    background-color: #1565c0;\n}\n\n.nfh-oc-bar-warning {\n    color: var(--nfh-low);\n}\n\n.nfh-oc-staff {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar > .nfh-oc-staff-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 0;\n    border: 0;\n    background: none;\n}\n\n.nfh-oc-settings-group {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 0 10px 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-settings-heading {\n    flex: 1 1 100%;\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    margin: 0 -10px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-settings-group > :first-child:not(.nfh-oc-settings-heading) {\n    margin-top: 8px;\n}\n\n.nfh-oc-link-button {\n    padding: 0;\n    border: none;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-oc-link-button:hover {\n    text-decoration: underline;\n}\n\n.nfh-oc-staff-option {\n    display: inline-flex;\n    align-items: center;\n    gap: 5px;\n}\n\n.nfh-oc-staff-option .nfh-oc-flag {\n    border-radius: 3px;\n}\n\n.nfh-oc-staff-number {\n    width: 56px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: inherit;\n}\n\n.nfh-oc-spawn {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar-button:disabled {\n    opacity: 0.6;\n    cursor: default;\n}\n\n.nfh-connect-banner,\n.nfh-connect-note {\n    --nfh-connect-bg: var(--nfh-warning-bg);\n    --nfh-connect-mark: var(--nfh-warning-mark);\n    --nfh-connect-fg: var(--nfh-warning-fg);\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 12px;\n    background: var(--nfh-connect-bg);\n    color: var(--nfh-connect-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-connect-banner::before,\n.nfh-connect-note::before {\n    content: "!";\n    align-self: stretch;\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 34px;\n    background: var(--nfh-connect-mark);\n    color: #fff;\n    font-weight: bold;\n}\n\n.nfh-connect-banner {\n    position: relative;\n    z-index: 99999;\n    min-height: 40px;\n    padding: 0 40px 0 0;\n    border-bottom: 1px solid var(--nfh-connect-mark);\n    font-size: 13px;\n}\n\n.nfh-connect-banner--danger {\n    --nfh-connect-bg: var(--nfh-danger-bg);\n    --nfh-connect-mark: var(--nfh-danger-mark);\n    --nfh-connect-fg: var(--nfh-danger-fg);\n}\n\n.nfh-connect-banner--ok {\n    --nfh-connect-bg: var(--nfh-success-bg);\n    --nfh-connect-mark: var(--nfh-success-mark);\n    --nfh-connect-fg: var(--nfh-success-fg);\n}\n\n.nfh-connect-banner--ok::before {\n    content: "✓";\n}\n\n.nfh-connect-text {\n    flex: 0 1 auto;\n    padding: 8px 0;\n}\n\n.nfh-connect-error {\n    display: block;\n    font-weight: bold;\n}\n\n.nfh-connect-banner .torn-btn,\n.nfh-connect-banner a.torn-btn {\n    flex: 0 0 auto;\n    text-decoration: none;\n}\n\n.nfh-connect-manual,\n.nfh-connect-note-link {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: inherit;\n    font: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-connect-dismiss {\n    position: absolute;\n    top: 50%;\n    right: 8px;\n    transform: translateY(-50%);\n    padding: 4px;\n    border: 0;\n    background: none;\n    color: inherit;\n    font-size: 20px;\n    line-height: 1;\n    cursor: pointer;\n}\n\n.nfh-connect-note {\n    margin: 6px 0;\n    padding-right: 10px;\n    border: 1px solid var(--nfh-connect-mark);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-connect-note > span {\n    padding: 7px 0;\n}\n\n.nfh-rt {\n    margin-top: 6px;\n        font-family: Arial, Helvetica, sans-serif;\n}\n\n.nfh-rt[hidden] {\n    display: none;\n}\n\n.nfh-rt-head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-rt-head .nfh-rt-muted {\n    color: #c8c8c8;\n}\n\n.nfh-rt-head .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-rt-head .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-rt [data-region="list"]:not(:empty) {\n    padding: 8px;\n}\n\n.nfh-rt [data-region][hidden] {\n    display: none;\n}\n\n\n\n.nfh-rt-settings input[type="range"] {\n    width: 90px;\n    vertical-align: middle;\n}\n\n.nfh-rt-who {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    position: relative;\n}\n\n.nfh-rt-bsp {\n    padding: 0 4px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 3px;\n    color: var(--nfh-text);\n    font-size: 11px;\n    line-height: 1.4;\n}\n\n.nfh-rt-toast {\n    font-family: Arial, Helvetica, sans-serif;\n    position: fixed;\n    left: 16px;\n    bottom: 16px;\n    z-index: 999999;\n    width: min(360px, calc(100vw - 32px));\n    margin: 0;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);\n}\n\n.nfh-rt-toast-body {\n    display: flex;\n    flex-direction: column;\n    align-items: stretch;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-rt-toast-body .nfh-rt-actions {\n    justify-content: flex-end;\n}\n\n.nfh-rt-toast--bottom-right,\n.nfh-rt-toast--middle-right,\n.nfh-rt-toast--top-right {\n    left: auto;\n    right: 16px;\n}\n\n.nfh-rt-toast--top-left,\n.nfh-rt-toast--top-center,\n.nfh-rt-toast--top-right {\n    bottom: auto;\n    top: 16px;\n}\n\n.nfh-rt-toast--middle-left,\n.nfh-rt-toast--middle-right {\n    bottom: auto;\n    top: 50%;\n    transform: translateY(-50%);\n}\n\n.nfh-rt-toast--bottom-center,\n.nfh-rt-toast--top-center {\n    left: 50%;\n    transform: translateX(-50%);\n}\n\n.nfh-rt-toast-text {\n    min-width: 0;\n}\n\n.nfh-rt-title {\n    font-weight: 700;\n}\n\n.nfh-rt-muted,\n.nfh-rt-held {\n    color: var(--nfh-cw-muted);\n}\n\n.nfh-rt-held.is-mine {\n    color: var(--nfh-cw-accent);\n    font-weight: 700;\n}\n\n.nfh-rt-list {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-rt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 12px;\n    min-height: 26px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-rt-main {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-rt .nfh-rt-name {\n    font-weight: 700;\n}\n\n.nfh-rt-tag {\n    color: var(--nfh-cw-muted);\n    font-size: 11px;\n}\n\n.nfh-rt-left {\n    font-variant-numeric: tabular-nums;\n    font-weight: 700;\n}\n\n.nfh-rt-row.is-ending .nfh-rt-left {\n    color: var(--nfh-cw-warn);\n}\n\n.nfh-rt-actions {\n    display: inline-flex;\n    gap: 6px;\n}\n\n.nfh-rt .nfh-rt-attack,\n.nfh-rt .nfh-rt-attack:hover {\n    color: var(--nfh-btn-fg);\n    text-decoration: none;\n}\n\n.nfh-rt-row.is-done {\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n}\n\n.nfh-rt-row.is-taken .nfh-rt-attack {\n    box-shadow: none;\n}\n\n.nfh-rt-warn,\n.nfh-rt-error {\n    flex-basis: 100%;\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-warning-mark);\n    border-radius: 5px;\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-rt-error {\n    margin-top: 8px;\n}\n\n.nfh-rt-warn .nfh-cw-btn {\n    margin-left: 6px;\n    text-decoration: none;\n}\n\n.nfh-rt-settings .nfh-cw-settings-row + .nfh-cw-settings-row {\n    margin-top: 6px;\n}\n\n.nfh-mt {\n    margin: 0 0 10px;\n}\n\n.nfh-mt > :not(.nfh-cw-bar) {\n    margin: 8px 8px 0;\n}\n\n.nfh-mt > :not(.nfh-cw-bar):last-child {\n    margin-bottom: 8px;\n}\n\n.nfh-mt-bar {\n    padding: 3px 6px 3px 10px;\n}\n\n.nfh-mt-title {\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-mt-pins {\n    display: flex;\n    flex: 1 1 200px;\n    flex-wrap: wrap;\n    gap: 4px;\n    min-width: 0;\n}\n\n.nfh-mt-chip {\n    max-width: 180px;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-mt-badge {\n    display: inline-block;\n    margin-right: 4px;\n    padding: 0 4px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 3px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 10px;\n    font-weight: bold;\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form,\n.nfh-mt-help {\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-mt-form input[type="text"] {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-mt-note {\n    flex-basis: 100%;\n}\n\n.nfh-mt-message {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-success-mark);\n    border-radius: 5px;\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-mt-message--warn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-message--error {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-help ul {\n    margin: 4px 0 4px 18px;\n    padding: 0;\n    list-style: disc;\n}\n\n.nfh-mt-help li {\n    display: list-item;\n}\n\n.nfh-mt-help code,\n.nfh-mt-help li code {\n    font-family: Consolas, monospace;\n    font-weight: bold;\n}\n\n.nfh-mt-all {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n}\n\n.nfh-mt-search {\n    width: 100%;\n    height: 30px;\n    box-sizing: border-box;\n}\n\n.nfh-mt-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-section > .nfh-cw-muted {\n    padding: 7px 10px;\n}\n\n.nfh-mt-heading {\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-mt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-mt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-mt-name {\n    flex: 1 1 140px;\n    min-width: 0;\n    overflow: hidden;\n    font-weight: bold;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-mt-scope {\n    white-space: nowrap;\n}\n\n.nfh-mt-foot {\n    text-align: right;\n}\n\n.nfh-oci {\n    margin: 0 0 10px;\n}\n\n.nfh-oci-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oci-mine a,\n.nfh-oci-message a {\n    color: inherit;\n    text-decoration: underline;\n}\n\n.nfh-oci-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 10px;\n    min-height: 24px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-oci-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-oci-who {\n    flex: 0 0 120px;\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-oci-what {\n    flex: 1 1 180px;\n    min-width: 0;\n}\n\n.nfh-oci-foot {\n    padding: 6px 10px;\n    background: var(--nfh-row-alt-bg);\n    font-size: 11px;\n}\n\nli.nfh-oci-row--need {\n    box-shadow: inset 4px 0 0 var(--nfh-warning-mark);\n}\n\nli.nfh-oci-row--retrieve {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\n.nfh-oci-badge {\n    display: inline-block;\n    margin-right: 5px;\n    padding: 0 6px;\n    border: 1px solid;\n    border-radius: 4px;\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 16px;\n    vertical-align: middle;\n}\n\n.nfh-oci-badge--need {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oci-badge--retrieve {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-oci-fill {\n    clear: both;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px;\n    margin: 6px 0 0;\n    padding: 4px 6px;\n    border-left: none;\n}\n\n.nfh-kr-badge {\n    margin-left: 6px;\n    padding: 0 6px;\n    border: 1px solid transparent;\n    border-radius: 9px;\n    background: none;\n    font: 700 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-badge--low {\n    width: 8px;\n    height: 8px;\n    padding: 0;\n    border-radius: 50%;\n    background-color: #7a7a7a;\n    vertical-align: middle;\n}\n\n.nfh-kr-badge--elevated {\n    border-color: #4a90c2;\n    color: #2b6f9e;\n}\n\nbody.dark-mode .nfh-kr-badge--elevated {\n    color: #8cc4ec;\n}\n\n.nfh-kr-badge--moderate {\n    background-color: #b26a00;\n    color: #fff;\n}\n\n.nfh-kr-badge--high {\n    background-color: #c0392b;\n    color: #fff;\n}\n\n.nfh-kr-away {\n    margin-left: 4px;\n    padding: 0 5px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 9px;\n    background: none;\n    color: var(--nfh-list-key);\n    font: 700 10px/14px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-away--gone {\n    border-color: #b26a00;\n    color: #8a5300;\n}\n\nbody.dark-mode .nfh-kr-away--gone {\n    color: #f0b44c;\n}\n\n.nfh-kr-detail {\n    margin: 4px 8px 8px;\n}\n\n.nfh-kr-detail-links {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n    margin-left: auto;\n}\n\n.nfh-kr-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-kr-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-kr-block > * {\n    margin: 0;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-kr-block > :last-child {\n    border-bottom: 0;\n}\n\n.nfh-kr-stats,\n.nfh-kr-missed {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 4px 16px;\n}\n\n.nfh-kr-stat--below strong {\n    color: var(--nfh-mid);\n}\n\n.nfh-kr-change--down {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-kr-change--up {\n    color: var(--nfh-good);\n    font-weight: bold;\n}\n\n.nfh-kr-kick {\n    margin: 4px 8px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-kr-kick-end {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 12px;\n    padding: 6px 10px;\n}\n\n.nfh-kr-kick-end a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-kr-kick .nfh-kr-reason {\n    display: block;\n    flex: 1 1 260px;\n    min-width: 0;\n}\n\n.nfh-kr-offer {\n    margin: 0 0 10px;\n}\n\n.nfh-kr-offer-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n}\n\n.nfh-kr-offer-body > * {\n    padding: 0;\n    border: 0;\n}\n\n.nfh-kr-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-kr-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-kr-offer-body textarea {\n    width: 100%;\n    height: auto;\n    box-sizing: border-box;\n    padding: 5px 7px;\n    resize: vertical;\n}\n\n.nfh-kr-return {\n    position: fixed;\n    top: 12px;\n    left: 50%;\n    transform: translateX(-50%);\n    z-index: 999998;\n    max-width: calc(100vw - 32px);\n    margin: 0;\n    font-size: 12px;\n    line-height: 16px;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-kr-slot {\n    outline: 3px solid var(--nfh-warning-mark);\n    outline-offset: 2px;\n    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);\n}\n\n.nfh-kr-find-note {\n    flex-basis: 100%;\n    font-weight: bold;\n}\n\n.nfh-st-bar {\n    margin: 0 0 8px;\n}\n\n.nfh-st-body {\n    padding: 8px;\n}\n\n.nfh-st-lines {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-st-lines > div {\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-st-lines > div:last-child {\n    border-bottom: 0;\n}\n\n.nfh-st-tags {\n    display: inline-flex;\n    flex-wrap: wrap;\n    gap: 3px;\n    margin-left: 6px;\n    vertical-align: middle;\n}\n\n.nfh-st-tag,\n.nfh-st-lot {\n    display: inline-block;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: bold 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-st-tag--buy {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-st-tag--sell,\n.nfh-st-lot--sell {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-st-tag--hold,\n.nfh-st-lot--hold,\n.nfh-st-lot--other {\n    font-weight: normal;\n}\n\n.nfh-st-lotline {\n    padding: 2px 8px 4px;\n    line-height: 16px;\n}\n\n.nfh-cw.nfh-st-advice {\n    margin: 6px 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    background: var(--nfh-row-bg);\n    box-shadow: none;\n}\n\n.nfh-st-buy strong {\n    color: var(--nfh-good);\n}\n\n.nfh-st-sell strong {\n    color: var(--nfh-low);\n}\n\nul.nfh-st-row--sell,\nul.nfh-st-row--sell + .nfh-st-lotline {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\na.ui-tabs-anchor.nfh-oci-tab-hint {\n    outline: 2px solid #4caf50;\n    outline-offset: -2px;\n    animation: nfh-oci-pulse 1.2s ease-in-out 3;\n}\n\n@keyframes nfh-oci-pulse {\n    50% {\n        outline-color: transparent;\n    }\n}\n\n.nfh-ocf-form {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n    font-size: 12px;\n    line-height: 16px;\n    color: var(--nfh-fg);\n}\n\n.nfh-ocf-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-ocf-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-ocf-field select,\n.nfh-ocf-field textarea {\n    width: 100%;\n    box-sizing: border-box;\n}\n\n.nfh-ocf-field textarea {\n    height: auto;\n    min-height: 50px;\n    padding: 5px 7px;\n}\n\n.nfh-ocf-quote {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n}\n\n.nfh-ocf-error {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-danger-mark);\n    border-radius: 5px;\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-ocf-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-ocf-record ul {\n    margin: 4px 0 0;\n    padding-left: 16px;\n    list-style: disc;\n}\n\n.nfh-ocf-flag-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    font-size: 11px;\n    cursor: pointer;\n}\n\n.nfh-ocf-flag-btn:hover {\n    text-decoration: underline;\n}\n\n.nfh-ocf-modal {\n    position: fixed;\n    right: 16px;\n    top: 50%;\n    transform: translateY(-50%);\n    z-index: 100000;\n    width: min(380px, calc(100vw - 32px));\n    max-height: calc(100vh - 32px);\n    overflow-y: auto;\n    border-radius: 5px;\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-modal--placed {\n    right: auto;\n    transform: none;\n}\n\n.nfh-ocf-modal__head {\n    position: sticky;\n    top: 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    min-height: 30px;\n    padding: 0 0 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    cursor: move;\n    touch-action: none;\n    user-select: none;\n}\n\n.nfh-ocf-modal__head button {\n    width: 34px;\n    height: 30px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-ocf-modal__body {\n    padding: 8px;\n}\n\n.nfh-ocf-modal__body > .nfh-ocf-form {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-ocf-banner {\n    margin: 0 0 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-banner__how {\n    white-space: pre-line;\n}\n\n.nfh-ocf-banner__end {\n    display: flex;\n    align-items: center;\n    gap: 12px;\n    padding: 0 10px;\n}\n\n.nfh-ocf-banner__end a {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-ocf-banner__end button {\n    padding: 4px;\n    border: 0;\n    background: transparent;\n    color: inherit;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-mt-fines {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-fines .nfh-mt-heading {\n    min-height: 0;\n    padding: 0 4px 0 0;\n    border: 0;\n    background: none;\n    font-size: 12px;\n}\n\n.nfh-mt-chip--fine {\n    border-color: var(--nfh-danger-mark);\n}\n\n.nfh-mt-chip--match {\n    font-weight: bold;\n}\n\n.nfh-oc-idle {\n    display: flex;\n    justify-content: center;\n    gap: 3px;\n    margin-top: 4px;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-oc-idle-level,\n.nfh-oc-idle-time {\n    padding: 0 4px;\n    border-radius: 3px;\n    color: #ffffff;\n    cursor: help;\n}\n\n.nfh-oc-idle-level {\n    background-color: #6a3d9a;\n}\n\n.nfh-oc-idle-time--ok {\n    background-color: #5f6368;\n}\n\n.nfh-oc-idle-time--warn {\n    background-color: #8a5300;\n}\n\n.nfh-oc-idle-time--alert {\n    background-color: #b71c1c;\n}\n\n\n#nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {\n    position: relative;\n}\n\n.nfh-oc-hint {\n    position: absolute;\n    top: 50%;\n    right: 6px;\n    transform: translateY(-50%);\n    padding: 1px 6px;\n    border: 1px solid currentColor;\n    border-radius: 9px;\n    font-size: 10px;\n    line-height: 14px;\n    font-weight: 600;\n    white-space: nowrap;\n    text-decoration: none;\n    pointer-events: auto;\n}\n\n.nfh-oc-hint:hover {\n    text-decoration: none;\n    filter: brightness(1.1);\n}\n\n.nfh-oc-hint--quiet {\n    color: var(--nfh-list-key);\n    border-color: var(--nfh-border);\n}\n\n.nfh-oc-hint--warn {\n    color: #8a5200;\n    background-color: #fff3d6;\n    border-color: #e0a030;\n}\n\nbody.dark-mode .nfh-oc-hint--warn {\n    color: #ffc966;\n    background-color: rgba(224, 160, 48, 0.15);\n    border-color: #b07a1c;\n}\n\n#fly-out-menu-button:has(> .nfh-oc-hint-dot) {\n    position: relative;\n}\n\n.nfh-oc-hint-dot {\n    position: absolute;\n    top: 4px;\n    right: 4px;\n    width: 8px;\n    height: 8px;\n    border-radius: 50%;\n    background-color: #e0a030;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);\n    pointer-events: none;\n}\n\n[class*="area-mobile"] .nfh-oc-hint__age {\n    display: none;\n}\n\n[class*="spawnDifficulty___"]:has(> .nfh-oc-plan-badge) {\n    position: relative;\n}\n\n.nfh-oc-plan-badge {\n    position: absolute;\n    top: -6px;\n    right: -6px;\n    min-width: 16px;\n    height: 16px;\n    padding: 0 4px;\n    border-radius: 8px;\n    font: 700 10px/16px Arial, Helvetica, sans-serif;\n    text-align: center;\n    color: #fff;\n    pointer-events: none;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-oc-plan-badge--spawn {\n    background-color: #d9822b;\n}\n\n.nfh-oc-plan-badge--quiet {\n    background-color: #8a8a8a;\n}\n\n.nfh-oc-plan-badge--ok {\n    background-color: #3c8d40;\n}\n\n.nfh-oc-plan {\n    margin: 8px 0 6px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font: 12px/16px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-plan__head {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 2px 10px;\n    min-height: 30px;\n    padding: 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-oc-plan__head strong {\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-plan__head .nfh-oc-plan__muted {\n    color: #c8c8c8;\n}\n\n.nfh-oc-plan__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oc-plan__list {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-plan__muted {\n    color: var(--nfh-muted);\n    font-weight: normal;\n}\n\n.nfh-oc-plan__empty {\n    padding: 7px 10px;\n}\n\n.nfh-oc-plan__row + .nfh-oc-plan__row {\n    border-top: 1px solid var(--nfh-sep);\n}\n\n.nfh-oc-plan__row > summary {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: baseline;\n    gap: 2px 10px;\n    padding: 7px 10px;\n    cursor: pointer;\n    list-style: none;\n}\n\n.nfh-oc-plan__row > summary::-webkit-details-marker {\n    display: none;\n}\n\n.nfh-oc-plan__row > summary::after {\n    content: "▸";\n    margin-left: auto;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__row[open] > summary::after {\n    content: "▾";\n}\n\n.nfh-oc-plan__symbol {\n    width: 14px;\n    text-align: center;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__name {\n    min-width: 78px;\n    font-weight: bold;\n}\n\n.nfh-oc-plan__verdict {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 14px;\n}\n\n.nfh-oc-plan__verdict--spawn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oc-plan__verdict--ok {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-oc-plan__verdict--wait,\n.nfh-oc-plan__row--quiet .nfh-oc-plan__verdict {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__summary {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__why {\n    margin: 0;\n    padding: 6px 10px 8px 34px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n    list-style: disc;\n}\n\n.nfh-oc-plan__why li {\n    display: list-item;\n    margin: 2px 0;\n}\n\n.nfh-oc-plan__risks > summary {\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-plan__grading {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-muted);\n    font-size: 11px;\n}\n\n.nfh-oc-plan__for {\n    margin-left: 0.3em;\n    font-weight: normal;\n    font-size: 11px;\n}\n';
+  var styles_default = ':root {\n    --nfh-bg: #1a1a1a;\n    --nfh-text: #ffffff;\n    --nfh-section-bg: #2a2a2a;\n    --nfh-container-bg: #222;\n    --nfh-btn-bg: #333;\n    --nfh-btn-hover: #444;\n    --nfh-border: #444;\n    --nfh-list-key: #b0b0b0;\n    --nfh-hidden-count: #999;\n\n        --nfh-gutter: #1c1c1c;\n    --nfh-block-border: #0e0e0e;\n    --nfh-row-bg: #333;\n    --nfh-row-alt-bg: #2d2d2d;\n    --nfh-label-bg: #2a2a2a;\n    --nfh-sep: #222;\n    --nfh-sub-bg: linear-gradient(180deg, #454545 0%, #393939 100%);\n    --nfh-sub-fg: #e2e2e2;\n    --nfh-fg: #ddd;\n    --nfh-muted: #a8a8a8;\n    --nfh-link: #8cc4e8;\n    --nfh-input-bg: #262626;\n    --nfh-input-border: #4a4a4a;\n    --nfh-good: #93c947;\n    --nfh-mid: #e3a92c;\n    --nfh-low: #f07f6c;\n    --nfh-track: #1b1b1b;\n    --nfh-track-border: #0d0d0d;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #a9d95e 0%, #679b1d 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f3c552 0%, #c48510 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #f08a76 0%, #b83a2c 100%);\n    --nfh-msg-border: #151515;\n    --nfh-danger-bg: #3b2523;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #f4c1b8;\n    --nfh-info-bg: #1c3332;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #aee5e1;\n    --nfh-success-bg: #263519;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #d3eaa9;\n    --nfh-warning-bg: #3a2f14;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #f3d58a;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    --nfh-btn-fg: #eee;\n    --nfh-btn-border: #111;\n    --nfh-btn-shadow: 0 0 5px #000;\n    --nfh-tried-bg: #2e2338;\n    --nfh-tried-mark: #8a5cc2;\n    --nfh-tried-fg: #dcc8f4;\n}\n\nbody:not(.dark-mode) {\n    --nfh-bg: #f5f5f5;\n    --nfh-text: #333333;\n    --nfh-section-bg: #ffffff;\n    --nfh-container-bg: #eaeaea;\n    --nfh-btn-bg: #dddddd;\n    --nfh-btn-hover: #cccccc;\n    --nfh-border: #cccccc;\n    --nfh-list-key: #666666;\n    --nfh-hidden-count: #666666;\n\n        --nfh-gutter: #dedede;\n    --nfh-block-border: #c2c2c2;\n    --nfh-row-bg: #fff;\n    --nfh-row-alt-bg: #f6f6f6;\n    --nfh-label-bg: #f2f2f2;\n    --nfh-sep: #dcdcdc;\n    --nfh-sub-bg: linear-gradient(180deg, #fdfdfd 0%, #e3e3e3 100%);\n    --nfh-sub-fg: #333;\n    --nfh-fg: #333;\n    --nfh-muted: #666;\n    --nfh-link: #006699;\n    --nfh-input-bg: #fff;\n    --nfh-input-border: #c4c4c4;\n    --nfh-good: #3b7600;\n    --nfh-mid: #946300;\n    --nfh-low: #b8321f;\n    --nfh-track: #e4e4e4;\n    --nfh-track-border: #b9b9b9;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #9ccd4f 0%, #5c8c14 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f0bd45 0%, #b97a0a 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #ee8270 0%, #b3301f 100%);\n    --nfh-msg-border: #d2d2d2;\n    --nfh-danger-bg: #fcebe8;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #76200f;\n    --nfh-info-bg: #e2f3f2;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #0d5350;\n    --nfh-success-bg: #eef6de;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #35520a;\n    --nfh-warning-bg: #fdf3d7;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #5c4300;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #dedede 0%, #f7f7f7 25%, #cfcfcf 60%, #e7e7e7 78%, #d9d9d9 100%);\n    --nfh-btn-fg: #555;\n    --nfh-btn-border: #aaa;\n    --nfh-btn-shadow: 0 1px 0 #fff;\n    --nfh-tried-bg: #f0e6fa;\n    --nfh-tried-mark: #7b4bb5;\n    --nfh-tried-fg: #4a2a73;\n}\n\n\n.nfh-panel {\n    container-type: inline-size;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-panel__title {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    padding-right: 0 !important;\n}\n\n.nfh-panel__tools {\n    display: flex;\n    align-items: center;\n    font-weight: normal;\n}\n\n.nfh-panel__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-icon-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    min-width: 34px;\n    height: 30px;\n    padding: 0 8px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-icon-btn:hover,\n.nfh-icon-btn:focus-visible {\n    color: #fff;\n    background: rgba(255, 255, 255, 0.08);\n}\n\n.nfh-flow {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n.nfh-flow--single {\n    grid-template-columns: minmax(0, 1fr);\n}\n\n.nfh-flow__col {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    min-width: 0;\n}\n\n.nfh-flow__col:empty {\n    display: none;\n}\n\n@container (max-width: 600px) {\n    .nfh-flow {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-block__head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 0 10px;\n    border: 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n    text-align: left;\n}\n\n.nfh-block__head--toggle {\n    min-height: 34px;\n    cursor: pointer;\n}\n\n.nfh-block__head--toggle::after {\n    content: "";\n    width: 7px;\n    height: 7px;\n    margin: 0 2px 3px 6px;\n    border-right: 2px solid currentColor;\n    border-bottom: 2px solid currentColor;\n    transform: rotate(45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"]::after {\n    margin-bottom: 0;\n    transform: rotate(-45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"] {\n    border-bottom: 0;\n}\n\n.nfh-block__meta {\n    margin-left: auto;\n    font-size: 12px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-block__body {\n    padding: 8px 10px;\n}\n\n.nfh-block__actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 10px;\n    padding: 8px 10px;\n}\n\n.nfh-row {\n    display: grid;\n    grid-template-columns: 104px minmax(0, 1fr);\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-row--wide-label {\n    grid-template-columns: 150px minmax(0, 1fr);\n}\n\n.nfh-row__label {\n    padding: 6px 10px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-row__value {\n    padding: 6px 10px;\n    min-width: 0;\n    overflow-wrap: anywhere;\n}\n\n.nfh-table {\n    display: grid;\n}\n\n.nfh-table > * {\n    display: contents;\n}\n\n.nfh-table > * > * {\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n    min-width: 0;\n}\n\n.nfh-table__head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-num {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-facts {\n    display: flex;\n    flex-wrap: wrap;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-fact {\n    display: flex;\n    flex: 1 1 120px;\n    flex-direction: column;\n    padding: 7px 10px;\n    border-right: 1px solid var(--nfh-sep);\n}\n\n.nfh-fact:last-child {\n    border-right: 0;\n}\n\n.nfh-fact__label {\n    font-size: 11px;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-fact--action {\n    flex: 0 0 auto;\n    flex-direction: row;\n    align-items: center;\n}\n\n.nfh-msg {\n    display: flex;\n    border: 1px solid var(--nfh-msg-border);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-msg__mark {\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 30px;\n    color: #fff;\n}\n\n.nfh-msg__text {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 2px 12px;\n    padding: 7px 10px;\n}\n\n.nfh-msg--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); }\n.nfh-msg--danger .nfh-msg__mark { background: var(--nfh-danger-mark); }\n.nfh-msg--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); }\n.nfh-msg--info .nfh-msg__mark { background: var(--nfh-info-mark); }\n.nfh-msg--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); }\n.nfh-msg--success .nfh-msg__mark { background: var(--nfh-success-mark); }\n.nfh-msg--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); }\n.nfh-msg--warning .nfh-msg__mark { background: var(--nfh-warning-mark); }\n\n.nfh-tag {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    padding: 2px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-tag--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); border-color: var(--nfh-danger-mark); }\n.nfh-tag--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); border-color: var(--nfh-info-mark); }\n.nfh-tag--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); border-color: var(--nfh-success-mark); }\n.nfh-tag--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); border-color: var(--nfh-warning-mark); }\n\n.nfh-good { color: var(--nfh-good); }\n.nfh-mid { color: var(--nfh-mid); }\n.nfh-low { color: var(--nfh-low); }\n.nfh-muted { color: var(--nfh-muted); }\n\n.nfh-meters {\n    display: flex;\n    flex-direction: column;\n    gap: 7px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-sep);\n    border-radius: 5px;\n    background: var(--nfh-label-bg);\n}\n\n.nfh-meter {\n    display: grid;\n    grid-template-columns: 78px minmax(0, 1fr) 26px;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-meter__label {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-meter__track {\n    display: block;\n    height: 10px;\n    border: 1px solid var(--nfh-track-border);\n    border-radius: 3px;\n    background: var(--nfh-track);\n    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);\n    overflow: hidden;\n}\n\n.nfh-meter__fill {\n    display: block;\n    height: 100%;\n    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);\n}\n\n.nfh-meter__fill--good { background: var(--nfh-fill-good); }\n.nfh-meter__fill--mid { background: var(--nfh-fill-mid); }\n.nfh-meter__fill--low { background: var(--nfh-fill-low); }\n\n.nfh-meter__value {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-field__label {\n    color: var(--nfh-muted);\n}\n\n.nfh-input {\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 5px 7px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\ntextarea.nfh-input {\n    resize: vertical;\n}\n\n.nfh-link-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-link-btn:hover,\n.nfh-link-btn:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-msg .nfh-link-btn,\n.nfh-msg a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-link {\n    color: var(--nfh-link);\n}\n\n.nfh-sr-only {\n    position: absolute;\n    width: 1px;\n    height: 1px;\n    margin: -1px;\n    padding: 0;\n    overflow: hidden;\n    clip: rect(0 0 0 0);\n    white-space: nowrap;\n    border: 0;\n}\n\n.nfh-floating {\n    position: fixed;\n    z-index: 100000;\n    max-width: min(420px, calc(100vw - 16px));\n    max-height: calc(100vh - 16px);\n    overflow: auto;\n}\n\n\n.nfh-pp {\n    clear: both;\n}\n\n.nfh-pp [hidden],\n.nfh-overlay [hidden] {\n    display: none !important;\n}\n\n.nfh-pp-messages {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n    gap: 8px;\n}\n\n.nfh-pp-messages:empty {\n    display: none;\n}\n\n.nfh-panel--compact .nfh-pp-facts,\n.nfh-panel--compact .nfh-pp-flow,\n.nfh-panel--compact .nfh-pp-msg:not(.nfh-pp-msg--keep) {\n    display: none !important;\n}\n\n.nfh-pp-compact {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n}\n\n.nfh-pp-tags {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 6px;\n}\n\n.nfh-pp-tags .nfh-tag {\n    padding: 3px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-pp-line {\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-pp .nfh-block__head--toggle {\n    min-height: 34px;\n}\n\n.nfh-pp-group {\n    display: flex;\n    align-items: center;\n    min-height: 28px;\n    padding: 0 10px;\n    border-top: 6px solid var(--nfh-gutter);\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font-size: 13px;\n    font-weight: bold;\n}\n\n.nfh-pp-setting {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-pp-setting .nfh-input {\n    width: auto;\n    max-width: 60%;\n}\n\n.nfh-pp-check {\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    cursor: pointer;\n}\n\n.nfh-pp-check input {\n    flex: none;\n    width: 16px;\n    height: 16px;\n    margin: 0;\n}\n\n.nfh-pp-check__label {\n    display: block;\n}\n\n.nfh-pp-hint {\n    display: block;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-pp-categories {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n\n.nfh-pp-categories .nfh-pp-check {\n    border-bottom: 0;\n}\n\n.nfh-pp-note {\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n}\n\n\n.nfh-rn-attempts {\n    display: grid;\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;\n}\n\n.nfh-rn-attempts--unscored {\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;\n}\n\n.nfh-rn-attempt {\n    display: contents;\n}\n\n.nfh-rn-attempt > * {\n    min-width: 0;\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-attempt--head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-rn-note {\n    padding: 7px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-note:nth-child(even) {\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-rn-note-body {\n    white-space: pre-wrap;\n    overflow-wrap: anywhere;\n}\n\n.nfh-rn-meta {\n    margin-top: 3px;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-rn-actions {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n}\n\n.nfh-rn-note .nfh-rn-actions,\n.nfh-rn-form .nfh-rn-actions {\n    margin-top: 8px;\n}\n\n.nfh-rn-confirm {\n    white-space: nowrap;\n}\n\n.nfh-overlay {\n    position: fixed;\n    inset: 0;\n    z-index: 100000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 16px;\n    background: rgba(0, 0, 0, 0.6);\n}\n\n.nfh-dialog {\n    width: min(480px, 100%);\n    margin-top: 0;\n}\n\n.nfh-dialog__text p {\n    margin: 0 0 8px;\n}\n\n.nfh-dialog__list {\n    margin: 0;\n    padding-left: 18px;\n}\n\n.nfh-dialog__list li {\n    display: list-item;\n    margin-bottom: 4px;\n    list-style: disc;\n}\n\n.nfh-dialog__actions {\n    justify-content: flex-end;\n}\n\n@container (max-width: 600px) {\n    .nfh-pp-categories {\n        grid-template-columns: minmax(0, 1fr);\n    }\n\n    .nfh-pp-setting {\n        flex-direction: column;\n        align-items: stretch;\n    }\n\n    .nfh-pp-setting .nfh-input {\n        max-width: none;\n    }\n\n    .nfh-pp .nfh-block__head--toggle {\n        min-height: 38px;\n    }\n\n    .nfh-rn-attempts {\n        grid-template-columns: 84px minmax(0, 1fr) 34px auto;\n    }\n\n    .nfh-rn-attempts--unscored {\n        grid-template-columns: 84px minmax(0, 1fr) auto;\n    }\n\n    .nfh-rn-attempt > :nth-child(3) {\n        display: none;\n    }\n\n    .nfh-rs-drivers {\n        margin-left: 0;\n    }\n}\n\n\n.nfh-cw {\n    --nfh-cw-accent: var(--nfh-good);\n    --nfh-cw-warn: var(--nfh-mid);\n    --nfh-cw-muted: var(--nfh-muted);\n    --nfh-cw-empty: var(--nfh-low);\n    container-type: inline-size;\n    clear: both;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-cw [hidden] {\n    display: none !important;\n}\n\n.nfh-cw a {\n    color: var(--nfh-link);\n    text-decoration: none;\n}\n\n.nfh-cw a:hover {\n    text-decoration: underline;\n}\n\n.nfh-cw-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #e6e6e6;\n}\n\n.nfh-cw-bar a {\n    color: #e6e6e6;\n}\n\n.nfh-cw-toggle {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    padding: 0;\n    border: 0;\n    background: none;\n    color: #fff;\n    font: bold 12px Arial, Helvetica, sans-serif;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-toggle:disabled {\n    cursor: default;\n}\n\n.nfh-cw-caret {\n    display: inline-block;\n    width: 10px;\n    color: #ccc;\n}\n\n.nfh-cw-title,\n.nfh-cw-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-bar .nfh-cw-title,\n.nfh-cw-bar .nfh-cw-muted {\n    color: #c8c8c8;\n}\n\n.nfh-cw-title {\n    font-weight: normal;\n    white-space: nowrap;\n}\n\n.nfh-cw-status {\n    flex: 1;\n    min-width: 0;\n    color: #e6e6e6;\n}\n\n.nfh-cw-status[data-action] {\n    cursor: pointer;\n}\n\n.nfh-cw--attn .nfh-cw-status {\n    color: #f3d58a;\n    font-weight: bold;\n}\n\n.nfh-cw--in .nfh-cw-status {\n    color: #c5e88f;\n}\n\n.nfh-cw-need,\n.nfh-cw-error {\n    color: var(--nfh-low);\n}\n\n.nfh-cw-ok {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-bar .nfh-cw-need,\n.nfh-cw-bar .nfh-cw-error {\n    color: #ffb4a6;\n}\n\n.nfh-cw-bar .nfh-cw-ok {\n    color: #c5e88f;\n}\n\n.nfh-cw-actions,\n.nfh-cw-detail-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-cw .is-busy {\n    opacity: 0.6;\n    pointer-events: none;\n}\n\n.nfh-cw-btn,\n.nfh-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid var(--nfh-btn-border);\n    border-radius: 5px;\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    text-decoration: none;\n    cursor: pointer;\n}\n\n.nfh-cw-btn:hover,\n.nfh-cw-btn:focus-visible,\n.nfh-btn:hover,\n.nfh-btn:focus-visible {\n    filter: brightness(1.12);\n    text-decoration: none;\n}\n\n.nfh-cw-btn:disabled,\n.nfh-btn:disabled {\n    opacity: 0.55;\n    cursor: default;\n    filter: none;\n}\n\n.nfh-cw-bar .nfh-cw-btn,\n.nfh-panel__title .nfh-btn {\n    border-color: #111;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n}\n\n.nfh-cw-btn--primary,\n.nfh-btn--primary {\n    box-shadow: inset 0 0 0 1px var(--nfh-success-mark);\n}\n\n.nfh-cw a.nfh-cw-btn {\n    color: var(--nfh-btn-fg);\n}\n\n.nfh-cw-bar a.nfh-cw-btn {\n    color: #eee;\n}\n\n.nfh-cw-chip {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-bar .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-cw-chip.is-armed,\n.nfh-cw-bar .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-cw-chip:hover {\n    filter: brightness(1.15);\n}\n\n.nfh-cw-mode {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 7px;\n    border: 1px solid #4d7fa8;\n    border-radius: 4px;\n    background: #1e354a;\n    color: #d6ebff;\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-cw-mode.is-error {\n    border-color: #c25547;\n    background: #4e1e18;\n    color: #ffd8d1;\n}\n\n.nfh-cw-picker,\n.nfh-cw-settings select,\n.nfh-cw-bar select,\n.nfh-cw-input {\n    box-sizing: border-box;\n    height: 26px;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-bar select,\n.nfh-cw-bar .nfh-cw-picker {\n    max-width: 180px;\n    border-color: #111;\n    background: #2a2a2a;\n    color: #eee;\n}\n\n.nfh-cw-settings,\n.nfh-cw-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-cw-cols {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n@container (max-width: 600px) {\n    .nfh-cw-cols {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-cw-settings-row,\n.nfh-cw-footer {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-settings label,\n.nfh-cw-footer label {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    white-space: nowrap;\n}\n\n.nfh-cw-settings input[type="range"] {\n    width: 80px;\n}\n\n.nfh-cw-settings input[type="color"] {\n    width: 30px;\n    height: 22px;\n    padding: 0;\n    border: 1px solid var(--nfh-input-border);\n    background: none;\n}\n\n.nfh-cw-time {\n    width: 52px;\n    text-align: center;\n}\n\n.nfh-cw-input.is-invalid {\n    border-color: var(--nfh-low);\n}\n\n.nfh-cw-settings .nfh-cw-need,\n.nfh-cw-help {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-help {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-heading .nfh-cw-muted {\n    font: 12px Arial, Helvetica, sans-serif;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section-body {\n    padding: 8px 10px;\n}\n\n.nfh-cw-roster-row {\n    display: grid;\n    grid-template-columns: 64px 74px minmax(0, 1fr);\n    align-items: baseline;\n    gap: 8px;\n    margin: 0 -10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-cw-roster-row:first-child {\n    margin-top: -8px;\n}\n\n.nfh-cw-roster-row:last-child {\n    margin-bottom: -8px;\n    border-bottom: 0;\n}\n\n.nfh-cw-roster-when {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-roster-row.is-now .nfh-cw-roster-when {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-roster-time {\n    font-weight: bold;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-cw-people {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 14px;\n}\n\n.nfh-cw-person {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-cw-person::before {\n    content: "";\n    flex: none;\n    width: 7px;\n    height: 7px;\n    border: 1.5px solid var(--nfh-muted);\n    border-radius: 50%;\n}\n\n.nfh-cw-person--plain::before {\n    display: none;\n}\n\n.nfh-cw-person.is-present::before {\n    border-color: var(--nfh-good);\n    background: var(--nfh-good);\n}\n\n.nfh-cw-person.is-me > a,\n.nfh-cw-person.is-me > span:first-child {\n    font-weight: bold;\n}\n\n.nfh-cw-person .nfh-cw-btn {\n    height: 20px;\n    padding: 0 6px;\n    font-size: 11px;\n}\n\n.nfh-cw-tag {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-cw-tag--scheduled {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-tag--past_slot {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-cw-staff {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 8px;\n}\n\n.nfh-cw-search {\n    width: 100%;\n    height: 30px;\n}\n\n.nfh-cw-mine,\n.nfh-cw-day {\n    margin-bottom: 6px;\n}\n\n.nfh-cw-day-label {\n    display: block;\n    margin-bottom: 4px;\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));\n    gap: 4px;\n}\n\n.nfh-cw-slot {\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    padding: 3px 0;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-fg);\n    font: bold 12px Arial, Helvetica, sans-serif;\n    line-height: 14px;\n    cursor: pointer;\n}\n\n.nfh-cw-slot-fill {\n    font-size: 11px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-slot--empty .nfh-cw-slot-fill,\n.nfh-cw-slot--short .nfh-cw-slot-fill {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-cw-slot--full {\n    opacity: 0.8;\n}\n\n.nfh-cw-slot.is-now {\n    box-shadow: inset 0 0 0 2px var(--nfh-info-mark);\n}\n\n.nfh-cw-slot.is-mine {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n    opacity: 1;\n}\n\n.nfh-cw-slot.is-mine .nfh-cw-slot-fill {\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-slot.is-selected {\n    box-shadow: inset 0 0 0 2px var(--nfh-fg);\n}\n\n.nfh-cw-slot:hover {\n    filter: brightness(1.1);\n}\n\n.nfh-cw-detail {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 8px -10px -8px;\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-cw-link {\n    color: var(--nfh-link);\n}\n\n#nfh-chain-flash {\n    position: fixed;\n    inset: 0;\n    z-index: 99999;\n    pointer-events: none;\n    animation: nfh-chain-flash 2s steps(1, end) infinite;\n}\n\n@keyframes nfh-chain-flash {\n    0% { opacity: 1; }\n    50% { opacity: 0; }\n}\n\nbody.nfh-mark-wall .faction-war .members-list .your .user.name {\n    text-decoration: line-through !important;\n    cursor: not-allowed !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .user.name {\n    color: #e53935 !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n    display: inline-block;\n    animation: nfh-wall-ring 4s 0.7s ease-in-out infinite;\n}\n\n@keyframes nfh-wall-ring {\n    0%, 39%, 100% { transform: rotate(0); }\n    2% { transform: rotate(15deg); }\n    6% { transform: rotate(-15deg); color: #e53935; }\n    10% { transform: rotate(13deg); }\n    14% { transform: rotate(-12deg); }\n    18% { transform: rotate(10deg); }\n    22% { transform: rotate(-8deg); }\n    26% { transform: rotate(6deg); }\n    30% { transform: rotate(-4deg); }\n    34% { transform: rotate(2deg); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n    body.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n        animation: none;\n    }\n}\n\n\n.nfh-war-bar {\n    margin-top: 0;\n    margin-bottom: 10px;\n}\n\n.nfh-war-bar .nfh-cw-bar {\n    flex-wrap: wrap;\n    padding-top: 4px;\n    padding-bottom: 4px;\n}\n\n.nfh-war-bar label {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    cursor: pointer;\n}\n\n.nfh-war-bar .nfh-cw-status {\n    text-align: right;\n}\n\n.faction-war .members-list [data-nfh-war] {\n    position: relative !important;\n    color: transparent !important;\n}\n\n.faction-war .members-list [data-nfh-war]::after {\n    content: attr(data-nfh-war);\n    position: absolute;\n    top: 0;\n    left: 0;\n    width: calc(100% - 10px);\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    color: var(--user-status-red-color, #d83500);\n}\n\n.faction-war .members-list [data-nfh-war][data-nfh-war-tone="travel"]::after {\n    color: var(--user-status-blue-color, #2f7fb5);\n}\n\n.faction-war .members-list li[data-nfh-war-row="soon"] {\n    background-color: rgba(76, 175, 80, 0.3) !important;\n}\n\n.faction-war .members-list li[data-nfh-war-row="out"] {\n    background-color: rgba(255, 152, 0, 0.32) !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats] {\n    position: relative !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats]::after {\n    content: attr(data-nfh-war-stats);\n    position: absolute;\n    right: 6px;\n    top: 50%;\n    transform: translateY(-50%);\n    padding: 0 4px;\n    border-radius: 3px;\n    background-color: rgba(0, 0, 0, 0.45);\n    color: #fff;\n    font-size: 10px;\n    line-height: 15px;\n    pointer-events: none;\n}\n\n\n.nfh-oc-bar {\n    container-type: inline-size;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 6px;\n    margin-bottom: 10px;\n    padding: 0 0 8px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background:\n        linear-gradient(180deg, #555 0%, #333 100%) top / 100% 30px no-repeat,\n        var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-oc-bar-label {\n    order: 0;\n    flex: 1 1 auto;\n    display: flex;\n    align-items: center;\n    height: 30px;\n    padding-left: 10px;\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button {\n    order: 1;\n    margin-top: 0;\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button:last-of-type {\n    margin-right: 6px;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-label):not(.nfh-oc-bar-button)) {\n    order: 2;\n    flex: 1 1 100%;\n    box-sizing: border-box;\n    margin: 0 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-bar-text {\n    font-size: 13px;\n    line-height: 18px;\n}\n\n.nfh-oc-bar-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-bar-button {\n    flex: none;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid #111;\n    border-radius: 5px;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-button)) .nfh-oc-bar-button {\n    border-color: var(--nfh-btn-border);\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n}\n\n.nfh-oc-bar-button:hover {\n    filter: brightness(1.12);\n}\n\n.nfh-oc-min {\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-min--ok {\n    background-color: #2e7d32;\n}\n\n.nfh-oc-min--below {\n    background-color: #c62828;\n}\n\n.nfh-oc-min--filled,\n.nfh-oc-min--weight {\n    background-color: #5f6368;\n}\n\n.nfh-oc-min-weight {\n    font-weight: 400;\n    opacity: 0.85;\n}\n\n.nfh-oc-pick {\n    position: relative;\n    border-radius: 5px;\n}\n\n.nfh-oc-pick--best {\n    box-shadow: 0 0 0 2px #9c4dcc;\n}\n\n.nfh-oc-pick--good {\n    box-shadow: 0 0 0 2px #1976d2;\n}\n\n.nfh-oc-tag {\n    padding: 2px 6px;\n    border-radius: 3px 3px 0 0;\n    color: #ffffff;\n    font-size: 11px;\n    font-weight: 700;\n    line-height: 15px;\n    text-align: center;\n}\n\n.nfh-oc-pick--best > .nfh-oc-tag {\n    background-color: #6a1b9a;\n}\n\n.nfh-oc-pick--good > .nfh-oc-tag {\n    background-color: #1565c0;\n}\n\n.nfh-bp {\n    margin: 10px 0;\n}\n\n.nfh-bp a {\n    color: var(--nfh-link);\n}\n\n.nfh-bp-title {\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n}\n\n.nfh-bp-status {\n    font-weight: normal;\n}\n\n.nfh-bp-actions--bare {\n    padding: 0;\n}\n\n.nfh-bp-pad {\n    padding: 8px 10px;\n}\n\n.nfh-bp-table {\n    grid-template-columns: minmax(0, 1fr) auto;\n}\n\n.nfh-bp-block .nfh-facts + .nfh-bp-pad,\n.nfh-bp-block > .nfh-facts {\n    margin: 8px 10px 0;\n}\n\n.nfh-bp-row--settled > * {\n    color: var(--nfh-muted);\n}\n\n.nfh-bp-table:has(.nfh-table__head > :nth-child(3)) {\n    grid-template-columns: minmax(0, 1fr) auto auto;\n}\n\n.nfh-bp-who {\n    line-height: 16px;\n}\n\n.nfh-bp-source,\n.nfh-bp-choice {\n    display: flex;\n    gap: 8px;\n    align-items: flex-start;\n    padding: 6px 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    line-height: 16px;\n    cursor: pointer;\n}\n\n.nfh-bp-source input,\n.nfh-bp-choice input {\n    margin-top: 2px;\n}\n\n.nfh-bp-choices {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 0 18px;\n}\n\n.nfh-bp-choices .nfh-bp-choice {\n    border-bottom: 0;\n}\n\n.nfh-bp-links {\n    display: flex;\n    gap: 14px;\n    padding-bottom: 4px;\n}\n\n.nfh-bp-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px 14px;\n    align-items: center;\n    padding: 8px 10px;\n}\n\n.nfh-bp-pad .nfh-bp-actions {\n    padding: 8px 0 0;\n}\n\n.nfh-bp-hint {\n    margin: 6px 0 0;\n    line-height: 16px;\n}\n\n.nfh-bp-mark {\n    display: flex;\n    flex-wrap: wrap;\n    justify-content: space-between;\n    gap: 6px 12px;\n    align-items: center;\n    padding: 8px 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    line-height: 18px;\n}\n\n.nfh-bp-confirm {\n    line-height: 18px;\n}\n\n.nfh-bp-error {\n    color: var(--nfh-danger-fg);\n}\n\n@media (max-width: 600px) {\n    .nfh-bp .torn-btn,\n    .nfh-bp .nfh-btn {\n        min-height: 34px;\n    }\n}\n\n.nfh-script-panel {\n    margin: 10px 0;\n}\n\n.nfh-script-panel__version {\n    margin-left: 6px;\n    color: #c8c8c8;\n    font-weight: normal;\n    text-shadow: none;\n}\n\n.nfh-script-panel__update {\n    flex-direction: row;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-script-panel__links {\n    gap: 14px;\n}\n\n.nfh-script-panel__optin {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    margin-top: 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-script-panel__optin[hidden] {\n    display: none;\n}\n\n.nfh-script-panel__optin-badge {\n    display: inline-block;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 999px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 11px;\n    font-weight: bold;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-text {\n    flex: 1 1 220px;\n}\n\n.nfh-script-panel__optin-link {\n    color: var(--nfh-link);\n    font-weight: bold;\n    text-decoration: none;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-link:hover,\n.nfh-script-panel__optin-link:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-debug-dialog {\n    width: min(640px, 100%);\n}\n\n.nfh-debug-text {\n    height: 280px;\n    font: 11px/15px Consolas, Menlo, monospace;\n    white-space: pre;\n}\n\n.nfh-debug-reference {\n    display: inline-block;\n    width: 90px;\n    min-height: 24px;\n    padding: 2px 6px;\n    font-weight: bold;\n    letter-spacing: 0.08em;\n    color: var(--nfh-fg) !important;\n    -webkit-text-fill-color: var(--nfh-fg);\n}\n\n.nfh-debug-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    justify-content: flex-end;\n    gap: 10px 14px;\n}\n\n.nfh-debug-status {\n    flex: 1 1 auto;\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-tag > .nfh-oc-flag {\n    margin: 2px -6px -2px;\n}\n\n.nfh-oc-flags {\n    display: flex;\n    flex-direction: column;\n}\n\n.nfh-oc-flag {\n    display: block;\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-flag--unqualified {\n    background-color: #b71c1c;\n}\n\n.nfh-oc-flag--unproductive {\n    background-color: #8a5300;\n}\n\n.nfh-oc-flag--underlevel {\n    background-color: #1565c0;\n}\n\n.nfh-oc-bar-warning {\n    color: var(--nfh-low);\n}\n\n.nfh-oc-staff {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar > .nfh-oc-staff-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 0;\n    border: 0;\n    background: none;\n}\n\n.nfh-oc-settings-group {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 0 10px 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-settings-heading {\n    flex: 1 1 100%;\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    margin: 0 -10px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-settings-group > :first-child:not(.nfh-oc-settings-heading) {\n    margin-top: 8px;\n}\n\n.nfh-oc-link-button {\n    padding: 0;\n    border: none;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-oc-link-button:hover {\n    text-decoration: underline;\n}\n\n.nfh-oc-staff-option {\n    display: inline-flex;\n    align-items: center;\n    gap: 5px;\n}\n\n.nfh-oc-staff-option .nfh-oc-flag {\n    border-radius: 3px;\n}\n\n.nfh-oc-staff-number {\n    width: 56px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: inherit;\n}\n\n.nfh-oc-spawn {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar-button:disabled {\n    opacity: 0.6;\n    cursor: default;\n}\n\n.nfh-connect-banner,\n.nfh-connect-note {\n    --nfh-connect-bg: var(--nfh-warning-bg);\n    --nfh-connect-mark: var(--nfh-warning-mark);\n    --nfh-connect-fg: var(--nfh-warning-fg);\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 12px;\n    background: var(--nfh-connect-bg);\n    color: var(--nfh-connect-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-connect-banner::before,\n.nfh-connect-note::before {\n    content: "!";\n    align-self: stretch;\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 34px;\n    background: var(--nfh-connect-mark);\n    color: #fff;\n    font-weight: bold;\n}\n\n.nfh-connect-banner {\n    position: relative;\n    z-index: 99999;\n    min-height: 40px;\n    padding: 0 40px 0 0;\n    border-bottom: 1px solid var(--nfh-connect-mark);\n    font-size: 13px;\n}\n\n.nfh-connect-banner--danger {\n    --nfh-connect-bg: var(--nfh-danger-bg);\n    --nfh-connect-mark: var(--nfh-danger-mark);\n    --nfh-connect-fg: var(--nfh-danger-fg);\n}\n\n.nfh-connect-banner--ok {\n    --nfh-connect-bg: var(--nfh-success-bg);\n    --nfh-connect-mark: var(--nfh-success-mark);\n    --nfh-connect-fg: var(--nfh-success-fg);\n}\n\n.nfh-connect-banner--ok::before {\n    content: "✓";\n}\n\n.nfh-connect-text {\n    flex: 0 1 auto;\n    padding: 8px 0;\n}\n\n.nfh-connect-error {\n    display: block;\n    font-weight: bold;\n}\n\n.nfh-connect-banner .torn-btn,\n.nfh-connect-banner a.torn-btn {\n    flex: 0 0 auto;\n    text-decoration: none;\n}\n\n.nfh-connect-manual,\n.nfh-connect-note-link {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: inherit;\n    font: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-connect-dismiss {\n    position: absolute;\n    top: 50%;\n    right: 8px;\n    transform: translateY(-50%);\n    padding: 4px;\n    border: 0;\n    background: none;\n    color: inherit;\n    font-size: 20px;\n    line-height: 1;\n    cursor: pointer;\n}\n\n.nfh-connect-note {\n    margin: 6px 0;\n    padding-right: 10px;\n    border: 1px solid var(--nfh-connect-mark);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-connect-note > span {\n    padding: 7px 0;\n}\n\n.nfh-rt {\n    margin-top: 6px;\n        font-family: Arial, Helvetica, sans-serif;\n}\n\n.nfh-rt[hidden] {\n    display: none;\n}\n\n.nfh-rt-head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-rt-head .nfh-rt-muted {\n    color: #c8c8c8;\n}\n\n.nfh-rt-head .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-rt-head .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-rt [data-region="list"]:not(:empty) {\n    padding: 8px;\n}\n\n.nfh-rt [data-region][hidden] {\n    display: none;\n}\n\n\n\n.nfh-rt-settings input[type="range"] {\n    width: 90px;\n    vertical-align: middle;\n}\n\n.nfh-rt-who {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    position: relative;\n}\n\n.nfh-rt-bsp {\n    padding: 0 4px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 3px;\n    color: var(--nfh-text);\n    font-size: 11px;\n    line-height: 1.4;\n}\n\n.nfh-rt-toast {\n    font-family: Arial, Helvetica, sans-serif;\n    position: fixed;\n    left: 16px;\n    bottom: 16px;\n    z-index: 999999;\n    width: min(360px, calc(100vw - 32px));\n    margin: 0;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);\n}\n\n.nfh-rt-toast-body {\n    display: flex;\n    flex-direction: column;\n    align-items: stretch;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-rt-toast-body .nfh-rt-actions {\n    justify-content: flex-end;\n}\n\n.nfh-rt-toast--bottom-right,\n.nfh-rt-toast--middle-right,\n.nfh-rt-toast--top-right {\n    left: auto;\n    right: 16px;\n}\n\n.nfh-rt-toast--top-left,\n.nfh-rt-toast--top-center,\n.nfh-rt-toast--top-right {\n    bottom: auto;\n    top: 16px;\n}\n\n.nfh-rt-toast--middle-left,\n.nfh-rt-toast--middle-right {\n    bottom: auto;\n    top: 50%;\n    transform: translateY(-50%);\n}\n\n.nfh-rt-toast--bottom-center,\n.nfh-rt-toast--top-center {\n    left: 50%;\n    transform: translateX(-50%);\n}\n\n.nfh-rt-toast-text {\n    min-width: 0;\n}\n\n.nfh-rt-title {\n    font-weight: 700;\n}\n\n.nfh-rt-muted,\n.nfh-rt-held {\n    color: var(--nfh-cw-muted);\n}\n\n.nfh-rt-held.is-mine {\n    color: var(--nfh-cw-accent);\n    font-weight: 700;\n}\n\n.nfh-rt-list {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-rt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 12px;\n    min-height: 26px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-rt-main {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-rt .nfh-rt-name {\n    font-weight: 700;\n}\n\n.nfh-rt-tag {\n    color: var(--nfh-cw-muted);\n    font-size: 11px;\n}\n\n.nfh-rt-left {\n    font-variant-numeric: tabular-nums;\n    font-weight: 700;\n}\n\n.nfh-rt-row.is-ending .nfh-rt-left {\n    color: var(--nfh-cw-warn);\n}\n\n.nfh-rt-actions {\n    display: inline-flex;\n    gap: 6px;\n}\n\n.nfh-rt .nfh-rt-attack,\n.nfh-rt .nfh-rt-attack:hover {\n    color: var(--nfh-btn-fg);\n    text-decoration: none;\n}\n\n.nfh-rt-row.is-done {\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n}\n\n.nfh-rt-row.is-taken .nfh-rt-attack {\n    box-shadow: none;\n}\n\n.nfh-rt-warn,\n.nfh-rt-error {\n    flex-basis: 100%;\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-warning-mark);\n    border-radius: 5px;\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-rt-error {\n    margin-top: 8px;\n}\n\n.nfh-rt-warn .nfh-cw-btn {\n    margin-left: 6px;\n    text-decoration: none;\n}\n\n.nfh-rt-settings .nfh-cw-settings-row + .nfh-cw-settings-row {\n    margin-top: 6px;\n}\n\n.nfh-mt {\n    margin: 0 0 10px;\n}\n\n.nfh-mt > :not(.nfh-cw-bar) {\n    margin: 8px 8px 0;\n}\n\n.nfh-mt > :not(.nfh-cw-bar):last-child {\n    margin-bottom: 8px;\n}\n\n.nfh-mt-bar {\n    padding: 3px 6px 3px 10px;\n}\n\n.nfh-mt-title {\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-mt-pins {\n    display: flex;\n    flex: 1 1 200px;\n    flex-wrap: wrap;\n    gap: 4px;\n    min-width: 0;\n}\n\n.nfh-mt-chip {\n    max-width: 180px;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-mt-badge {\n    display: inline-block;\n    margin-right: 4px;\n    padding: 0 4px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 3px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 10px;\n    font-weight: bold;\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form,\n.nfh-mt-help {\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-mt-form input[type="text"] {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-mt-note {\n    flex-basis: 100%;\n}\n\n.nfh-mt-message {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-success-mark);\n    border-radius: 5px;\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-mt-message--warn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-message--error {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-help ul {\n    margin: 4px 0 4px 18px;\n    padding: 0;\n    list-style: disc;\n}\n\n.nfh-mt-help li {\n    display: list-item;\n}\n\n.nfh-mt-help code,\n.nfh-mt-help li code {\n    font-family: Consolas, monospace;\n    font-weight: bold;\n}\n\n.nfh-mt-all {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n}\n\n.nfh-mt-search {\n    width: 100%;\n    height: 30px;\n    box-sizing: border-box;\n}\n\n.nfh-mt-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-section > .nfh-cw-muted {\n    padding: 7px 10px;\n}\n\n.nfh-mt-heading {\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-mt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-mt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-mt-name {\n    flex: 1 1 140px;\n    min-width: 0;\n    overflow: hidden;\n    font-weight: bold;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-mt-scope {\n    white-space: nowrap;\n}\n\n.nfh-mt-foot {\n    text-align: right;\n}\n\n.nfh-oci {\n    margin: 0 0 10px;\n}\n\n.nfh-oci-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oci-mine a,\n.nfh-oci-message a {\n    color: inherit;\n    text-decoration: underline;\n}\n\n.nfh-oci-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 10px;\n    min-height: 24px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-oci-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-oci-who {\n    flex: 0 0 120px;\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-oci-what {\n    flex: 1 1 180px;\n    min-width: 0;\n}\n\n.nfh-oci-foot {\n    padding: 6px 10px;\n    background: var(--nfh-row-alt-bg);\n    font-size: 11px;\n}\n\nli.nfh-oci-row--need {\n    box-shadow: inset 4px 0 0 var(--nfh-warning-mark);\n}\n\nli.nfh-oci-row--retrieve {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\n.nfh-oci-badge {\n    display: inline-block;\n    margin-right: 5px;\n    padding: 0 6px;\n    border: 1px solid;\n    border-radius: 4px;\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 16px;\n    vertical-align: middle;\n}\n\n.nfh-oci-badge--need {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oci-badge--retrieve {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-oci-fill {\n    clear: both;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px;\n    margin: 6px 0 0;\n    padding: 4px 6px;\n    border-left: none;\n}\n\n.nfh-kr-badge {\n    margin-left: 6px;\n    padding: 0 6px;\n    border: 1px solid transparent;\n    border-radius: 9px;\n    background: none;\n    font: 700 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-badge--low {\n    width: 8px;\n    height: 8px;\n    padding: 0;\n    border-radius: 50%;\n    background-color: #7a7a7a;\n    vertical-align: middle;\n}\n\n.nfh-kr-badge--elevated {\n    border-color: #4a90c2;\n    color: #2b6f9e;\n}\n\nbody.dark-mode .nfh-kr-badge--elevated {\n    color: #8cc4ec;\n}\n\n.nfh-kr-badge--moderate {\n    background-color: #b26a00;\n    color: #fff;\n}\n\n.nfh-kr-badge--high {\n    background-color: #c0392b;\n    color: #fff;\n}\n\n.nfh-kr-away {\n    margin-left: 4px;\n    padding: 0 5px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 9px;\n    background: none;\n    color: var(--nfh-list-key);\n    font: 700 10px/14px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-away--gone {\n    border-color: #b26a00;\n    color: #8a5300;\n}\n\nbody.dark-mode .nfh-kr-away--gone {\n    color: #f0b44c;\n}\n\n.nfh-kr-detail {\n    margin: 4px 8px 8px;\n}\n\n.nfh-kr-detail-links {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n    margin-left: auto;\n}\n\n.nfh-kr-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-kr-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-kr-block > * {\n    margin: 0;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-kr-block > :last-child {\n    border-bottom: 0;\n}\n\n.nfh-kr-stats,\n.nfh-kr-missed {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 4px 16px;\n}\n\n.nfh-kr-stat--below strong {\n    color: var(--nfh-mid);\n}\n\n.nfh-kr-change--down {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-kr-change--up {\n    color: var(--nfh-good);\n    font-weight: bold;\n}\n\n.nfh-kr-kick {\n    margin: 4px 8px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-kr-kick-end {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 12px;\n    padding: 6px 10px;\n}\n\n.nfh-kr-kick-end a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-kr-kick .nfh-kr-reason {\n    display: block;\n    flex: 1 1 260px;\n    min-width: 0;\n}\n\n.nfh-kr-offer {\n    margin: 0 0 10px;\n}\n\n.nfh-kr-offer-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n}\n\n.nfh-kr-offer-body > * {\n    padding: 0;\n    border: 0;\n}\n\n.nfh-kr-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-kr-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-kr-offer-body textarea {\n    width: 100%;\n    height: auto;\n    box-sizing: border-box;\n    padding: 5px 7px;\n    resize: vertical;\n}\n\n.nfh-kr-return {\n    position: fixed;\n    top: 12px;\n    left: 50%;\n    transform: translateX(-50%);\n    z-index: 999998;\n    max-width: calc(100vw - 32px);\n    margin: 0;\n    font-size: 12px;\n    line-height: 16px;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-kr-slot {\n    outline: 3px solid var(--nfh-warning-mark);\n    outline-offset: 2px;\n    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);\n}\n\n.nfh-kr-find-note {\n    flex-basis: 100%;\n    font-weight: bold;\n}\n\n.nfh-st-bar {\n    margin: 0 0 8px;\n}\n\n.nfh-st-body {\n    padding: 8px;\n}\n\n.nfh-st-lines {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-st-lines > div {\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-st-lines > div:last-child {\n    border-bottom: 0;\n}\n\n.nfh-st-tags {\n    display: inline-flex;\n    flex-wrap: wrap;\n    gap: 3px;\n    margin-left: 6px;\n    vertical-align: middle;\n}\n\n.nfh-st-tag,\n.nfh-st-lot {\n    display: inline-block;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: bold 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-st-tag--buy {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-st-tag--sell,\n.nfh-st-lot--sell {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-st-tag--hold,\n.nfh-st-lot--hold,\n.nfh-st-lot--other {\n    font-weight: normal;\n}\n\n.nfh-st-lotline {\n    padding: 2px 8px 4px;\n    line-height: 16px;\n}\n\n.nfh-cw.nfh-st-advice {\n    margin: 6px 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    background: var(--nfh-row-bg);\n    box-shadow: none;\n}\n\n.nfh-st-buy strong {\n    color: var(--nfh-good);\n}\n\n.nfh-st-sell strong {\n    color: var(--nfh-low);\n}\n\nul.nfh-st-row--sell,\nul.nfh-st-row--sell + .nfh-st-lotline {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\na.ui-tabs-anchor.nfh-oci-tab-hint {\n    outline: 2px solid #4caf50;\n    outline-offset: -2px;\n    animation: nfh-oci-pulse 1.2s ease-in-out 3;\n}\n\n@keyframes nfh-oci-pulse {\n    50% {\n        outline-color: transparent;\n    }\n}\n\n.nfh-ocf-form {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n    font-size: 12px;\n    line-height: 16px;\n    color: var(--nfh-fg);\n}\n\n.nfh-ocf-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-ocf-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-ocf-field select,\n.nfh-ocf-field textarea {\n    width: 100%;\n    box-sizing: border-box;\n}\n\n.nfh-ocf-field textarea {\n    height: auto;\n    min-height: 50px;\n    padding: 5px 7px;\n}\n\n.nfh-ocf-quote {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n}\n\n.nfh-ocf-error {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-danger-mark);\n    border-radius: 5px;\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-ocf-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-ocf-record ul {\n    margin: 4px 0 0;\n    padding-left: 16px;\n    list-style: disc;\n}\n\n.nfh-ocf-flag-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    font-size: 11px;\n    cursor: pointer;\n}\n\n.nfh-ocf-flag-btn:hover {\n    text-decoration: underline;\n}\n\n.nfh-ocf-modal {\n    position: fixed;\n    right: 16px;\n    top: 50%;\n    transform: translateY(-50%);\n    z-index: 100000;\n    width: min(380px, calc(100vw - 32px));\n    max-height: calc(100vh - 32px);\n    overflow-y: auto;\n    border-radius: 5px;\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-modal--placed {\n    right: auto;\n    transform: none;\n}\n\n.nfh-ocf-modal__head {\n    position: sticky;\n    top: 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    min-height: 30px;\n    padding: 0 0 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    cursor: move;\n    touch-action: none;\n    user-select: none;\n}\n\n.nfh-ocf-modal__head button {\n    width: 34px;\n    height: 30px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-ocf-modal__body {\n    padding: 8px;\n}\n\n.nfh-ocf-modal__body > .nfh-ocf-form {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-ocf-banner {\n    margin: 0 0 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-banner__how {\n    white-space: pre-line;\n}\n\n.nfh-ocf-banner__end {\n    display: flex;\n    align-items: center;\n    gap: 12px;\n    padding: 0 10px;\n}\n\n.nfh-ocf-banner__end a {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-ocf-banner__end button {\n    padding: 4px;\n    border: 0;\n    background: transparent;\n    color: inherit;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-mt-fines {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-fines .nfh-mt-heading {\n    min-height: 0;\n    padding: 0 4px 0 0;\n    border: 0;\n    background: none;\n    font-size: 12px;\n}\n\n.nfh-mt-chip--fine {\n    border-color: var(--nfh-danger-mark);\n}\n\n.nfh-mt-chip--match {\n    font-weight: bold;\n}\n\n.nfh-oc-idle {\n    display: flex;\n    justify-content: center;\n    gap: 3px;\n    margin-top: 4px;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-oc-idle-level,\n.nfh-oc-idle-time {\n    padding: 0 4px;\n    border-radius: 3px;\n    color: #ffffff;\n    cursor: help;\n}\n\n.nfh-oc-idle-level {\n    background-color: #6a3d9a;\n}\n\n.nfh-oc-idle-time--ok {\n    background-color: #5f6368;\n}\n\n.nfh-oc-idle-time--warn {\n    background-color: #8a5300;\n}\n\n.nfh-oc-idle-time--alert {\n    background-color: #b71c1c;\n}\n\n\n#nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {\n    position: relative;\n}\n\n.nfh-oc-hint {\n    position: absolute;\n    top: 50%;\n    right: 6px;\n    transform: translateY(-50%);\n    padding: 1px 6px;\n    border: 1px solid currentColor;\n    border-radius: 9px;\n    font-size: 10px;\n    line-height: 14px;\n    font-weight: 600;\n    white-space: nowrap;\n    text-decoration: none;\n    pointer-events: auto;\n}\n\n.nfh-oc-hint:hover {\n    text-decoration: none;\n    filter: brightness(1.1);\n}\n\n.nfh-oc-hint--quiet {\n    color: var(--nfh-list-key);\n    border-color: var(--nfh-border);\n}\n\n.nfh-oc-hint--warn {\n    color: #8a5200;\n    background-color: #fff3d6;\n    border-color: #e0a030;\n}\n\nbody.dark-mode .nfh-oc-hint--warn {\n    color: #ffc966;\n    background-color: rgba(224, 160, 48, 0.15);\n    border-color: #b07a1c;\n}\n\n#fly-out-menu-button:has(> .nfh-oc-hint-dot) {\n    position: relative;\n}\n\n.nfh-oc-hint-dot {\n    position: absolute;\n    top: 4px;\n    right: 4px;\n    width: 8px;\n    height: 8px;\n    border-radius: 50%;\n    background-color: #e0a030;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);\n    pointer-events: none;\n}\n\n[class*="area-mobile"] .nfh-oc-hint__age {\n    display: none;\n}\n\n[class*="spawnDifficulty___"]:has(> .nfh-oc-plan-badge) {\n    position: relative;\n}\n\n.nfh-oc-plan-badge {\n    position: absolute;\n    top: -6px;\n    right: -6px;\n    min-width: 16px;\n    height: 16px;\n    padding: 0 4px;\n    border-radius: 8px;\n    font: 700 10px/16px Arial, Helvetica, sans-serif;\n    text-align: center;\n    color: #fff;\n    pointer-events: none;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-oc-plan-badge--spawn {\n    background-color: #d9822b;\n}\n\n.nfh-oc-plan-badge--quiet {\n    background-color: #8a8a8a;\n}\n\n.nfh-oc-plan-badge--ok {\n    background-color: #3c8d40;\n}\n\n.nfh-oc-plan {\n    margin: 8px 0 6px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font: 12px/16px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-plan__head {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 2px 10px;\n    min-height: 30px;\n    padding: 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-oc-plan__head strong {\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-plan__head .nfh-oc-plan__muted {\n    color: #c8c8c8;\n}\n\n.nfh-oc-plan__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oc-plan__list {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-plan__muted {\n    color: var(--nfh-muted);\n    font-weight: normal;\n}\n\n.nfh-oc-plan__empty {\n    padding: 7px 10px;\n}\n\n.nfh-oc-plan__row + .nfh-oc-plan__row {\n    border-top: 1px solid var(--nfh-sep);\n}\n\n.nfh-oc-plan__row > summary {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: baseline;\n    gap: 2px 10px;\n    padding: 7px 10px;\n    cursor: pointer;\n    list-style: none;\n}\n\n.nfh-oc-plan__row > summary::-webkit-details-marker {\n    display: none;\n}\n\n.nfh-oc-plan__row > summary::after {\n    content: "▸";\n    margin-left: auto;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__row[open] > summary::after {\n    content: "▾";\n}\n\n.nfh-oc-plan__symbol {\n    width: 14px;\n    text-align: center;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__name {\n    min-width: 78px;\n    font-weight: bold;\n}\n\n.nfh-oc-plan__verdict {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 14px;\n}\n\n.nfh-oc-plan__verdict--spawn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oc-plan__verdict--ok {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-oc-plan__verdict--wait,\n.nfh-oc-plan__row--quiet .nfh-oc-plan__verdict {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__summary {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__why {\n    margin: 0;\n    padding: 6px 10px 8px 34px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n    list-style: disc;\n}\n\n.nfh-oc-plan__why li {\n    display: list-item;\n    margin: 2px 0;\n}\n\n.nfh-oc-plan__risks > summary {\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-plan__grading {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-muted);\n    font-size: 11px;\n}\n\n.nfh-oc-plan__for {\n    margin-left: 0.3em;\n    font-weight: normal;\n    font-size: 11px;\n}\n';
   function dispatchFeatures() {
     for (const feature of features) {
       if (allowed(feature.requires) && feature.pages.some((page) => IsPage(page))) {
