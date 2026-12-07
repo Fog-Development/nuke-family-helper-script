@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nuke Assistant
 // @namespace    https://nuke.family/
-// @version      2.25.0
+// @version      2.26.0
 // @description  Making things easier for the Nuke Family. This application will only function properly if you are a Nuke Member who has a site API key generated from https://nuke.family/user
 // @author       Fogest <nuke@jhvisser.com>
 // @match        https://www.torn.com/factions.php*
@@ -306,7 +306,7 @@ ${text}`) && onclick?.();
   // src/core/config.js
   var DEBUG = false;
   var DEBUG_SITE = false;
-  var DEFAULT_VERSION = "2.25.0";
+  var DEFAULT_VERSION = "2.26.0";
   var CURRENT_VERSION = typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version ? GM_info.script.version : DEFAULT_VERSION;
   var API_URL = `${BRAND.url}/api`;
   var TOKEN_GENERATION_URL = BRAND.tokenUrl;
