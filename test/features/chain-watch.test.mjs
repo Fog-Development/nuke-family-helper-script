@@ -625,10 +625,16 @@ describe("chain timer alert", () => {
           },
         },
         before: (p) => p.evaluate(() => {
-          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => true });
         }),
       });
       try {
+        await setChain(page, "Chain active", "01:15", "500");
+        await page.waitForTimeout(1200);
+        await page.evaluate(() => {
+          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+          window.dispatchEvent(new Event("blur"));
+        });
         await page.waitForSelector(`${ROOT} .nfh-cw-mode`);
         assert.match(await page.locator(`${ROOT} .nfh-cw-mode`).innerText(), /API mode · 10s/);
         await page.waitForSelector("#nfh-chain-flash", { state: "attached" });
@@ -641,6 +647,67 @@ describe("chain timer alert", () => {
       }
     });
   }
+
+  it("stays out of API mode when unfocused without an active chain or chain watch", async () => {
+    const { page, errors, apiCalls, close } = await openFaction({
+      before: (p) => p.evaluate(() => {
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+      }),
+    });
+    try {
+      await setChain(page, "No active chain", "00:00", "0");
+      await page.waitForTimeout(1300);
+      assert.equal(await page.locator(`${ROOT} .nfh-cw-mode`).count(), 0);
+      assert.equal(callsTo(apiCalls, "/chain-watch/chain-timer").length, 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
+
+  it("leaves API mode and stops polling once an unfocused chain ends without a watch", async () => {
+    let active = true;
+    const { page, errors, apiCalls, close } = await openFaction({
+      api: {
+        "GET /chain-watch/chain-timer": () => ({
+          data: {
+            faction_id: 5678,
+            active,
+            hits: active ? 500 : 0,
+            max: 1000,
+            timeout: active ? 75 : 0,
+            cooldown: 0,
+            fetched_at: 1900000000,
+            expires_at: 1900000010,
+            server_now: 1900000000,
+            cache_seconds: 10,
+            next_poll_ms: 1500,
+          },
+        }),
+      },
+      before: (p) => p.evaluate(() => {
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => true });
+      }),
+    });
+    try {
+      await setChain(page, "Chain active", "01:15", "500");
+      await page.waitForTimeout(1200);
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+        window.dispatchEvent(new Event("blur"));
+      });
+      await page.waitForSelector(`${ROOT} .nfh-cw-mode`);
+
+      active = false;
+      await page.waitForSelector(`${ROOT} .nfh-cw-mode`, { state: "detached" });
+      const countAfterDrop = callsTo(apiCalls, "/chain-watch/chain-timer").length;
+      await page.waitForTimeout(1800);
+      assert.equal(callsTo(apiCalls, "/chain-watch/chain-timer").length, countAfterDrop);
+      assert.deepEqual(errors, []);
+    } finally {
+      await close();
+    }
+  });
 
   it("keeps counting down locally and alerts after 20s when chain-timer API calls fail", async () => {
     const { page, close } = await openFaction({

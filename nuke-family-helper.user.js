@@ -2107,7 +2107,6 @@ ${text}`) && onclick?.();
   var API_CACHE_SECONDS = 10;
   var API_STALE_ALERT_MS = 2e4;
   var API_RETRY_MS = 5e3;
-  var API_IDLE_POLL_MS = 6e4;
   var API_BACKOFF_MS = 5 * 6e4;
   var MIN_POLL_MS = 1500;
   var MAX_POLL_MS = 15e3;
@@ -2140,6 +2139,9 @@ ${text}`) && onclick?.();
     }
     return state12;
   }
+  function wantsApiMode(state12, { armed, hasWatch = false, hasToken = true } = {}) {
+    return !!armed && !!hasToken && (!!hasWatch || !!state12.anchor?.active);
+  }
   function enterApiMode(state12, now) {
     if (state12.mode !== "api") {
       state12.mode = "api";
@@ -2147,6 +2149,15 @@ ${text}`) && onclick?.();
       if (state12.lastFreshAt === 0) {
         state12.lastFreshAt = now;
       }
+    }
+    return state12;
+  }
+  function exitApiMode(state12) {
+    if (state12.mode !== "dom") {
+      state12.mode = "dom";
+      state12.apiFailing = false;
+      state12.firstFailAt = 0;
+      state12.nextPollAt = 0;
     }
     return state12;
   }
@@ -2174,8 +2185,11 @@ ${text}`) && onclick?.();
       hits: Number.isFinite(hits) ? hits : null,
       capturedAt: now
     };
-    const delay = active || hasWatch ? clampDelay(data.next_poll_ms) : API_IDLE_POLL_MS;
-    state12.nextPollAt = now + delay;
+    if (active || hasWatch) {
+      state12.nextPollAt = now + clampDelay(data.next_poll_ms);
+    } else {
+      exitApiMode(state12);
+    }
     return state12;
   }
   function recordApiFailure(state12, now, { status = 0, hasWatch = false } = {}) {
@@ -2190,7 +2204,11 @@ ${text}`) && onclick?.();
       return state12;
     }
     const active = !!state12.anchor?.active;
-    state12.nextPollAt = now + (active || hasWatch ? API_RETRY_MS : API_IDLE_POLL_MS);
+    if (!active && !hasWatch) {
+      exitApiMode(state12);
+      return state12;
+    }
+    state12.nextPollAt = now + API_RETRY_MS;
     return state12;
   }
   function projectTimer(state12, now) {
@@ -2216,8 +2234,8 @@ ${text}`) && onclick?.();
       hits: state12.anchor.hits
     };
   }
-  function shouldPollApi(state12, now, { armed, hasToken }) {
-    return state12.mode === "api" && !!armed && !!hasToken && !state12.inFlight && now >= state12.blockedUntil && now >= state12.nextPollAt;
+  function shouldPollApi(state12, now, { armed, hasToken, hasWatch = false }) {
+    return state12.mode === "api" && wantsApiMode(state12, { armed, hasWatch, hasToken }) && !state12.inFlight && now >= state12.blockedUntil && now >= state12.nextPollAt;
   }
   function evaluateApiStatus(state12, now, { armed, checkedIn = false, minChainHits = 25 }) {
     const staleMs = state12.lastFreshAt > 0 ? Math.max(0, now - state12.lastFreshAt) : 0;
@@ -2746,7 +2764,7 @@ ${text}`) && onclick?.();
   }
   function evaluateAndPaint(now) {
     const armed = isArmed();
-    const timer4 = projectTimer(timerState, now);
+    const timer4 = viewed() || timerState.mode === "api" ? projectTimer(timerState, now) : null;
     const nextStatus = evaluateApiStatus(timerState, now, {
       armed,
       checkedIn: isCheckedIn(),
@@ -2778,13 +2796,17 @@ ${text}`) && onclick?.();
     }
     const now = Date.now();
     const armed = isArmed();
+    const hasWatch = !!state2.board;
+    const hasToken = !!getApiToken();
     if (viewed()) {
       recordDomReading(timerState, readChainTimer(), now);
-    } else {
+    } else if (wantsApiMode(timerState, { armed, hasWatch, hasToken })) {
       enterApiMode(timerState, now);
-      if (shouldPollApi(timerState, now, { armed, hasToken: !!getApiToken() })) {
+      if (shouldPollApi(timerState, now, { armed, hasWatch, hasToken })) {
         pollChainTimer();
       }
+    } else {
+      exitApiMode(timerState);
     }
     evaluateAndPaint(now);
     if (pollDue(now)) {

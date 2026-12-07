@@ -5,7 +5,6 @@
 export const API_CACHE_SECONDS = 10;
 export const API_STALE_ALERT_MS = 20_000;
 export const API_RETRY_MS = 5_000;
-export const API_IDLE_POLL_MS = 60_000;
 export const API_BACKOFF_MS = 5 * 60_000;
 export const MIN_POLL_MS = 1_500;
 export const MAX_POLL_MS = 15_000;
@@ -43,6 +42,10 @@ export function recordDomReading(state, domTimer, now) {
   return state;
 }
 
+export function wantsApiMode(state, { armed, hasWatch = false, hasToken = true } = {}) {
+  return !!armed && !!hasToken && (!!hasWatch || !!state.anchor?.active);
+}
+
 export function enterApiMode(state, now) {
   if (state.mode !== "api") {
     state.mode = "api";
@@ -50,6 +53,16 @@ export function enterApiMode(state, now) {
     if (state.lastFreshAt === 0) {
       state.lastFreshAt = now;
     }
+  }
+  return state;
+}
+
+export function exitApiMode(state) {
+  if (state.mode !== "dom") {
+    state.mode = "dom";
+    state.apiFailing = false;
+    state.firstFailAt = 0;
+    state.nextPollAt = 0;
   }
   return state;
 }
@@ -83,8 +96,11 @@ export function recordApiSuccess(state, payload, now, { hasWatch = false } = {})
     capturedAt: now,
   };
 
-  const delay = active || hasWatch ? clampDelay(data.next_poll_ms) : API_IDLE_POLL_MS;
-  state.nextPollAt = now + delay;
+  if (active || hasWatch) {
+    state.nextPollAt = now + clampDelay(data.next_poll_ms);
+  } else {
+    exitApiMode(state);
+  }
   return state;
 }
 
@@ -102,7 +118,12 @@ export function recordApiFailure(state, now, { status = 0, hasWatch = false } = 
   }
 
   const active = !!state.anchor?.active;
-  state.nextPollAt = now + (active || hasWatch ? API_RETRY_MS : API_IDLE_POLL_MS);
+  if (!active && !hasWatch) {
+    exitApiMode(state);
+    return state;
+  }
+
+  state.nextPollAt = now + API_RETRY_MS;
   return state;
 }
 
@@ -134,11 +155,10 @@ export function projectTimer(state, now) {
   };
 }
 
-export function shouldPollApi(state, now, { armed, hasToken }) {
+export function shouldPollApi(state, now, { armed, hasToken, hasWatch = false }) {
   return (
     state.mode === "api" &&
-    !!armed &&
-    !!hasToken &&
+    wantsApiMode(state, { armed, hasWatch, hasToken }) &&
     !state.inFlight &&
     now >= state.blockedUntil &&
     now >= state.nextPollAt

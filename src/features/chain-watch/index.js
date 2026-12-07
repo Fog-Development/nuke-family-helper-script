@@ -27,11 +27,13 @@ import {
   createTimerState,
   enterApiMode,
   evaluateApiStatus,
+  exitApiMode,
   projectTimer,
   recordApiFailure,
   recordApiSuccess,
   recordDomReading,
   shouldPollApi,
+  wantsApiMode,
 } from "./timer-logic.js";
 import { hasDms, renderBar, renderPanel, renderSettings, slotLabel } from "./view.js";
 
@@ -313,7 +315,7 @@ async function pollChainTimer() {
 
 function evaluateAndPaint(now) {
   const armed = isArmed();
-  const timer = projectTimer(timerState, now);
+  const timer = viewed() || timerState.mode === "api" ? projectTimer(timerState, now) : null;
   const nextStatus = evaluateApiStatus(timerState, now, {
     armed,
     checkedIn: isCheckedIn(),
@@ -356,14 +358,18 @@ function tick() {
 
   const now = Date.now();
   const armed = isArmed();
+  const hasWatch = !!state.board;
+  const hasToken = !!getApiToken();
 
   if (viewed()) {
     recordDomReading(timerState, readChainTimer(), now);
-  } else {
+  } else if (wantsApiMode(timerState, { armed, hasWatch, hasToken })) {
     enterApiMode(timerState, now);
-    if (shouldPollApi(timerState, now, { armed, hasToken: !!getApiToken() })) {
+    if (shouldPollApi(timerState, now, { armed, hasWatch, hasToken })) {
       pollChainTimer();
     }
+  } else {
+    exitApiMode(timerState);
   }
 
   evaluateAndPaint(now);

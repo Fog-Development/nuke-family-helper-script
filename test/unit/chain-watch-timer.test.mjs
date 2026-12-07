@@ -2,16 +2,17 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   API_BACKOFF_MS,
-  API_IDLE_POLL_MS,
   API_STALE_ALERT_MS,
   createTimerState,
   enterApiMode,
   evaluateApiStatus,
+  exitApiMode,
   projectTimer,
   recordApiFailure,
   recordApiSuccess,
   recordDomReading,
   shouldPollApi,
+  wantsApiMode,
 } from "../../src/features/chain-watch/timer-logic.js";
 
 describe("chain timer state & unfocused API fallback logic", () => {
@@ -75,7 +76,7 @@ describe("chain timer state & unfocused API fallback logic", () => {
     assert.equal(checkedIn.staleAlert, true);
   });
 
-  it("schedules next API poll from server next_poll_ms when active, or 60s when idle", () => {
+  it("schedules next API poll from server next_poll_ms when active or watching, and exits API mode when idle without a watch", () => {
     const state = createTimerState();
     enterApiMode(state, 1_000);
 
@@ -84,18 +85,53 @@ describe("chain timer state & unfocused API fallback logic", () => {
       { active: true, timeout: 90, hits: 120, cache_seconds: 10, next_poll_ms: 8_250 },
       1_200,
     );
+    assert.equal(state.mode, "api");
     assert.equal(state.nextPollAt, 9_450);
     assert.deepEqual(projectTimer(state, 6_200), { active: true, seconds: 85, hits: 120 });
 
-    recordApiSuccess(state, { active: false, timeout: 0, hits: 0, cache_seconds: 10, next_poll_ms: 10_250 }, 10_000);
-    assert.equal(state.nextPollAt, 10_000 + API_IDLE_POLL_MS);
+    recordApiSuccess(
+      state,
+      { active: false, timeout: 0, hits: 0, cache_seconds: 10, next_poll_ms: 10_250 },
+      10_000,
+      { hasWatch: true },
+    );
+    assert.equal(state.mode, "api");
+    assert.equal(state.nextPollAt, 20_250);
+
+    recordApiSuccess(
+      state,
+      { active: false, timeout: 0, hits: 0, cache_seconds: 10, next_poll_ms: 10_250 },
+      21_000,
+    );
+    assert.equal(state.mode, "dom");
+    assert.equal(wantsApiMode(state, { armed: true, hasWatch: false, hasToken: true }), false);
+    assert.equal(shouldPollApi(state, 30_000, { armed: true, hasToken: true }), false);
+  });
+
+  it("only wants API mode when armed with a token and an active chain or active watch", () => {
+    const state = createTimerState();
+    assert.equal(wantsApiMode(state, { armed: true, hasWatch: false, hasToken: true }), false);
+
+    recordDomReading(state, { active: false, seconds: null, hits: 0 }, 1_000);
+    assert.equal(wantsApiMode(state, { armed: true, hasWatch: false, hasToken: true }), false);
+    assert.equal(wantsApiMode(state, { armed: true, hasWatch: true, hasToken: true }), true);
+    assert.equal(wantsApiMode(state, { armed: false, hasWatch: true, hasToken: true }), false);
+    assert.equal(wantsApiMode(state, { armed: true, hasWatch: true, hasToken: false }), false);
+
+    recordDomReading(state, { active: true, seconds: 60, hits: 50 }, 2_000);
+    assert.equal(wantsApiMode(state, { armed: true, hasWatch: false, hasToken: true }), true);
+
+    enterApiMode(state, 3_000);
+    exitApiMode(state);
+    assert.equal(state.mode, "dom");
+    assert.equal(state.nextPollAt, 0);
   });
 
   it("backs off on permanent authorization/plan failures", () => {
     const state = createTimerState();
     enterApiMode(state, 1_000);
-    recordApiFailure(state, 1_500, { status: 403 });
+    recordApiFailure(state, 1_500, { status: 403, hasWatch: true });
     assert.equal(state.blockedUntil, 1_500 + API_BACKOFF_MS);
-    assert.equal(shouldPollApi(state, 10_000, { armed: true, hasToken: true }), false);
+    assert.equal(shouldPollApi(state, 10_000, { armed: true, hasToken: true, hasWatch: true }), false);
   });
 });

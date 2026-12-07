@@ -1610,7 +1610,6 @@ ${text}`) && onclick?.();
   var API_CACHE_SECONDS = 10;
   var API_STALE_ALERT_MS = 2e4;
   var API_RETRY_MS = 5e3;
-  var API_IDLE_POLL_MS = 6e4;
   var API_BACKOFF_MS = 5 * 6e4;
   var MIN_POLL_MS = 1500;
   var MAX_POLL_MS = 15e3;
@@ -1628,6 +1627,9 @@ ${text}`) && onclick?.();
     }
     return state10;
   }
+  function wantsApiMode(state10, { armed, hasWatch = false, hasToken = true } = {}) {
+    return !!armed && !!hasToken && (!!hasWatch || !!state10.anchor?.active);
+  }
   function enterApiMode(state10, now) {
     if (state10.mode !== "api") {
       state10.mode = "api";
@@ -1635,6 +1637,15 @@ ${text}`) && onclick?.();
       if (state10.lastFreshAt === 0) {
         state10.lastFreshAt = now;
       }
+    }
+    return state10;
+  }
+  function exitApiMode(state10) {
+    if (state10.mode !== "dom") {
+      state10.mode = "dom";
+      state10.apiFailing = false;
+      state10.firstFailAt = 0;
+      state10.nextPollAt = 0;
     }
     return state10;
   }
@@ -1657,8 +1668,11 @@ ${text}`) && onclick?.();
     const hits = Number(data.hits);
     const active = !!data.active;
     state10.anchor = { active, seconds: Number.isFinite(timeout) ? Math.max(0, Math.floor(timeout)) : null, hits: Number.isFinite(hits) ? hits : null, capturedAt: now };
-    const delay = active || hasWatch ? clampDelay(data.next_poll_ms) : API_IDLE_POLL_MS;
-    state10.nextPollAt = now + delay;
+    if (active || hasWatch) {
+      state10.nextPollAt = now + clampDelay(data.next_poll_ms);
+    } else {
+      exitApiMode(state10);
+    }
     return state10;
   }
   function recordApiFailure(state10, now, { status = 0, hasWatch = false } = {}) {
@@ -1673,7 +1687,11 @@ ${text}`) && onclick?.();
       return state10;
     }
     const active = !!state10.anchor?.active;
-    state10.nextPollAt = now + (active || hasWatch ? API_RETRY_MS : API_IDLE_POLL_MS);
+    if (!active && !hasWatch) {
+      exitApiMode(state10);
+      return state10;
+    }
+    state10.nextPollAt = now + API_RETRY_MS;
     return state10;
   }
   function projectTimer(state10, now) {
@@ -1691,8 +1709,8 @@ ${text}`) && onclick?.();
     const seconds = Math.max(0, state10.anchor.seconds - elapsed);
     return { active: seconds > 0, seconds, hits: state10.anchor.hits };
   }
-  function shouldPollApi(state10, now, { armed, hasToken }) {
-    return state10.mode === "api" && !!armed && !!hasToken && !state10.inFlight && now >= state10.blockedUntil && now >= state10.nextPollAt;
+  function shouldPollApi(state10, now, { armed, hasToken, hasWatch = false }) {
+    return state10.mode === "api" && wantsApiMode(state10, { armed, hasWatch, hasToken }) && !state10.inFlight && now >= state10.blockedUntil && now >= state10.nextPollAt;
   }
   function evaluateApiStatus(state10, now, { armed, checkedIn = false, minChainHits = 25 }) {
     const staleMs = state10.lastFreshAt > 0 ? Math.max(0, now - state10.lastFreshAt) : 0;
@@ -2075,7 +2093,7 @@ ${text}`) && onclick?.();
   }
   function evaluateAndPaint(now) {
     const armed = isArmed();
-    const timer3 = projectTimer(timerState, now);
+    const timer3 = viewed() || timerState.mode === "api" ? projectTimer(timerState, now) : null;
     const nextStatus = evaluateApiStatus(timerState, now, { armed, checkedIn: isCheckedIn(), minChainHits: MIN_CHAIN_HITS });
     updateAlert({ timer: timer3, armed, staleAlert: nextStatus.staleAlert, test: now < state2.testUntil });
     const chainActive = !!timer3 && timer3.active;
@@ -2098,13 +2116,17 @@ ${text}`) && onclick?.();
     }
     const now = Date.now();
     const armed = isArmed();
+    const hasWatch = !!state2.board;
+    const hasToken = !!getApiToken();
     if (viewed()) {
       recordDomReading(timerState, readChainTimer(), now);
-    } else {
+    } else if (wantsApiMode(timerState, { armed, hasWatch, hasToken })) {
       enterApiMode(timerState, now);
-      if (shouldPollApi(timerState, now, { armed, hasToken: !!getApiToken() })) {
+      if (shouldPollApi(timerState, now, { armed, hasWatch, hasToken })) {
         pollChainTimer();
       }
+    } else {
+      exitApiMode(timerState);
     }
     evaluateAndPaint(now);
     if (pollDue(now)) {
