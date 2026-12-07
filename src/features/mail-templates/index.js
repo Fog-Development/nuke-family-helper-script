@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { ApiError } from "../../core/api.js";
 import { connectionState } from "../../core/auth.js";
 import { ensureInjected } from "../../core/dom.js";
@@ -95,18 +96,18 @@ function say(tone, text) {
 
 function describeError(error) {
   if (error instanceof ApiError) {
-    if (error.status === 401) return "nuke.family did not accept your key. Reconnect the script.";
+    if (error.status === 401) return `${BRAND.site} did not accept your key. Reconnect the script.`;
     if (error.status === 403) return "You don't have access to that template.";
     if (error.status === 404) return "That template is gone. The list has been refreshed.";
     const reason = error.body && (error.body.error || error.body.message);
     if (reason) return reason;
   }
-  return "nuke.family could not be reached. Try again in a moment.";
+  return `${BRAND.site} could not be reached. Try again in a moment.`;
 }
 
 async function load(force = false) {
   if (connectionState() === "missing") {
-    state.error = "Connect the script to nuke.family to use templates.";
+    state.error = `Connect the script to ${BRAND.site} to use templates.`;
     render();
     return;
   }

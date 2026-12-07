@@ -90,6 +90,26 @@ describe("stock signals on the stock market", () => {
     }
   });
 
+  it("in FHQ Assistant, asks the site only with the stock tracker in the plan", async () => {
+    const captured = capturedBlocks();
+    const plan = (features) => ({ "GET /capabilities": { family: { name: "The Customers", status: "active", status_label: "Active" }, features } });
+    for (const [features, asks] of [[[], 0], [["stocks"], 1]]) {
+      const { page, apiCalls, close } = await openTornPage(browser, {
+        page: "stocks",
+        edition: "fhq",
+        gmValues: { apiToken: `12|${"x".repeat(45)}` },
+        api: { ...plan(features), ...site(captured) },
+      });
+      try {
+        if (asks) await page.waitForSelector(BAR);
+        else await page.waitForTimeout(1500);
+        assert.equal(apiCalls.filter((call) => call.path === "/stocks/signals").length, asks, features.join() || "no features");
+      } finally {
+        await close();
+      }
+    }
+  });
+
   it("stays quiet for a member who doesn't use the tracker", async () => {
     const { page, close } = await openTornPage(browser, { page: "stocks", api: { "GET /stocks/signals": () => respond(403, { message: "no" }) } });
     try {

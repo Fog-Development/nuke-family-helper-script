@@ -2,71 +2,31 @@
 // APIs when running inside TornPDA, before any other module touches them.
 import "./core/pda-polyfill.js";
 
+import { BRAND } from "#brand";
+import { features, initTokenCapture, stores } from "#edition";
+
 import styles from "./styles.css";
 import { initAuth } from "./core/auth.js";
 import {
   checkCacheUpdates,
   registerSyncedStore,
 } from "./core/cache-sync.js";
+import { allowed, initCapabilities } from "./core/capabilities.js";
 import { addStyle } from "./core/dom.js";
 import { LogInfo } from "./core/log.js";
 import { IsPage, onNavigate, PageType } from "./core/pages.js";
 import { hasNativeStorage, initStorage } from "./core/storage.js";
 import { checkForUpdates } from "./core/update-checker.js";
 
-import chainWatch from "./features/chain-watch/index.js";
 import { initConnect } from "./features/connect.js";
 import { initOcHint } from "./features/oc-hint/index.js";
-import contracts, { contractsStore } from "./features/contracts.js";
-import factionButtons from "./features/faction-buttons.js";
-import hospital from "./features/hospital.js";
-import organizedCrimes from "./features/organized-crimes/index.js";
-import ocFines from "./features/oc-fines/index.js";
-import mailTemplates from "./features/mail-templates/index.js";
-import ocItems from "./features/oc-items/index.js";
-import kickRisk from "./features/kick-risk/index.js";
-import recruitingApplications from "./features/recruiting-scores/applications.js";
-import recruitingBulk from "./features/recruiting-scores/bulk.js";
-import stocks from "./features/stocks/index.js";
-import { ocConfigStore } from "./features/organized-crimes/data.js";
-import rankedWar from "./features/ranked-war/index.js";
-import reputation from "./features/reputation.js";
-import retals from "./features/retals/index.js";
-import { categoriesStore, shitlistStore } from "./features/shitlist/data.js";
-import shitlistProfile from "./features/shitlist/profile.js";
-import profilePanel from "./features/profile-panel/index.js";
-import recruitingProfile from "./features/recruiting-notes.js";
-import { initTokenCapture } from "./features/token-capture.js";
 
-// Every Torn page-scoped feature. A feature is { name, pages: [PageType],
-// init() }; init() is called whenever its page matches (on load and on SPA
-// navigation) and must therefore be idempotent. To add a new feature: create a
-// module exporting such an object, list it here, and add a @match line in
-// src/header.txt if it targets a new URL.
-const features = [
-  profilePanel,
-  shitlistProfile,
-  contracts,
-  reputation,
-  recruitingProfile,
-  ocFines,
-  hospital,
-  factionButtons,
-  chainWatch,
-  retals,
-  rankedWar,
-  organizedCrimes,
-  mailTemplates,
-  ocItems,
-  kickRisk,
-  recruitingApplications,
-  recruitingBulk,
-  stocks,
-];
+// The modules themselves are the edition's (src/editions/<edition>/index.js):
+// the Nuke edition has them all, the public one those open to customers.
 
 function dispatchFeatures() {
   for (const feature of features) {
-    if (feature.pages.some((page) => IsPage(page))) {
+    if (allowed(feature.requires) && feature.pages.some((page) => IsPage(page))) {
       try {
         feature.init();
       } catch (error) {
@@ -85,7 +45,7 @@ function main() {
   // TornPDA's own store is read first (never migrated from here: this is
   // nuke.family's localStorage), so a key captured here is saved where the
   // Torn side will find it.
-  if (IsPage(PageType.NukeFamily3rdParty)) {
+  if (initTokenCapture && IsPage(PageType.TokenPage)) {
     if (hasNativeStorage()) initStorage({ migrate: false }).then(initTokenCapture);
     else initTokenCapture();
     return;
@@ -100,13 +60,13 @@ function main() {
 
 function start() {
   addStyle(styles);
-  LogInfo("Nuke Family Helper Script Loaded");
+  LogInfo(`${BRAND.script} loaded`);
 
   checkForUpdates();
 
   // Load cached data from previous sessions. Registration must happen before
   // any feature runs, so a manual force-refresh covers every store.
-  for (const store of [shitlistStore, categoriesStore, contractsStore, ocConfigStore]) {
+  for (const store of stores) {
     store.load();
     registerSyncedStore(store);
   }
@@ -116,14 +76,16 @@ function start() {
   initAuth();
   initConnect();
 
-  // The quiet "No OC" chip in Torn's sidebar, on every page the script runs on.
-  initOcHint();
-  onNavigate(initOcHint);
-
-  // Run features for the current page, and re-dispatch on SPA navigation
-  // (Torn's faction page switches tabs via the location hash).
-  dispatchFeatures();
-  onNavigate(dispatchFeatures);
+  // Run what is on for this page: the quiet "No OC" chip in Torn's sidebar (on
+  // every page the script runs on) and the edition's features. Again on SPA
+  // navigation (Torn's faction page switches tabs via the location hash), and
+  // when the site says more is on than was known.
+  const run = () => {
+    if (allowed("oc.assistant")) initOcHint();
+    dispatchFeatures();
+  };
+  initCapabilities(run);
+  onNavigate(run);
 
   // Refresh any stale caches (server-timestamp based, with time-based fallback)
   checkCacheUpdates();

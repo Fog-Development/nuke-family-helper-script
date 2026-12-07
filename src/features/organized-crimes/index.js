@@ -8,6 +8,7 @@ import { getStaffPrefs, getWeightsPref, parseOverride, setStaffPrefs, setWeights
 import { hintShown, markInOc, setHintShown } from "../oc-hint/index.js";
 import { cachedSpawnPlan, isSpawnPlanElement, refreshSpawnPlan, renderSpawnPlan, SPAWNER_SELECTOR } from "./spawn-plan.js";
 import { itemSettings, itemSettingsChanged, onItemSettingsChange } from "../oc-items/index.js";
+import { allowed } from "../../core/capabilities.js";
 import { FINE_PERMISSION, openFineModal } from "../oc-fines/index.js";
 import { REASON_FOR_FLAG } from "../oc-fines/logic.js";
 import { cachedPermissions, getOwnPermissions } from "../../core/user.js";
@@ -230,7 +231,7 @@ function render() {
     permissionsAsked = true;
     getOwnPermissions().then(() => scheduleRender());
   }
-  const canFine = Boolean(members) && (permissions || []).includes(FINE_PERMISSION);
+  const canFine = Boolean(members) && (permissions || []).includes(FINE_PERMISSION) && allowed("oc.fines");
 
   for (const crime of result.crimes) {
     if (crime.crime.offPage) continue;

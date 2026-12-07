@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attemptParts, daysSince, noteMeta, shortDate, whenText } from "../../src/features/recruiting-notes-logic.js";
+import { attemptParts, daysSince, noteMeta, shortDate, whenText } from "../../src/features/recruiting-box/logic.js";
 
 const now = Date.parse("2026-11-27T12:00:00Z");
 

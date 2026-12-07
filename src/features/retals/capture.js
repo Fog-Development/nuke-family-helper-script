@@ -1,5 +1,7 @@
+import { BRAND } from "#brand";
 import { runInPage } from "../../core/page-script.js";
 import { LogInfo } from "../../core/log.js";
+import { viewed } from "../../core/viewed.js";
 
 // Hears Torn's own chain feed (the recent attacks under the chain box) on the
 // member's faction page. The script never asks Torn for anything: it only
@@ -19,14 +21,20 @@ import { LogInfo } from "../../core/log.js";
 //   the list is on the page. This catches the first load, and covers the case
 //   where wrapping the page's requests does not work.
 
-const EVENT = "nfh:chain-feed";
+// Each edition's own, so one never hears what the other read.
+const EVENT = `nfh:chain-feed${BRAND.feedSuffix}`;
+const FLAG = `__nfhChainFeedTap${BRAND.feedSuffix}`;
 
 let started = false;
 
 // Runs in the page, so it must not use anything from outside its own body.
-function pageTap(eventName) {
-  if (window.__nfhChainFeedTap) return;
-  window.__nfhChainFeedTap = true;
+function pageTap(eventName, flag, onlyViewed) {
+  if (window[flag]) return;
+  window[flag] = true;
+
+  // Nothing is read off a page that isn't being viewed. What is missed is read
+  // from the list on the next look once the member is back.
+  const mayRead = () => !onlyViewed || (document.visibilityState === "visible" && document.hasFocus());
 
   // Only the attacks and the players they name, not the rest of the war data.
   const pick = (feed, factionId) => {
@@ -62,6 +70,7 @@ function pageTap(eventName) {
   };
 
   const fromBody = (source, body) => {
+    if (!mayRead()) return;
     try {
       if (typeof body === "string") body = JSON.parse(body);
       const feed = findFeed(body, 0);
@@ -120,7 +129,7 @@ function pageTap(eventName) {
   let lastSeen = "";
   let lastList = null;
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || !mayRead()) return;
     const list = document.querySelector(".chain-attacks-list.recent-attacks");
     if (!list) return;
     if (list !== lastList) {
@@ -250,7 +259,7 @@ export function startCapture(onFeed) {
   });
 
   try {
-    runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)});`);
+    runInPage(`(${pageTap.toString()})(${JSON.stringify(EVENT)}, ${JSON.stringify(FLAG)}, true);`);
   } catch (e) {
     LogInfo("[retals] could not add the page script", e);
   }
@@ -258,12 +267,12 @@ export function startCapture(onFeed) {
     if (!pageTapRan) LogInfo("[retals] page script did not run (the page may block added scripts); reading from the script only");
   }, 3000);
 
-  // Read from here too, every 2s while the list is there and the tab is seen.
-  // The controller ignores attacks it has already dealt with.
+  // Read from here too, every 2s while the list is there and the tab is strictly viewed.
+  // Unfocused tabs rely on server-side Torn API polling instead of reading Torn DOM/feed.
   let lastSeen = "";
   let lastList = null;
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || !viewed()) return;
     const list = document.querySelector(".chain-attacks-list.recent-attacks");
     if (list !== lastList) {
       lastList = list;

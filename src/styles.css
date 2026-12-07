@@ -648,6 +648,7 @@ textarea.nfh-input {
     border-top: 1px solid var(--nfh-sep);
 }
 
+/* @nuke-only */
 /* Shitlist entries and the add form */
 .nfh-sl-entry + .nfh-sl-entry {
     border-top: 4px solid var(--nfh-gutter);
@@ -668,7 +669,6 @@ textarea.nfh-input {
 }
 
 .nfh-shitlist-add-actions,
-.nfh-rn-actions,
 .nfh-dialog__actions {
     display: flex;
     align-items: center;
@@ -709,10 +709,17 @@ textarea.nfh-input {
     overflow-wrap: anywhere;
 }
 
+/* @end-nuke-only */
+
 /* Recruiting attempts and staff notes */
 .nfh-rn-attempts {
     display: grid;
     grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;
+}
+
+/* Without recruiting scores in the plan: no Score column */
+.nfh-rn-attempts--unscored {
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;
 }
 
 .nfh-rn-attempt {
@@ -751,6 +758,12 @@ textarea.nfh-input {
     margin-top: 3px;
     font-size: 11px;
     color: var(--nfh-muted);
+}
+
+.nfh-rn-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
 }
 
 .nfh-rn-note .nfh-rn-actions,
@@ -820,6 +833,10 @@ textarea.nfh-input {
         grid-template-columns: 84px minmax(0, 1fr) 34px auto;
     }
 
+    .nfh-rn-attempts--unscored {
+        grid-template-columns: 84px minmax(0, 1fr) auto;
+    }
+
     .nfh-rn-attempt > :nth-child(3) {
         display: none;
     }
@@ -829,6 +846,7 @@ textarea.nfh-input {
     }
 }
 
+/* @nuke-only */
 /* Hospital row highlight styles */
 /* Hospital rows: the message tones, a mark on the left, and a word tag
    beside the name (hospital.js) */
@@ -851,6 +869,7 @@ textarea.nfh-input {
     margin-left: 6px;
     vertical-align: middle;
 }
+/* @end-nuke-only */
 
 /* Chain watch (own faction page), and the bar look retals, the war board,
    the OC Assistant and other bars share: a panel with Torn's title bar
@@ -1078,6 +1097,25 @@ textarea.nfh-input {
 
 .nfh-cw-chip:hover {
     filter: brightness(1.15);
+}
+
+.nfh-cw-mode {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid #4d7fa8;
+    border-radius: 4px;
+    background: #1e354a;
+    color: #d6ebff;
+    font: 11px Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+}
+
+.nfh-cw-mode.is-error {
+    border-color: #c25547;
+    background: #4e1e18;
+    color: #ffd8d1;
 }
 
 .nfh-cw-picker,
@@ -1686,6 +1724,131 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
     background-color: #1565c0;
 }
 
+/* Batch pay, above Torn's "give to user" section on the controls page */
+.nfh-bp {
+    margin: 10px 0;
+}
+
+.nfh-bp a {
+    color: var(--nfh-link);
+}
+
+/* Closed, the panel is just this one line */
+.nfh-bp-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.nfh-bp-status {
+    font-weight: normal;
+}
+
+.nfh-bp-actions--bare {
+    padding: 0;
+}
+
+.nfh-bp-pad {
+    padding: 8px 10px;
+}
+
+.nfh-bp-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.nfh-bp-block .nfh-facts + .nfh-bp-pad,
+.nfh-bp-block > .nfh-facts {
+    margin: 8px 10px 0;
+}
+
+.nfh-bp-row--settled > * {
+    color: var(--nfh-muted);
+}
+
+.nfh-bp-table:has(.nfh-table__head > :nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.nfh-bp-who {
+    line-height: 16px;
+}
+
+.nfh-bp-source,
+.nfh-bp-choice {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    line-height: 16px;
+    cursor: pointer;
+}
+
+.nfh-bp-source input,
+.nfh-bp-choice input {
+    margin-top: 2px;
+}
+
+.nfh-bp-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+.nfh-bp-choices .nfh-bp-choice {
+    border-bottom: 0;
+}
+
+.nfh-bp-links {
+    display: flex;
+    gap: 14px;
+    padding-bottom: 4px;
+}
+
+.nfh-bp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 8px 10px;
+}
+
+.nfh-bp-pad .nfh-bp-actions {
+    padding: 8px 0 0;
+}
+
+.nfh-bp-hint {
+    margin: 6px 0 0;
+    line-height: 16px;
+}
+
+.nfh-bp-mark {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--nfh-sep);
+    line-height: 18px;
+}
+
+.nfh-bp-confirm {
+    line-height: 18px;
+}
+
+.nfh-bp-error {
+    color: var(--nfh-danger-fg);
+}
+
+@media (max-width: 600px) {
+    .nfh-bp .torn-btn,
+    .nfh-bp .nfh-btn {
+        min-height: 34px;
+    }
+}
+
 /* The script's panel on the faction controls page, and its debug report
    dialog (an nfh-overlay with an nfh-dialog panel) */
 .nfh-script-panel {
@@ -1708,6 +1871,53 @@ body.nfh-mark-wall .faction-war .members-list .enemy .attack a {
 
 .nfh-script-panel__links {
     gap: 14px;
+}
+
+.nfh-script-panel__optin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-script-panel__optin[hidden] {
+    display: none;
+}
+
+.nfh-script-panel__optin-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 999px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.nfh-script-panel__optin-text {
+    flex: 1 1 220px;
+}
+
+.nfh-script-panel__optin-link {
+    color: var(--nfh-link);
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nfh-script-panel__optin-link:hover,
+.nfh-script-panel__optin-link:focus-visible {
+    text-decoration: underline;
 }
 
 .nfh-debug-dialog {
@@ -3046,6 +3256,7 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     background-color: #b71c1c;
 }
 
+/* @nuke-only */
 /* Recruiting scores: Applications page and "Score this page" */
 .nfh-rs-slot {
     display: inline-flex;
@@ -3229,6 +3440,7 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
 .nfh-rs-tried--half {
     border-style: dashed;
 }
+/* @end-nuke-only */
 
 /* "No OC" chip beside My Faction in Torn's sidebar (oc-hint/) */
 #nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {

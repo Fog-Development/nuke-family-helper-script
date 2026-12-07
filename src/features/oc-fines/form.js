@@ -1,7 +1,8 @@
+import { BRAND } from "#brand";
 import { api, ApiError } from "../../core/api.js";
 import { escapeHtml } from "../../core/dom.js";
 import { LogInfo } from "../../core/log.js";
-import { forgetCaches } from "../mail-templates/data.js";
+import { allowed } from "../../core/capabilities.js";
 import { crimeChoices, defaultCrimeFor, quoteLine } from "./logic.js";
 
 // The OC fine form, shared by the profile box and the crimes page's staff
@@ -29,7 +30,7 @@ export async function openFineForm(container, opts) {
     if (opts.crime && opts.crime.id) params.set("crime_id", String(opts.crime.id));
     context = (await api(`/oc-fines/context?${params}`)).data;
   } catch (error) {
-    container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-error">${escapeHtml(describeError(error, "Couldn't reach nuke.family."))}</div>`;
+    container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-error">${escapeHtml(describeError(error, `Couldn't reach ${BRAND.site}.`))}</div>`;
     return;
   }
 
@@ -52,9 +53,9 @@ export async function openFineForm(container, opts) {
         }.
         <div class="nfh-ocf-actions">
           <a class="nfh-cw-btn nfh-cw-btn--primary" href="https://www.torn.com/messages.php#/p=compose&XID=${encodeURIComponent(fine.player_id)}">Write the mail</a>
-          <a class="nfh-cw-btn" href="${escapeHtml(fine.url)}" target="_blank" rel="noopener">Open on nuke.family</a>
+          <a class="nfh-cw-btn" href="${escapeHtml(fine.url)}" target="_blank" rel="noopener">Open on ${BRAND.site}</a>
         </div>
-        <div class="nfh-cw-muted">The mail is under &ldquo;Recent fines&rdquo; in the template bar on Torn's compose page.</div>
+        <div class="nfh-cw-muted">${allowed("faction.mail") ? "The mail is under &ldquo;Recent fines&rdquo; in the template bar on Torn's compose page." : "The mail to send is on the fine's own page."}</div>
       </div>`;
       return;
     }
@@ -114,7 +115,7 @@ export async function openFineForm(container, opts) {
       const result = await api("/oc-fines", { method: "POST", data: payload });
       state.issued = result.data;
       // The mail bar lists unmailed fines: drop its copy so this one is there.
-      forgetCaches();
+      document.dispatchEvent(new CustomEvent("nfh:oc-fine-issued"));
       LogInfo(`[oc-fines] issued fine ${result.data.id} to ${opts.playerId}`);
       if (opts.onIssued) opts.onIssued(result.data);
     } catch (error) {

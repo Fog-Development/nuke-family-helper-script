@@ -1,9 +1,10 @@
+import { BRAND } from "#brand";
 import { api } from "../../core/api.js";
 import { getApiToken } from "../../core/auth.js";
 import { LogInfo } from "../../core/log.js";
 import { parseApiUtcDate } from "../../core/time.js";
 
-// nuke.family chain watch API: the faction's active watches, one watch's
+// The site's chain watch API: the faction's active watches, one watch's
 // signup board, and the signup / check-in actions. Every action answers with
 // the fresh board, so the UI never needs a follow-up fetch.
 
@@ -186,10 +187,14 @@ export function sendTestDm(watchId) {
   return api(`/chain-watch/${watchId}/test-notification`, { method: "POST", data: {} });
 }
 
+export async function fetchChainTimer() {
+  return (await api("/chain-watch/chain-timer")).data;
+}
+
 // A message fit for showing to the user from a failed call.
 export function errorMessage(error, fallback) {
   if (error && error.status === 401) {
-    return "nuke.family no longer accepts this device's key. Press Connect in the bar at the top of the page.";
+    return `${BRAND.site} no longer accepts this device's key. Press Connect in the bar at the top of the page.`;
   }
   if (error && error.body && typeof error.body.error === "string") {
     return error.body.error;

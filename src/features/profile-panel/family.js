@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { escapeHtml, waitForElm } from "../../core/dom.js";
 import { IsPage, PageType } from "../../core/pages.js";
 import { onSettingsChanged, SettingsManager } from "../../core/settings.js";
@@ -50,7 +51,7 @@ export async function updateFamily() {
     flagged: true,
     message: {
       tone: "success",
-      html: `<b>Nuke Family member</b>${detail ? `<span>${detail}</span>` : ""}`,
+      html: `<b>${BRAND.member}</b>${detail ? `<span>${detail}</span>` : ""}`,
       keepInCompact: true,
     },
   });

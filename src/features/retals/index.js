@@ -1,9 +1,11 @@
+import { BRAND } from "#brand";
 import { ApiError } from "../../core/api.js";
 import { getApiToken } from "../../core/auth.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
 import { isPda } from "../../core/pda-polyfill.js";
 import { isOwnFactionMainTab } from "../../core/torn-page.js";
+import { pageInUse, viewed } from "../../core/viewed.js";
 import { startCapture } from "./capture.js";
 import { claimRetal, fetchRetals, markSent, report, sentIds, unclaimRetal } from "./data.js";
 import { attacksToReport, feedFactionId, retalState } from "./logic.js";
@@ -34,6 +36,7 @@ const ANCHOR_SELECTOR = ".chain-attacks-list.recent-attacks";
 // retals can still be announced).
 const POLL_OPEN_MS = 5 * 1000;
 const POLL_CLOSED_MS = 10 * 1000;
+const POLL_UNFOCUSED_MS = 15 * 1000;
 const ERROR_MS = 6000;
 
 const state = {
@@ -64,14 +67,16 @@ function take(answer) {
   if (answer.server_now) state.offset = answer.server_now - Math.floor(Date.now() / 1000);
   state.lastAnswerAt = Date.now();
   forgetTags(state.retals);
-  if (getPrefs().show) announce(state.retals, serverNow(), attack);
+  // One not announced now is, at the next answer once the page is viewed again.
+  if (getPrefs().show && pageInUse()) announce(state.retals, serverNow(), attack);
   render();
 }
 
-// Not a Nuke faction member (403), or a site that has no retals yet (a 404
-// that is not the list's own "no longer open"): stop for this page.
+// Not in one of the site's factions or its plan (403), unpaid (423), or a site
+// that has no retals yet (a 404 that is not the list's own "no longer open"):
+// stop for this page.
 function isRefusal(error) {
-  return error instanceof ApiError && (error.status === 403 || (error.status === 404 && !(error.body && error.body.retals)));
+  return error instanceof ApiError && (error.status === 403 || error.status === 423 || (error.status === 404 && !(error.body && error.body.retals)));
 }
 
 function showError(text) {
@@ -221,16 +226,29 @@ function tick() {
     unmount();
     return;
   }
-  const open = mount();
-  if (open) captureTags(state.retals);
-  const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
-  if (getPrefs().show && !document.hidden && !state.polling && Date.now() - state.lastAnswerAt >= every) poll();
+  const prefs = getPrefs();
+  if (viewed()) {
+    const open = mount();
+    if (open) captureTags(state.retals);
+    const every = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
+    if (prefs.show && !state.polling && Date.now() - state.lastAnswerAt >= every) poll(open);
+    return;
+  }
+
+  // While unfocused, never scrape Torn; on Nuke only, keep polling our site for
+  // server-fetched retal alerts when sound or desktop notifications are enabled.
+  if (!document.hidden) {
+    const open = mount();
+    if (open) captureTags(state.retals);
+  }
+  const wantUnfocusedAlerts = BRAND.alertsUnfocused && prefs.show && (prefs.sound || prefs.desktop);
+  if (wantUnfocusedAlerts && !state.polling && Date.now() - state.lastAnswerAt >= POLL_UNFOCUSED_MS) poll(false);
 }
 
-async function poll() {
+async function poll(pageFeed = false) {
   state.polling = true;
   try {
-    take(await fetchRetals());
+    take(await fetchRetals({ pageFeed }));
   } catch (error) {
     if (isRefusal(error)) stop();
     // Anything else: the next tick tries again after the poll interval.
@@ -311,7 +329,7 @@ async function attack(enemyId) {
     render();
     return;
   }
-  if (result.failed) showError("Could not claim it on nuke.family; attacking anyway.");
+  if (result.failed) showError(`Could not claim it on ${BRAND.site}; attacking anyway.`);
   openAttack(enemyId, tab);
 }
 
@@ -330,11 +348,11 @@ function onClick(event) {
       if (result.takenBy) {
         state.ui.warn = { enemyId, name: result.takenBy.name };
         render();
-      } else if (result.failed) showError("Could not reach nuke.family to claim it.");
+      } else if (result.failed) showError(`Could not reach ${BRAND.site} to claim it.`);
     });
   } else if (action === "unclaim") {
     changeClaim(enemyId, unclaimRetal).then((result) => {
-      if (result.failed) showError("Could not reach nuke.family to unclaim it.");
+      if (result.failed) showError(`Could not reach ${BRAND.site} to unclaim it.`);
     });
   } else if (action === "attack") {
     attack(enemyId);

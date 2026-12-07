@@ -1,34 +1,33 @@
-import { api, ApiError } from "../core/api.js";
-import { escapeHtml } from "../core/dom.js";
-import { LogInfo } from "../core/log.js";
-import { IsPage, PageType } from "../core/pages.js";
-import { onSettingsChanged, SettingsManager } from "../core/settings.js";
-import { getPlayerId, getPlayerName } from "../core/torn-page.js";
-import { getOwnPermissions, onPermissionsRefreshed, RECRUITING_PERMISSION } from "../core/user.js";
-import { setSection } from "./profile-panel/panel.js";
-import { getRecruitingScoreForPlayer, renderRecruitingScore, scoreTone } from "./recruiting.js";
-import { loadRecentActivity, showRecentActivity } from "./recruiting-activity.js";
-import { attemptParts, daysSince, noteMeta, shortDate } from "./recruiting-notes-logic.js";
-import { agoText, cachedResult, cacheResults, SCORE_CACHE_KEY } from "./recruiting-scores/logic.js";
+import { BRAND } from "#brand";
+import { api, ApiError } from "../../core/api.js";
+import { allowed } from "../../core/capabilities.js";
+import { escapeHtml } from "../../core/dom.js";
+import { LogInfo } from "../../core/log.js";
+import { IsPage, PageType } from "../../core/pages.js";
+import { onSettingsChanged, SettingsManager } from "../../core/settings.js";
+import { getPlayerId, getPlayerName } from "../../core/torn-page.js";
+import { getOwnPermissions, onPermissionsRefreshed, RECRUITING_PERMISSION } from "../../core/user.js";
+import { setSection } from "../profile-panel/panel.js";
+import { agoText, attemptParts, daysSince, noteMeta, shortDate } from "./logic.js";
 
-// The recruiting part of the profile's Nuke Family panel, for those who may
-// see recruiting scores (staff), in three blocks:
+// The recruiting part of the profile's panel, for staff who may use the
+// recruiting tools (`recruiting.predict`), in two blocks:
 //
-// - Recruiting score: the score as bars, straight away when the script kept
-//   one in the last 12 hours (from a list or an earlier check), else after
-//   "Check score" (each check is logged on nuke.family). Under it, the last
-//   30 days' time played and Xanax: fetched with "Check score", offered
-//   behind a link under a kept score (it costs nuke.family a Torn read).
 // - Recruiting attempts: who tried to recruit this player, when, from which
-//   faction and the score then; "Mark attempt" records the viewer's own, with
-//   an optional note. Not offered on family members.
+//   faction (and, where the plan has recruiting scores, the score then);
+//   "Mark attempt" records the viewer's own, with an optional note. Not
+//   offered on family members.
 // - Staff notes: kept on anyone, family members included. Any staff member
 //   adds or edits one; who wrote it deletes it.
 //
-// Everything is read from nuke.family when the profile opens; nothing is
-// asked of Torn.
+// Each family keeps its own. Everything is read from the site when the
+// profile opens; nothing is asked of Torn. The score block beside them is the
+// Nuke edition's (recruiting-scores/profile.js).
 
-const SECTIONS = ["score", "attempts", "notes"];
+const FEATURE = "recruiting";
+const SCORES = "recruiting.scores";
+
+const SECTIONS = ["attempts", "notes"];
 
 let box = null;
 
@@ -40,7 +39,7 @@ function errorText(error) {
     if (error.status === 403) return "You don't have permission to do that.";
     if (error.body?.message) return error.body.message;
   }
-  return "Couldn't reach nuke.family. Try again in a moment.";
+  return `Couldn't reach ${BRAND.site}. Try again in a moment.`;
 }
 
 function errorHtml(text) {
@@ -64,21 +63,17 @@ function newBox(playerId) {
     busy: false,
     error: null,
     errorAt: null,
-    // A score kept from a list or an earlier check (12 hours) shows straight away.
-    score: keptScore(playerId),
-    scoreBusy: false,
-    scoreError: null,
-    bodies: { score: element("score"), attempts: element("attempts"), notes: element("notes") },
+    bodies: { attempts: element("attempts"), notes: element("notes") },
   };
 }
 
-// Show or remove the recruiting blocks for the viewed player.
+// Show or remove the attempts and notes blocks for the viewed player.
 export async function updateRecruiting() {
   if (!IsPage(PageType.Profile)) return;
   const playerId = getPlayerId();
   if (!playerId) return;
   const permissions = await getOwnPermissions();
-  if (!permissions.includes(RECRUITING_PERMISSION) || !SettingsManager.isSectionOn("recruiting")) {
+  if (!allowed(FEATURE) || !permissions.includes(RECRUITING_PERMISSION) || !SettingsManager.isSectionOn("recruiting")) {
     for (const key of SECTIONS) setSection(key, null);
     return;
   }
@@ -94,7 +89,7 @@ async function load(current) {
     const answer = await api(`/recruiting/players/${current.playerId}`);
     current.data = answer.data;
   } catch (error) {
-    LogInfo("[recruiting-notes] load", error);
+    LogInfo("[recruiting-box] load", error);
     current.error = errorText(error);
     current.errorAt = "load";
   } finally {
@@ -105,29 +100,8 @@ async function load(current) {
 
 function render() {
   if (!box) return;
-  renderScore();
   renderAttempts();
   renderNotes();
-}
-
-function renderScore() {
-  const body = box.bodies.score;
-  let meta = "staff only";
-  const compact = [];
-  if (box.score) {
-    renderRecruitingScore(body, box.score);
-    showRecentActivity(body, box.playerId, { load: false });
-    body.classList.add("nfh-block__body");
-    meta = box.score.feature_set === "public" ? "public model" : "full model";
-    const tone = scoreTone(box.score.composite);
-    compact.push({ html: `Score <b${tone ? ` class="nfh-${tone}"` : ""}>${escapeHtml(box.score.composite)}</b>` });
-  } else {
-    body.classList.remove("nfh-block__body");
-    body.innerHTML = `${errorHtml(box.scoreError)}<div class="nfh-block__actions">
-      <button type="button" class="torn-btn" data-rn="score"${box.scoreBusy ? " disabled" : ""}>${box.scoreBusy ? "Checking…" : "Check score"}</button>
-    </div>`;
-  }
-  setSection("score", { order: 40, block: { title: "Recruiting score", meta, body }, compact });
 }
 
 function attemptRow(attempt, now) {
@@ -143,7 +117,7 @@ function attemptRow(attempt, now) {
     <span title="${escapeHtml(days === null ? "" : agoText(days))}">${escapeHtml(shortDate(attempt.at))}</span>
     <span>${escapeHtml(parts.who)}</span>
     <span class="nfh-muted">${escapeHtml(parts.faction || "")}</span>
-    <span class="nfh-num">${escapeHtml(parts.score || "–")}</span>
+    ${allowed(SCORES) ? `<span class="nfh-num">${escapeHtml(parts.score || "–")}</span>` : ""}
     <span class="nfh-num">${remove}</span>
   </div>`;
 }
@@ -174,8 +148,9 @@ function renderAttempts() {
   const now = Date.now();
   let html = "";
   if (data.attempts.length) {
-    html += `<div class="nfh-rn-attempts">
-      <div class="nfh-rn-attempt nfh-rn-attempt--head"><span>Date</span><span>Recruiter</span><span>Faction</span><span class="nfh-num">Score</span><span></span></div>
+    const scored = allowed(SCORES);
+    html += `<div class="nfh-rn-attempts${scored ? "" : " nfh-rn-attempts--unscored"}">
+      <div class="nfh-rn-attempt nfh-rn-attempt--head"><span>Date</span><span>Recruiter</span><span>Faction</span>${scored ? '<span class="nfh-num">Score</span>' : ""}<span></span></div>
       ${data.attempts.map((attempt) => attemptRow(attempt, now)).join("")}
     </div>`;
   }
@@ -183,7 +158,7 @@ function renderAttempts() {
     html +=
       box.mode === "attempt"
         ? textForm("attempt", "Note for other recruiters (optional)", "Save attempt")
-        : `<div class="nfh-block__actions"><button type="button" class="torn-btn" data-rn="mark">Mark attempt</button><span class="nfh-muted">Saved with your faction and today's score</span></div>`;
+        : `<div class="nfh-block__actions"><button type="button" class="torn-btn" data-rn="mark">Mark attempt</button><span class="nfh-muted">Saved with your faction${allowed(SCORES) ? " and today's score" : ""}</span></div>`;
   }
   if (box.errorAt === "attempts") html += `<div class="nfh-block__body">${errorHtml(box.error)}</div>`;
   body.innerHTML = html;
@@ -275,53 +250,12 @@ async function send(path, data, where) {
     box.editing = null;
     box.confirming = null;
   } catch (error) {
-    LogInfo("[recruiting-notes]", error);
+    LogInfo("[recruiting-box]", error);
     box.error = errorText(error);
     box.errorAt = where;
   } finally {
     box.busy = false;
     render();
-  }
-}
-
-function readScoreCache() {
-  try {
-    return JSON.parse(localStorage.getItem(SCORE_CACHE_KEY) || "{}") || {};
-  } catch (error) {
-    return {};
-  }
-}
-
-function keptScore(playerId) {
-  return cachedResult(readScoreCache(), playerId, Date.now());
-}
-
-// Keep a profile check with the lists' scores, so the lists show it too.
-function keepScore(playerId, score) {
-  try {
-    const result = { ...score, state: "scored", player_id: Number(playerId) };
-    localStorage.setItem(SCORE_CACHE_KEY, JSON.stringify(cacheResults(readScoreCache(), [result], Date.now())));
-  } catch (error) {
-    LogInfo("[recruiting-notes] couldn't keep the score", error);
-  }
-}
-
-async function checkScore() {
-  box.scoreBusy = true;
-  box.scoreError = null;
-  render();
-  const current = box;
-  try {
-    current.score = await getRecruitingScoreForPlayer(current.playerId);
-    keepScore(current.playerId, current.score);
-    // After the score, so nuke.family reuses the score's own read of the player.
-    loadRecentActivity(current.playerId);
-    LogInfo(`Recruiting score for player ${current.playerId}: ${current.score.composite}`);
-  } catch (error) {
-    current.scoreError = error.message;
-  } finally {
-    current.scoreBusy = false;
-    if (current === box) render();
   }
 }
 
@@ -336,9 +270,6 @@ function onClick(event) {
     box.errorAt = null;
   };
   switch (control.dataset.rn) {
-    case "score":
-      if (!box.scoreBusy) checkScore();
-      break;
     case "mark":
     case "add-note":
       box.mode = control.dataset.rn === "mark" ? "attempt" : "note";

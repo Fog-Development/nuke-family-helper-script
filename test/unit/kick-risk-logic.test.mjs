@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changeText, kickReason, REASON_LIMIT, riskTier } from "../../src/features/kick-risk/logic.js";
+import { changeText, formatTarget, kickReason, REASON_LIMIT, riskTier } from "../../src/features/kick-risk/logic.js";
 
 const stats = [
   { key: "avg_daily_energy_spend_7", label: "avgE7", value: 120.4 },
@@ -31,6 +31,11 @@ describe("kick risk logic", () => {
 
   it("words avgE7's change against avgE30", () => {
     assert.deepEqual([changeText(-23), changeText(8), changeText(0), changeText(null)], ["↓ 23%", "↑ 8%", "± 0%", ""]);
+  });
+
+  it("formats targets with their unit when target_shown is provided", () => {
+    assert.equal(formatTarget({ target: 120, target_shown: "120 min" }), "120 min");
+    assert.equal(formatTarget({ target: 400 }), "400");
   });
 });
 

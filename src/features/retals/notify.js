@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { escapeHtml } from "../../core/dom.js";
 import { isPda } from "../../core/pda-polyfill.js";
 import { formatLeft, noticeKey, retalsToAnnounce } from "./logic.js";
@@ -38,9 +39,10 @@ function saveAnnounced(list, nowSeconds) {
 }
 
 // Desktop notifications, where the browser has them. TornPDA's web view does
-// not, so the setting is not offered there.
+// not, so the setting is not offered there; nor where a page that isn't being
+// viewed may not draw attention.
 export function desktopSupported() {
-  return !isPda && typeof window.Notification === "function";
+  return BRAND.alertsUnfocused && !isPda && typeof window.Notification === "function";
 }
 
 export function desktopPermission() {

@@ -602,4 +602,81 @@ describe("chain timer alert", () => {
       await close();
     }
   });
+
+  for (const theme of THEMES) {
+    it(`shows API mode and passes contrast while unfocused (${theme})`, async () => {
+      const { page, errors, apiCalls, close } = await openFaction({
+        theme,
+        api: {
+          "GET /chain-watch/chain-timer": {
+            data: {
+              faction_id: 5678,
+              active: true,
+              hits: 500,
+              max: 1000,
+              timeout: 75,
+              cooldown: 0,
+              fetched_at: 1900000000,
+              expires_at: 1900000010,
+              server_now: 1900000000,
+              cache_seconds: 10,
+              next_poll_ms: 10250,
+            },
+          },
+        },
+        before: (p) => p.evaluate(() => {
+          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+        }),
+      });
+      try {
+        await page.waitForSelector(`${ROOT} .nfh-cw-mode`);
+        assert.match(await page.locator(`${ROOT} .nfh-cw-mode`).innerText(), /API mode · 10s/);
+        await page.waitForSelector("#nfh-chain-flash", { state: "attached" });
+        const { ratio } = await measureContrast(page, `${ROOT} .nfh-cw-mode`);
+        assert.ok(ratio >= 4.5, `API mode badge contrast ${ratio.toFixed(2)} in ${theme}`);
+        assert.ok(callsTo(apiCalls, "/chain-watch/chain-timer").length >= 1);
+        assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+  }
+
+  it("keeps counting down locally and alerts after 20s when chain-timer API calls fail", async () => {
+    const { page, close } = await openFaction({
+      localStorage: { nfhChainWatch: { alertMode: "always", alertSeconds: 30 } },
+      api: { "GET /chain-watch/chain-timer": () => respond(503, { error: "Unable to fetch" }) },
+      before: (p) => p.evaluate(() => {
+        window.__nfhOffset = 0;
+        const realNow = Date.now.bind(Date);
+        Date.now = () => realNow() + window.__nfhOffset;
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => true });
+      }),
+    });
+    try {
+      await setChain(page, "Chain active", "00:35", "500");
+      await page.waitForTimeout(1300);
+      assert.equal(await page.locator("#nfh-chain-flash").count(), 0);
+
+      // Lose focus while at 35s and API returns 503. Advance clock 10s -> projected 25s (< 30s).
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+        window.__nfhOffset += 10_000;
+        window.dispatchEvent(new Event("blur"));
+      });
+      await page.waitForSelector("#nfh-chain-flash", { state: "attached" });
+
+      // Advance past 20s without a fresh update -> shows stale API error badge + offline bar text.
+      await page.evaluate(() => {
+        window.__nfhOffset += 12_000;
+      });
+      await page.waitForSelector(`${ROOT} .nfh-cw-mode.is-error`);
+      assert.match(await page.locator(`${ROOT} .nfh-cw-mode.is-error`).innerText(), /API failed · \d+s/);
+      assert.match(await page.locator(`${ROOT} .nfh-cw-status`).innerText(), /Chain timer API offline/);
+      const { ratio } = await measureContrast(page, `${ROOT} .nfh-cw-mode.is-error`);
+      assert.ok(ratio >= 4.5, `API error badge contrast ${ratio.toFixed(2)}`);
+    } finally {
+      await close();
+    }
+  });
 });

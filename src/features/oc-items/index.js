@@ -1,3 +1,4 @@
+import { BRAND } from "#brand";
 import { api, ApiError } from "../../core/api.js";
 import { escapeHtml } from "../../core/dom.js";
 import { LogInfo } from "../../core/log.js";
@@ -98,7 +99,7 @@ async function load() {
     })
     .catch((error) => {
       // 403: not in a Nuke faction; nothing to show.
-      state.error = error instanceof ApiError && error.status === 403 ? null : "nuke.family could not be reached for OC items.";
+      state.error = error instanceof ApiError && error.status === 403 ? null : `${BRAND.site} could not be reached for OC items.`;
       LogInfo("[oc-items]", error);
       return null;
     })

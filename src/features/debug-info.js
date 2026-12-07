@@ -1,5 +1,7 @@
+import { BRAND } from "#brand";
 import { api, ApiError, NoAnswerError, pageRequest } from "../core/api.js";
 import { getApiToken } from "../core/auth.js";
+import { capabilities } from "../core/capabilities.js";
 import { registeredStores } from "../core/cache-sync.js";
 import { API_URL, CURRENT_VERSION, DEBUG, DEBUG_SITE } from "../core/config.js";
 import { isPda } from "../core/pda-polyfill.js";
@@ -27,7 +29,7 @@ const NO_ANSWER = {
   network: "No answer: the request failed before any reply (offline, blocked, or the app could not make it)",
   timeout: "No answer: timed out",
   empty: "No answer: the userscript manager returned nothing",
-  not_json: "A reply that is not from the nuke.family API (a block or challenge page, usually)",
+  not_json: "A reply that is not from the site's API (a block or challenge page, usually)",
 };
 
 // What went wrong with a request, in the report's terms. A refusal keeps the
@@ -130,6 +132,7 @@ export async function collectDebugInfo() {
   return {
     generated_at: new Date().toISOString(),
     script: {
+      edition: BRAND.key,
       version: CURRENT_VERSION,
       debug_build: DEBUG,
       debug_site: DEBUG_SITE,
@@ -151,6 +154,7 @@ export async function collectDebugInfo() {
     storage,
     stored: {
       role: getUserRole() || null,
+      capabilities: BRAND.gated ? capabilities() : undefined,
       stores: Object.fromEntries(
         registeredStores().map((store) => [
           store.storageKey,
@@ -203,9 +207,9 @@ export async function sendDebugInfo(report) {
   if (error instanceof ApiError) {
     if (error.status === 429) return { error: "Too many reports sent from here. Try again in a few minutes." };
     const reason = error.body && (error.body.error || error.body.message);
-    return { error: reason || `nuke.family refused it (status ${error.status}).` };
+    return { error: reason || `${BRAND.site} refused it (status ${error.status}).` };
   }
-  return { error: "Could not reach nuke.family." };
+  return { error: `Could not reach ${BRAND.site}.` };
 }
 
 // Show the report in a box the member can copy from.

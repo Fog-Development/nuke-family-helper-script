@@ -1,5 +1,6 @@
 import { api } from "./api.js";
 import { getApiToken } from "./auth.js";
+import { refreshCapabilities } from "./capabilities.js";
 import { LogInfo } from "./log.js";
 import { refreshPermissions, refreshUserRole } from "./user.js";
 
@@ -39,6 +40,7 @@ export async function refreshAllCaches() {
     ...stores.map((store) => store.refresh()),
     refreshUserRole(),
     refreshPermissions(),
+    refreshCapabilities(),
   ]);
   LogInfo("Force refresh complete.");
 }

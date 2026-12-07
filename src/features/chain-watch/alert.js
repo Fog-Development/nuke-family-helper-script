@@ -1,8 +1,8 @@
 import { getPrefs, PACES } from "./prefs.js";
 
 // Chain timer alert: flash the page (and optionally beep) while the faction's
-// chain is active and its timer is below the user's threshold. Replaces the
-// old standalone "Chain watcher" userscript.
+// chain is active and its timer is below the user's threshold, or while unfocused
+// API updates have failed for too long. Replaces the old standalone "Chain watcher" script.
 
 const FLASH_ID = "nfh-chain-flash";
 const BEEP_MS = 400;
@@ -85,10 +85,12 @@ function beep(volume) {
   }
 }
 
-// Run once a second with the current readChainTimer() result. `armed` is
-// whether the alert should react to the chain timer right now; `test` forces
-// the alert on (the settings "Test" button). Returns whether the chain is low.
-export function updateAlert({ timer, armed, test = false }) {
+// Run once a second with the current timer result (live DOM while viewed, else
+// the site-proxied Torn API countdown). `armed` is whether the alert should
+// react right now; `staleAlert` fires when unfocused API refreshes keep failing;
+// `test` forces the alert on (the settings "Test" button). Returns whether the
+// chain timer itself is low.
+export function updateAlert({ timer, armed, staleAlert = false, test = false }) {
   const prefs = getPrefs();
   const low =
     armed &&
@@ -100,7 +102,7 @@ export function updateAlert({ timer, armed, test = false }) {
     timer.seconds > 0 &&
     timer.seconds < prefs.alertSeconds;
 
-  const alerting = low || test;
+  const alerting = low || staleAlert || test;
   setFlashing(alerting);
 
   if (alerting && prefs.beep) {

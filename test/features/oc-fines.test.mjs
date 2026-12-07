@@ -62,6 +62,7 @@ describe("OC fines on a profile", () => {
         page: "profiles",
         theme,
         before: inFaction(),
+        localStorage: { nfhMailTemplateList: { messages: { at: Date.now(), data: {} } } },
         api: {
           "GET /user/get-own-permissions": { permissions: ["oc_fine.issue"] },
           [`GET /oc-fines/context?player_id=${profileId}`]: context(),
@@ -92,6 +93,7 @@ describe("OC fines on a profile", () => {
           { reason: issued[0].reason, crime: issued[0].crime_id, via: issued[0].via },
           { reason: "delay_travel", crime: 501, via: "script" },
         );
+        assert.equal(await page.evaluate(() => localStorage.getItem("nfhMailTemplateList")), null, "the mail bar fetches its list again");
         assert.match(await page.locator(`${BOX} .nfh-ocf-done`).innerText(), /Fine #12[\s\S]*10 points/);
         assert.deepEqual(errors, []);
       } finally {

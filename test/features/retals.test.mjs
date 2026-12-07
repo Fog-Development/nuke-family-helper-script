@@ -267,7 +267,7 @@ async function openList(api, options = {}) {
 }
 
 const opened = (page) => page.evaluate(() => window.__opened.map((tab) => ({ href: tab.location.href, closed: tab.closed })));
-const callsTo = (apiCalls, method, path) => apiCalls.filter((call) => call.method === method && call.path === path);
+const callsTo = (apiCalls, method, path) => apiCalls.filter((call) => call.method === method && call.path.split("?")[0] === path);
 
 describe("retal list", () => {
   for (const theme of THEMES) {
@@ -331,8 +331,9 @@ describe("retal list", () => {
     const closed = await openTornPage(browser, { page: "factions-faction", api: site.api });
     try {
       await closed.page.waitForTimeout(11_500);
-      const gets = callsTo(closed.apiCalls, "GET", "/retals").length;
-      assert.ok(gets >= 1 && gets <= 2, `closed: ${gets} calls`);
+      const gets = callsTo(closed.apiCalls, "GET", "/retals");
+      assert.ok(gets.length >= 1 && gets.length <= 2, `closed: ${gets.length} calls`);
+      assert.ok(gets.every((c) => c.path === "/retals"), "closed chain box omits page_feed=1");
       // Opening the box shows the list at once, from what was already fetched.
       await tornList(closed.page);
       await closed.page.waitForSelector(`${LIST} .nfh-rt-row`, { timeout: 1500 });
@@ -343,8 +344,9 @@ describe("retal list", () => {
     const open = await openList(site.api);
     try {
       await open.page.waitForTimeout(11_500);
-      const gets = callsTo(open.apiCalls, "GET", "/retals").length;
-      assert.ok(gets >= 2 && gets <= 3, `open: ${gets} calls`);
+      const gets = callsTo(open.apiCalls, "GET", "/retals");
+      assert.ok(gets.length >= 2 && gets.length <= 3, `open: ${gets.length} calls`);
+      assert.ok(gets.every((c) => c.path === "/retals?page_feed=1"), "focused open chain box sends page_feed=1");
     } finally {
       await open.close();
     }
@@ -691,6 +693,44 @@ describe("retal stat tags", () => {
       const read = await page.evaluate(() => window.__read);
       assert.equal(read.some((key) => key.startsWith("ffsv3")), false);
       assert.ok(read.filter((key) => key.startsWith("tdup.")).every((key) => key === `tdup.battleStatsPredictor.cache.prediction.${ENEMY}`));
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("hybrid unfocused retal polling", () => {
+  it("never captures Torn's chain feed when unfocused, yet polls GET /retals on Nuke when sound alerts are enabled", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const serverRetals = [{
+      enemy_id: ENEMY, enemy_name: "SiTluX", enemy_faction_id: ENEMY_FACTION, enemy_faction_tag: "JFK",
+      victims: [{ id: 3828253, name: "Collibri", at: now - 15 }],
+      first_hit_at: now - 15, last_hit_at: now - 15, expires_at: now + 285,
+      claimed_by: null, claimed_until: null, claimed_by_me: false, done_by: null, done_at: null,
+    }];
+    const { page, apiCalls, close } = await openTornPage(browser, {
+      page: "factions-faction",
+      localStorage: { nfhRetals: { show: true, sound: true, desktop: false } },
+      api: {
+        "POST /retals/report": () => ({ server_now: Math.floor(Date.now() / 1000), retals: serverRetals }),
+        "GET /retals": () => ({ server_now: Math.floor(Date.now() / 1000), retals: serverRetals }),
+      },
+      before: (p) =>
+        p.evaluate(() => {
+          Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+          Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+          Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+          const el = document.createElement("div");
+          el.className = "chain-attacks-list recent-attacks";
+          document.querySelector("#faction_war_list_id").after(el);
+        }),
+    });
+    try {
+      await tornPolls(page, { warDesc: feed([incoming("unfocused-1")]), userFactionID: OURS });
+      await page.waitForSelector("#nfh-retals .nfh-rt-row", { timeout: 6000 });
+      await page.waitForTimeout(500);
+      assert.deepEqual(reports(apiCalls), []);
+      assert.ok(apiCalls.some((c) => c.path === "/retals"), "unfocused poll omits page_feed=1");
     } finally {
       await close();
     }

@@ -56,7 +56,7 @@ export function captureTags(retals) {
 // BSP's cached prediction for one player, if BSP has one.
 function bspCached(enemyId) {
   try {
-    const stored = JSON.parse(localStorage.getItem(`tdup.battleStatsPredictor.cache.prediction.${enemyId}`) || "null");
+    const stored = JSON.parse(window.localStorage.getItem(`tdup.battleStatsPredictor.cache.prediction.${enemyId}`) || "null");
     const total = Number(stored && stored.TBS);
     return total > 0 ? total : null;
   } catch (e) {

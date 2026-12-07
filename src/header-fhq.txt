@@ -1,0 +1,20 @@
+// ==UserScript==
+// @name         FHQ Assistant
+// @namespace    {{SITE}}/
+// @version      {{VERSION}}
+// @description  Your faction's FHQ tools on Torn's own pages. Needs an account on {{SITE}}, in a faction that uses FHQ.
+// @author       FHQ
+// @match        https://www.torn.com/factions.php*
+// @match        https://www.torn.com/profiles.php*
+// @run-at       document-end
+// @grant        GM_xmlhttpRequest
+// @grant        GM_setValue
+// @grant        GM_getValue
+// @grant        GM_info
+// @grant        unsafeWindow
+// @connect      {{HOST}}
+// @connect      github.com
+// @connect      raw.githubusercontent.com
+// @updateURL    {{SITE}}/script/fhq-assistant.user.js
+// @downloadURL  {{SITE}}/script/fhq-assistant.user.js
+// ==/UserScript==

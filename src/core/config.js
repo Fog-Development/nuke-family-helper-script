@@ -1,3 +1,5 @@
+import { BRAND } from "#brand";
+
 // Build-time constants, injected by build.mjs (see the `define` option):
 // __VERSION__ comes from package.json; __DEBUG__ (console logging) is on for
 // `npm run watch:debug` and `watch:debug-site`; __DEBUG_SITE__ (talk to the
@@ -12,13 +14,10 @@ export const CURRENT_VERSION =
     ? GM_info.script.version
     : DEFAULT_VERSION;
 
-export const API_URL = DEBUG_SITE
-  ? "http://nuke.test/api"
-  : "https://nuke.family/api";
+export const API_URL = `${BRAND.url}/api`;
 
-export const TOKEN_GENERATION_URL = DEBUG_SITE
-  ? "http://nuke.test/auth/token-generation"
-  : "https://nuke.family/auth/token-generation";
+// The site's token page, for the edition that still reads a key off it.
+export const TOKEN_GENERATION_URL = BRAND.tokenUrl;
 
-export const GITHUB_URL =
-  "https://github.com/Fog-Development/nuke-family-helper-script/raw/master/nuke-family-helper.user.js";
+// Where the newest build is kept: checked for its version, and opened to update.
+export const UPDATE_URL = BRAND.updateUrl;

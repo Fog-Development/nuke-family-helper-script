@@ -5,12 +5,11 @@
 //
 // The Torn page itself is a fixture (see test/README.md), so this verifies our
 // injected UI against recorded DOM structure, not against live Torn.
-import { build } from "esbuild";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { makeBuildOptions } from "../../build-options.mjs";
+import { buildEdition, makeBuildOptions } from "../../build-options.mjs";
 import { setTheme } from "./theme.js";
 import {
   cssDir,
@@ -24,21 +23,16 @@ import {
 // fileURLToPath (not .pathname) so this also works on Windows. ROOT ends with a
 // path separator; the forward slashes appended below are fine on every OS.
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const API_PREFIX = "https://nuke.family/api"; // production build (debug off)
+const API_PREFIXES = { nuke: "https://nuke.family/api", fhq: "https://fhqapp.com/api" }; // production builds (debug off)
 const SCREENSHOT_DIR = `${ROOT}test/screenshots`;
 
-let scriptSource;
+const scriptSources = {};
 // Bundle the current src/ once per test process, in memory.
-async function builtScript() {
-  if (!scriptSource) {
-    const result = await build({
-      ...makeBuildOptions(),
-      outfile: undefined,
-      write: false,
-    });
-    scriptSource = result.outputFiles[0].text;
+async function builtScript(edition) {
+  if (!scriptSources[edition]) {
+    scriptSources[edition] = (await buildEdition(makeBuildOptions({ edition }))).text;
   }
-  return scriptSource;
+  return scriptSources[edition];
 }
 
 export function loadApiFixture(name = "default") {
@@ -127,6 +121,7 @@ function capturedViewport(name, step) {
 //   page        fixture name in test/fixtures/pages (without .html)
 //   step        which recorded step to load (default 0; see gotoStep)
 //   url         the Torn URL the fixture is served at (default: the step's)
+//   edition     "nuke" (default) or "fhq", the public build
 //   theme       "light" | "dark" (default "light")
 //   api         { "GET /path": body | (details) => body | {status, body} }
 //               merged over test/fixtures/api/default.json
@@ -145,6 +140,7 @@ export async function openTornPage(browser, options) {
     page: pageName,
     step = 0,
     url = fixtureUrl(options.page, options.step ?? 0),
+    edition = "nuke",
     theme = "light",
     api = {},
     gmValues = { apiToken: "x".repeat(50), apiTokenFirstTime: true },
@@ -153,6 +149,7 @@ export async function openTornPage(browser, options) {
     viewport = capturedViewport(options.page, options.step ?? 0),
   } = options;
 
+  const API_PREFIX = API_PREFIXES[edition];
   const context = await browser.newContext({ viewport });
   await context.addCookies([
     { name: "uid", value: "1", url: new URL(url).origin },
@@ -252,7 +249,7 @@ export async function openTornPage(browser, options) {
   await page.goto(url);
   await setTheme(page, theme);
   if (before) await before(page);
-  await page.addScriptTag({ content: await builtScript() });
+  await page.addScriptTag({ content: await builtScript(edition) });
 
   return {
     page,

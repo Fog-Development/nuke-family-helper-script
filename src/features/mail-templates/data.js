@@ -112,3 +112,7 @@ export async function markFineMailed(id) {
   forgetCaches();
   return result;
 }
+
+// The bar lists unmailed OC fines: drop its copy when one was just given, so it
+// is there. An event, not an import: OC fines are in editions this is not.
+if (typeof document !== "undefined") document.addEventListener("nfh:oc-fine-issued", () => forgetCaches());
