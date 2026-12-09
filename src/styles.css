@@ -3373,6 +3373,24 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     cursor: pointer;
 }
 
+.nfh-mt-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-mt-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
 .nfh-mt-fines {
     display: flex;
     flex-wrap: wrap;

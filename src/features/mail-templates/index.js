@@ -4,6 +4,7 @@ import { connectionState } from "../../core/auth.js";
 import { ensureInjected } from "../../core/dom.js";
 import { LogInfo } from "../../core/log.js";
 import { PageType } from "../../core/pages.js";
+import { getItem, setItem } from "../../core/storage.js";
 import { getUserscriptUsersPlayerId, getUserscriptUsersPlayerName } from "../../core/torn-page.js";
 import { editorHasContent, findEditor, getEditorHtml, setEditorHtml, setInputValue } from "../../core/torn-editor.js";
 import {
@@ -12,6 +13,7 @@ import {
   fineMail,
   listTemplates,
   markFineMailed,
+  markSent,
   personalBody,
   pinFaction,
   renderFaction,
@@ -31,6 +33,11 @@ import { renderBar } from "./view.js";
 //
 // It only ever changes what is in Torn's editor and subject box, on the
 // member's click; sending stays Torn's own button.
+//
+// Template options: when the site offers them (the list's `options`), the bar
+// shows them and asks for templates with the ones turned on. A template the
+// site hands back with a `draft` id goes into its template history: when the
+// member presses Torn's Send, the bar tells the site who it went to.
 
 const BAR_ID = "nfh-mail-templates";
 
@@ -51,10 +58,55 @@ const PAGES = {
   },
 };
 
+const OPTIONS_KEY = "nfhMailTemplateOptions";
+const OPTION_KEYS = ["short_links", "torn_links", "signature"];
+
 const state = freshState(null);
 
 function freshState(page) {
-  return { page, list: null, loading: false, error: null, open: false, query: "", form: null, confirm: null, help: false, message: null, busy: false, hasSubject: false, sentFine: null };
+  return {
+    page,
+    list: null,
+    loading: false,
+    error: null,
+    open: false,
+    query: "",
+    form: null,
+    confirm: null,
+    help: false,
+    message: null,
+    busy: false,
+    hasSubject: false,
+    sentFine: null,
+    options: readOptions(),
+    optionsOpen: false,
+    draft: null,
+  };
+}
+
+function readOptions() {
+  let saved = {};
+  try {
+    saved = JSON.parse(getItem(OPTIONS_KEY) || "{}") || {};
+  } catch (error) {
+    // unreadable: all off
+  }
+  return Object.fromEntries(OPTION_KEYS.map((key) => [key, saved[key] === true]));
+}
+
+// The query for the options the site offers and the member turned on.
+function optionsQuery() {
+  const offered = state.list?.options;
+  if (!offered) return "";
+  const params = new URLSearchParams({ page: state.page });
+  let any = false;
+  for (const key of OPTION_KEYS) {
+    if (offered[key] && state.options[key]) {
+      params.set(key, "1");
+      any = true;
+    }
+  }
+  return any ? params.toString() : "";
 }
 
 function currentPage() {
@@ -155,20 +207,21 @@ function placeholderValues() {
 }
 
 async function fetchContent(kind, id) {
+  const query = optionsQuery();
   if (kind === "personal") {
-    const template = await personalBody(id);
-    return { name: template.name, subject: template.subject, html: template.body };
+    const template = await personalBody(id, query);
+    return { name: template.name, subject: template.subject, html: template.body, draft: template.draft || null };
   }
   if (kind === "faction") {
-    const template = await renderFaction(id);
-    return { name: template.name, subject: template.subject, html: template.html };
+    const template = await renderFaction(id, query);
+    return { name: template.name, subject: template.subject, html: template.html, draft: template.draft || null };
   }
   if (kind === "fine") {
     const mail = (await fineMail(id)).data;
     return { name: `the mail for fine #${id}`, subject: mail.subject, html: mail.html, fine: mail.fine };
   }
-  const message = await factionMessage(id);
-  return { name: message.subject || "the mail", subject: message.subject, html: message.html };
+  const message = await factionMessage(id, query);
+  return { name: message.subject || "the mail", subject: message.subject, html: message.html, draft: message.draft || null };
 }
 
 async function insert(content) {
@@ -185,6 +238,7 @@ async function insert(content) {
   const values = placeholderValues();
   const body = fill(content.html, values, { html: true });
   await setEditorHtml(editor, body.text);
+  state.draft = content.draft || null;
 
   const missing = new Set(body.missing);
   if (content.subject) {
@@ -334,6 +388,10 @@ async function onClick(event) {
       });
     case "use":
       return use(kind, id);
+    case "options":
+      state.optionsOpen = !state.optionsOpen;
+      render();
+      return;
     case "fine-mailed":
       return busy(async () => {
         await markFineMailed(id);
@@ -374,6 +432,12 @@ async function confirmed() {
 function onInput(event) {
   const field = event.target.dataset.field;
   if (!field) return;
+  if (field.startsWith("option:")) {
+    state.options = { ...state.options, [field.slice(7)]: event.target.checked };
+    setItem(OPTIONS_KEY, JSON.stringify(state.options));
+    render();
+    return;
+  }
   if (field === "query") {
     state.query = event.target.value;
     render();
@@ -388,7 +452,31 @@ function onKeydown(event) {
   bar()?.querySelector(state.form.mode === "save" ? '[data-act="save-confirm"]' : '[data-act="rename-confirm"]')?.click();
 }
 
+// Torn's own Send, pressed with a template from the history in the editor:
+// tell the site who it went to. Only listens; the press goes on as normal.
+function onSendPress(event) {
+  if (!state.draft || !state.page) return;
+  const button = event.target.closest && event.target.closest("button");
+  const page = PAGES[state.page];
+  const root = page && page.root();
+  if (!button || !root || !root.contains(button) || button.textContent.trim().toLowerCase() !== "send") return;
+
+  const draft = state.draft;
+  state.draft = null;
+  const recipient = parseRecipient(page.recipient(root)?.value);
+  const subject = page.subject(root)?.value.trim() || null;
+  markSent({ draft, recipient_id: recipient.id ? Number(recipient.id) : null, recipient_name: recipient.name || null, subject }).catch((error) =>
+    LogInfo("[mail-templates] history", error),
+  );
+}
+
+let listening = false;
+
 function mount(container) {
+  if (!listening) {
+    document.addEventListener("click", onSendPress, true);
+    listening = true;
+  }
   const page = PAGES[state.page];
   const element = document.createElement("div");
   element.id = BAR_ID;

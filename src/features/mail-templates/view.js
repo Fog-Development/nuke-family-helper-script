@@ -168,6 +168,27 @@ function finesHtml(state) {
     .join("")}</div>`;
 }
 
+const OPTION_LABELS = [
+  ["short_links", "Short links", "Use short links for links in the template"],
+  ["torn_links", "Torn links too", "Also shorten links to torn.com"],
+  ["signature", "Signature", "Sign the mail with your name"],
+];
+
+// Template options, when the site offers them.
+function optionsHtml(state) {
+  const offered = state.list && state.list.options;
+  if (!offered || !state.optionsOpen) return "";
+  const boxes = OPTION_LABELS.filter(([key]) => offered[key])
+    .map(([key, label, title]) => {
+      const disabled = key === "torn_links" && !state.options.short_links;
+      return `<label class="nfh-cw-muted nfh-mt-option" title="${escapeHtml(title)}"><input type="checkbox" data-field="option:${key}"${
+        state.options[key] ? " checked" : ""
+      }${disabled ? " disabled" : ""}> ${escapeHtml(label)}</label>`;
+    })
+    .join(" ");
+  return `<div class="nfh-mt-options">${boxes}</div>`;
+}
+
 export function renderBar(state) {
   const list = state.list;
   const total = list ? (list.personal || []).length + (list.faction || []).length : 0;
@@ -192,8 +213,9 @@ export function renderBar(state) {
       <span class="nfh-cw-actions nfh-mt-buttons">
         ${button("toggle-all", `All${total ? ` (${total})` : ""} ${state.open ? "▴" : "▾"}`, { disabled: !list })}
         ${button("save", state.form?.mode === "save" ? "Save template" : "Save", { disabled: state.busy || !list, primary: state.form?.mode === "save" })}
+        ${list && list.options ? button("options", `Options ${state.optionsOpen ? "▴" : "▾"}`, { title: "Template options" }) : ""}
         ${button("help", "?", { title: "Placeholders you can use", extra: ' aria-label="Placeholders"' })}
       </span>
     </div>
-    ${finesHtml(state)}${message}${confirmHtml(state)}${formHtml(state)}${helpHtml(state)}${allHtml(state)}`;
+    ${optionsHtml(state)}${finesHtml(state)}${message}${confirmHtml(state)}${formHtml(state)}${helpHtml(state)}${allHtml(state)}`;
 }

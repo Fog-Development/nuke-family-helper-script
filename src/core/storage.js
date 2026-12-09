@@ -35,6 +35,7 @@ const LOCAL_KEYS = [
   ...BRAND.settingKeys,
   "nfhBatchPay",
   "nfhBatchPayHistory",
+  "nfhMailTemplateOptions",
   "nfhOcStaffPrefs",
   "nfhOcWeights",
   "nfhOcHint",

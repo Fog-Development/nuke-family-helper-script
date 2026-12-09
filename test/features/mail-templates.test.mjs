@@ -163,10 +163,58 @@ describe("mail template bar", () => {
     const { page, close } = await openCompose({ api });
     try {
       assert.equal(await page.locator(`${BAR} .nfh-mt-chip--faction`).count(), 0);
+      assert.equal(await page.locator(`${BAR} [data-act="options"]`).count(), 0, "No options unless the site offers them.");
       await page.click(`${BAR} .nfh-mt-chip--personal`);
       await page.click(`${BAR} [data-act="confirm-yes"]`);
       await page.waitForSelector(`${BAR} .nfh-mt-message--error`);
       assert.match(await page.locator(`${BAR} .nfh-mt-message`).innerText(), /That template is gone/);
+    } finally {
+      await close();
+    }
+  });
+
+  it("offers template options only when the site does, and records the template once Torn's Send is pressed", async () => {
+    const base = site().api;
+    const api = {
+      ...base,
+      "GET /mail-templates?page=messages": () => ({ ...base["GET /mail-templates?page=messages"](), options: { short_links: true, torn_links: true, signature: true } }),
+      "GET /mail-templates/personal/1?page=messages&short_links=1&signature=1": {
+        id: 1,
+        name: "Welcome",
+        subject: "Hi {name}",
+        body: '<p>Hello {name}, <a href="https://example.test/x">see this</a>.</p>',
+        scope: "messages",
+        draft: "draft-1",
+      },
+      "POST /mail-templates/sent": () => ({ ok: true }),
+    };
+    const { page, apiCalls, errors, close } = await openCompose({ api });
+    try {
+      await page.click(`${BAR} [data-act="options"]`);
+      await page.check(`${BAR} [data-field="option:short_links"]`);
+      await page.check(`${BAR} [data-field="option:signature"]`);
+      assert.equal(await page.locator(`${BAR} [data-field="option:torn_links"]`).isChecked(), false);
+
+      await page.click(`${BAR} .nfh-mt-chip--personal`);
+      await page.click(`${BAR} [data-act="confirm-yes"]`);
+      await page.waitForSelector(`${BAR} .nfh-mt-message`);
+      assert.ok(apiCalls.some((call) => call.path === "/mail-templates/personal/1?page=messages&short_links=1&signature=1"));
+      assert.ok((await page.locator(`#editor-form ${EDITOR}`).innerHTML()).includes("see this"));
+
+      // Torn's own Send: the bar only listens.
+      const recipient = await page.inputValue('input[name="sendto"]');
+      const [, name, id] = recipient.match(/^(.*?)\s*\[(\d+)\]$/);
+      await page.click('#editor-form button.torn-btn:has-text("Send")');
+      await page.waitForTimeout(200);
+      const sent = apiCalls.filter((call) => call.method === "POST" && call.path === "/mail-templates/sent");
+      assert.equal(sent.length, 1);
+      assert.deepEqual(JSON.parse(sent[0].data), { draft: "draft-1", recipient_id: Number(id), recipient_name: name, subject: `Hi ${name}` });
+
+      // Once only.
+      await page.click('#editor-form button.torn-btn:has-text("Send")');
+      await page.waitForTimeout(200);
+      assert.equal(apiCalls.filter((call) => call.path === "/mail-templates/sent").length, 1);
+      assert.deepEqual(errors, []);
     } finally {
       await close();
     }

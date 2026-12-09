@@ -614,6 +614,7 @@ ${text}`) && onclick?.();
     ...BRAND.settingKeys,
     "nfhBatchPay",
     "nfhBatchPayHistory",
+    "nfhMailTemplateOptions",
     "nfhOcStaffPrefs",
     "nfhOcWeights",
     "nfhOcHint",
@@ -6512,7 +6513,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     writeStore(LIST_KEY2, stored);
     return data;
   }
-  async function personalBody(id) {
+  var withQuery = (path, query) => query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+  async function personalBody(id, query = "") {
+    if (query) return api(withQuery(`/mail-templates/personal/${id}`, query));
     const cached = memory.bodies[id] || readStore(BODY_KEY)[id];
     if (fresh(cached)) return cached.data;
     const data = await api(`/mail-templates/personal/${id}`);
@@ -6538,8 +6541,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     forgetCaches();
     return result;
   }
-  var renderFaction = (id) => api(`/mail-templates/faction/${id}`);
-  var factionMessage = (uuid) => api(`/mail-templates/messages/${encodeURIComponent(uuid)}`);
+  var renderFaction = (id, query = "") => api(withQuery(`/mail-templates/faction/${id}`, query));
+  var factionMessage = (uuid, query = "") => api(withQuery(`/mail-templates/messages/${encodeURIComponent(uuid)}`, query));
+  var markSent = (fields) => api("/mail-templates/sent", { method: "POST", data: fields });
   async function pinFaction(id, pinned) {
     const result = await api(`/mail-templates/faction/${id}/pin`, { method: "POST", data: { pinned } });
     forgetCaches();
@@ -6777,6 +6781,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       )}" title="Put this fine's mail in the editor, addressed to them">${escapeHtml(fineChipLabel(fine))}</button>`
     ).join("")}</div>`;
   }
+  var OPTION_LABELS = [
+    ["short_links", "Short links", "Use short links for links in the template"],
+    ["torn_links", "Torn links too", "Also shorten links to torn.com"],
+    ["signature", "Signature", "Sign the mail with your name"]
+  ];
+  function optionsHtml(state12) {
+    const offered = state12.list && state12.list.options;
+    if (!offered || !state12.optionsOpen) return "";
+    const boxes = OPTION_LABELS.filter(([key]) => offered[key]).map(([key, label, title]) => {
+      const disabled = key === "torn_links" && !state12.options.short_links;
+      return `<label class="nfh-cw-muted nfh-mt-option" title="${escapeHtml(title)}"><input type="checkbox" data-field="option:${key}"${state12.options[key] ? " checked" : ""}${disabled ? " disabled" : ""}> ${escapeHtml(label)}</label>`;
+    }).join(" ");
+    return `<div class="nfh-mt-options">${boxes}</div>`;
+  }
   function renderBar3(state12) {
     const list = state12.list;
     const total = list ? (list.personal || []).length + (list.faction || []).length : 0;
@@ -6789,10 +6807,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       <span class="nfh-cw-actions nfh-mt-buttons">
         ${button2("toggle-all", `All${total ? ` (${total})` : ""} ${state12.open ? "\u25B4" : "\u25BE"}`, { disabled: !list })}
         ${button2("save", state12.form?.mode === "save" ? "Save template" : "Save", { disabled: state12.busy || !list, primary: state12.form?.mode === "save" })}
+        ${list && list.options ? button2("options", `Options ${state12.optionsOpen ? "\u25B4" : "\u25BE"}`, { title: "Template options" }) : ""}
         ${button2("help", "?", { title: "Placeholders you can use", extra: ' aria-label="Placeholders"' })}
       </span>
     </div>
-    ${finesHtml(state12)}${message}${confirmHtml(state12)}${formHtml(state12)}${helpHtml(state12)}${allHtml(state12)}`;
+    ${optionsHtml(state12)}${finesHtml(state12)}${message}${confirmHtml(state12)}${formHtml(state12)}${helpHtml(state12)}${allHtml(state12)}`;
   }
 
   // src/features/mail-templates/index.js
@@ -6813,9 +6832,49 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       recipient: () => null
     }
   };
+  var OPTIONS_KEY = "nfhMailTemplateOptions";
+  var OPTION_KEYS = ["short_links", "torn_links", "signature"];
   var state5 = freshState2(null);
   function freshState2(page) {
-    return { page, list: null, loading: false, error: null, open: false, query: "", form: null, confirm: null, help: false, message: null, busy: false, hasSubject: false, sentFine: null };
+    return {
+      page,
+      list: null,
+      loading: false,
+      error: null,
+      open: false,
+      query: "",
+      form: null,
+      confirm: null,
+      help: false,
+      message: null,
+      busy: false,
+      hasSubject: false,
+      sentFine: null,
+      options: readOptions(),
+      optionsOpen: false,
+      draft: null
+    };
+  }
+  function readOptions() {
+    let saved2 = {};
+    try {
+      saved2 = JSON.parse(getItem(OPTIONS_KEY) || "{}") || {};
+    } catch (error) {
+    }
+    return Object.fromEntries(OPTION_KEYS.map((key) => [key, saved2[key] === true]));
+  }
+  function optionsQuery() {
+    const offered = state5.list?.options;
+    if (!offered) return "";
+    const params = new URLSearchParams({ page: state5.page });
+    let any = false;
+    for (const key of OPTION_KEYS) {
+      if (offered[key] && state5.options[key]) {
+        params.set(key, "1");
+        any = true;
+      }
+    }
+    return any ? params.toString() : "";
   }
   function currentPage() {
     const { pathname, hash } = window.location;
@@ -6902,20 +6961,21 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     };
   }
   async function fetchContent(kind2, id) {
+    const query = optionsQuery();
     if (kind2 === "personal") {
-      const template = await personalBody(id);
-      return { name: template.name, subject: template.subject, html: template.body };
+      const template = await personalBody(id, query);
+      return { name: template.name, subject: template.subject, html: template.body, draft: template.draft || null };
     }
     if (kind2 === "faction") {
-      const template = await renderFaction(id);
-      return { name: template.name, subject: template.subject, html: template.html };
+      const template = await renderFaction(id, query);
+      return { name: template.name, subject: template.subject, html: template.html, draft: template.draft || null };
     }
     if (kind2 === "fine") {
       const mail = (await fineMail(id)).data;
       return { name: `the mail for fine #${id}`, subject: mail.subject, html: mail.html, fine: mail.fine };
     }
-    const message = await factionMessage(id);
-    return { name: message.subject || "the mail", subject: message.subject, html: message.html };
+    const message = await factionMessage(id, query);
+    return { name: message.subject || "the mail", subject: message.subject, html: message.html, draft: message.draft || null };
   }
   async function insert(content) {
     const page = PAGES[state5.page];
@@ -6928,6 +6988,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const values = placeholderValues();
     const body = fill(content.html, values, { html: true });
     await setEditorHtml(editor, body.text);
+    state5.draft = content.draft || null;
     const missing = new Set(body.missing);
     if (content.subject) {
       const subject = fill(content.subject, values);
@@ -7067,6 +7128,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         });
       case "use":
         return use(kind2, id);
+      case "options":
+        state5.optionsOpen = !state5.optionsOpen;
+        render6();
+        return;
       case "fine-mailed":
         return busy(async () => {
           await markFineMailed(id);
@@ -7105,6 +7170,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function onInput3(event) {
     const field = event.target.dataset.field;
     if (!field) return;
+    if (field.startsWith("option:")) {
+      state5.options = { ...state5.options, [field.slice(7)]: event.target.checked };
+      setItem(OPTIONS_KEY, JSON.stringify(state5.options));
+      render6();
+      return;
+    }
     if (field === "query") {
       state5.query = event.target.value;
       render6();
@@ -7117,7 +7188,26 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     event.preventDefault();
     bar()?.querySelector(state5.form.mode === "save" ? '[data-act="save-confirm"]' : '[data-act="rename-confirm"]')?.click();
   }
+  function onSendPress(event) {
+    if (!state5.draft || !state5.page) return;
+    const button3 = event.target.closest && event.target.closest("button");
+    const page = PAGES[state5.page];
+    const root5 = page && page.root();
+    if (!button3 || !root5 || !root5.contains(button3) || button3.textContent.trim().toLowerCase() !== "send") return;
+    const draft = state5.draft;
+    state5.draft = null;
+    const recipient = parseRecipient(page.recipient(root5)?.value);
+    const subject = page.subject(root5)?.value.trim() || null;
+    markSent({ draft, recipient_id: recipient.id ? Number(recipient.id) : null, recipient_name: recipient.name || null, subject }).catch(
+      (error) => LogInfo("[mail-templates] history", error)
+    );
+  }
+  var listening = false;
   function mount3(container) {
+    if (!listening) {
+      document.addEventListener("click", onSendPress, true);
+      listening = true;
+    }
     const page = PAGES[state5.page];
     const element = document.createElement("div");
     element.id = BAR_ID;
@@ -11486,7 +11576,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function sentIds() {
     return new Set(load7().keys());
   }
-  function markSent(attacks) {
+  function markSent2(attacks) {
     const list = load7();
     for (const attack2 of attacks) {
       const id = String(attack2.id ?? attack2.publicID);
@@ -11951,7 +12041,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     sending = true;
     try {
       take(await report(factionId, attacks));
-      markSent(attacks);
+      markSent2(attacks);
     } catch (error) {
       if (isRefusal(error)) stop3();
       LogInfo("[retals] report failed", error.status ?? error.kind, error.body ?? error.message);
@@ -16049,6 +16139,24 @@ a.ui-tabs-anchor.nfh-oci-tab-hint {
     background: transparent;
     color: inherit;
     font-size: 14px;
+    cursor: pointer;
+}
+
+.nfh-mt-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 7px 10px;
+    border: 1px solid var(--nfh-block-border);
+    border-radius: 5px;
+    background: var(--nfh-row-bg);
+}
+
+.nfh-mt-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     cursor: pointer;
 }
 

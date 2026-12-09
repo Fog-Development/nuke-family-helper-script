@@ -61,7 +61,12 @@ export async function listTemplates(page, { force = false, maxAgeMs = TTL_MS } =
   return data;
 }
 
-export async function personalBody(id) {
+// `query` carries the bar's template options (see index.js); with any, the
+// body is fetched afresh and not kept.
+const withQuery = (path, query) => (query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path);
+
+export async function personalBody(id, query = "") {
+  if (query) return api(withQuery(`/mail-templates/personal/${id}`, query));
   const cached = memory.bodies[id] || readStore(BODY_KEY)[id];
   if (fresh(cached)) return cached.data;
   const data = await api(`/mail-templates/personal/${id}`);
@@ -92,9 +97,13 @@ export async function deletePersonal(id) {
   return result;
 }
 
-export const renderFaction = (id) => api(`/mail-templates/faction/${id}`);
+export const renderFaction = (id, query = "") => api(withQuery(`/mail-templates/faction/${id}`, query));
 
-export const factionMessage = (uuid) => api(`/mail-templates/messages/${encodeURIComponent(uuid)}`);
+export const factionMessage = (uuid, query = "") => api(withQuery(`/mail-templates/messages/${encodeURIComponent(uuid)}`, query));
+
+// Template history: who a template the site handed out (with a `draft` id)
+// went to, once Torn's own Send was pressed.
+export const markSent = (fields) => api("/mail-templates/sent", { method: "POST", data: fields });
 
 export async function pinFaction(id, pinned) {
   const result = await api(`/mail-templates/faction/${id}/pin`, { method: "POST", data: { pinned } });
