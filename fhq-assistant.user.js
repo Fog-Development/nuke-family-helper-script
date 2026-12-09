@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FHQ Assistant
 // @namespace    https://fhqapp.com/
-// @version      2.26.0
+// @version      2.27.0
 // @description  Your faction's FHQ tools on Torn's own pages. Needs an account on https://fhqapp.com, in a faction that uses FHQ.
 // @author       FHQ
 // @match        https://www.torn.com/factions.php*
@@ -197,7 +197,7 @@ ${text}`) && onclick?.();
   }
   var DEBUG = false;
   var DEBUG_SITE = false;
-  var DEFAULT_VERSION = "2.26.0";
+  var DEFAULT_VERSION = "2.27.0";
   var CURRENT_VERSION = typeof GM_info !== "undefined" && GM_info.script && GM_info.script.version ? GM_info.script.version : DEFAULT_VERSION;
   var API_URL = `${BRAND.url}/api`;
   var TOKEN_GENERATION_URL = BRAND.tokenUrl;
