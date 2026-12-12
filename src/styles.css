@@ -4148,3 +4148,40 @@ body.dark-mode .nfh-oc-hint--warn {
 .nfh-tours-settings__status {
     color: var(--nfh-muted);
 }
+
+/* Picking a tour step's element for the site's tour editor (tours/picker.js). */
+.nfh-tour-picker {
+    top: 8px;
+    left: 50%;
+    z-index: 100002;
+    width: min(560px, calc(100vw - 16px));
+    margin: 0;
+    transform: translateX(-50%);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.nfh-tour-picker__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nfh-tour-picker__hover {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--nfh-fg);
+    font-family: monospace;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nfh-tour-ring--pick {
+    z-index: 100001;
+    border-style: dashed;
+    border-color: var(--nfh-warning-mark);
+    box-shadow: 0 0 0 3px rgba(176, 125, 10, 0.25);
+}

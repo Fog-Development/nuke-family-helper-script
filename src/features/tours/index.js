@@ -29,6 +29,7 @@ import {
   tornUrl,
   tourAnchorSelectors,
 } from "./logic.js";
+import { initPicker, picking } from "./picker.js";
 import { awayHtml, cardHtml, chipHtml, listHtml } from "./view.js";
 
 // Feature tours (IDEA-3XWZL6), driven entirely by the site: which tours a
@@ -44,6 +45,8 @@ import { awayHtml, cardHtml, chipHtml, listHtml } from "./view.js";
 //   member who wanders off gets a bar to go back or stop it.
 // - A "Preview on Torn" link (#nfh-tour=12) starts that tour, drafts included
 //   for those the site lets preview them.
+// - A "Pick on Torn" link (#nfh-pick=TOKEN) from the site's tour editor turns
+//   on the picker (picker.js) instead of tours.
 //
 // Nothing here watches Torn or asks Torn for anything; no sound, toast or
 // title change.
@@ -176,7 +179,7 @@ function host() {
 
 async function showRun() {
   const run = readRun();
-  if (!run) return removeCard();
+  if (!run || picking()) return removeCard();
   const steps = stepsFor(run.tour, { pda: isPda });
   const index = Math.min(run.index, steps.length - 1);
   const step = steps[index];
@@ -454,7 +457,7 @@ async function startPreview(id) {
 }
 
 function maybeAutoStart() {
-  if (readRun() || !toursPrefs().on) return;
+  if (readRun() || !toursPrefs().on || picking()) return;
   const tour = autoStartTour((keptTours() || []).filter((t) => !closedHere.has(t.id)), context());
   if (!tour) return;
   // Only on a page the member is looking at: starting it counts as seeing it.
@@ -481,6 +484,12 @@ function addListeners() {
 export async function initTours() {
   if (!getApiToken()) return;
   addListeners();
+
+  // Picking elements for the tour editor: no tours meanwhile.
+  if (await initPicker()) {
+    removeCard();
+    return;
+  }
 
   const previewId = previewTourId(window.location.hash);
   if (previewId) await startPreview(previewId);

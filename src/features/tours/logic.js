@@ -40,18 +40,25 @@ export function tourAnchorSelectors(name) {
   return TOUR_ANCHORS[name] ? [own, TOUR_ANCHORS[name]] : [own];
 }
 
-// The marker a "Preview on Torn" link carries: #nfh-tour=12 (or &nfh-tour=12
-// after the page's own hash).
+// The markers the site's links carry after the page's own hash: "Preview on
+// Torn" (#nfh-tour=12) and "Pick on Torn" (#nfh-pick=<40 letters and digits>).
 const PREVIEW_PATTERN = /(?:^#|[#&])nfh-tour=(\d+)/;
+const PICK_PATTERN = /(?:^#|[#&])nfh-pick=([A-Za-z0-9]{40})/;
+const MARKERS = /[#&]nfh-(?:tour=\d+|pick=[A-Za-z0-9]{40})/g;
 
 export function previewTourId(hash) {
   const match = PREVIEW_PATTERN.exec(hash || "");
   return match ? Number(match[1]) : null;
 }
 
-// The hash without the preview marker, to put back in the address bar.
+export function pickToken(hash) {
+  const match = PICK_PATTERN.exec(hash || "");
+  return match ? match[1] : null;
+}
+
+// The hash without the site's markers, to put back in the address bar.
 export function hashWithoutPreview(hash) {
-  const cleaned = (hash || "").replace(/[#&]nfh-tour=\d+/, "");
+  const cleaned = (hash || "").replace(MARKERS, "");
   if (cleaned === "" || cleaned === "#") return "";
   return cleaned.startsWith("#") ? cleaned : `#${cleaned.replace(/^&/, "")}`;
 }
@@ -72,8 +79,38 @@ export function pageMatches(stepPage, location) {
   for (const [key, value] of want.searchParams) {
     if (have.get(key) !== value) return false;
   }
-  const hash = (location.hash || "").replace(/[#&]nfh-tour=\d+/, "");
+  const hash = (location.hash || "").replace(MARKERS, "");
   return !want.hash || hash.startsWith(want.hash);
+}
+
+// Torn's query values that choose a page (the rest pick a player, a faction or
+// a list position, which a tour step shouldn't be tied to).
+const PAGE_PARAMS = ["sid", "step", "page", "p"];
+
+// The page a pick was made on, as a step's page: the path, the query values
+// that choose the page, and the hash's route up to its first "&".
+export function pickedPage(location) {
+  const have = new URLSearchParams(location.search || "");
+  const query = new URLSearchParams();
+  for (const key of PAGE_PARAMS) if (have.has(key)) query.set(key, have.get(key));
+  const hash = (location.hash || "").replace(MARKERS, "").split("&")[0];
+  const search = query.toString();
+  return `${location.pathname}${search ? `?${search}` : ""}${hash && hash !== "#" ? hash : ""}`;
+}
+
+// One class name as a selector part: Torn's build-hashed classes
+// ("title___x7Fq2") by their stable start, others as they are; nothing for
+// state classes or our picker's own.
+export function classSelector(name) {
+  const hashed = /^(.+?___)[A-Za-z0-9_-]{3,}$/.exec(name);
+  if (hashed) return `[class*="${hashed[1]}"]`;
+  if (!/^[A-Za-z][\w-]*$/.test(name) || /^(active|selected|hover|focus|open|opened|show|hidden|disabled|nfh-tour)/i.test(name)) return null;
+  return `.${name}`;
+}
+
+// An id worth pointing at: not one Torn numbers per player or item.
+export function stableId(id) {
+  return !!id && /^[A-Za-z][\w-]*$/.test(id) && !/\d{3,}/.test(id) && !id.startsWith("nfh-tour");
 }
 
 // The steps for this device: TornPDA gets the "both" and "pda" ones, a browser

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { launch, openTornPage, screenshot } from "../harness/torn.js";
+import { launch, openTornPage, respond, screenshot } from "../harness/torn.js";
 import { measureContrast, THEMES } from "../harness/theme.js";
 
 // Feature tours and what's new (features/tours/), all from the site's
@@ -163,8 +163,8 @@ describe("feature tours", () => {
     try {
       await page.waitForSelector(".nfh-script-panel");
       await page.waitForTimeout(800);
-      assert.equal(await page.$("#nfh-tours-chip"), null);
-      assert.equal(await page.$("#nfh-tour"), null);
+      assert.equal(await page.locator("#nfh-tours-chip").count(), 0);
+      assert.equal(await page.locator("#nfh-tour").count(), 0);
       await page.click(".nfh-script-panel [data-nfh-tour='script-panel-tours']");
       await page.waitForSelector("#nfh-tours-list .nfh-tours-dialog");
       assert.equal(await page.isChecked("[data-nfh-tour-pref='on']"), false);
@@ -226,6 +226,104 @@ describe("feature tours", () => {
       const width = await page.evaluate(() => window.innerWidth);
       assert.ok(box.x <= 8 && box.x + box.width >= width - 8, "full width");
       await screenshot(page, "tours-sheet-mobile");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("picking elements for the tour editor", () => {
+  const TOKEN = "Pk".repeat(20);
+  const pickRoutes = (mode, extra = {}) => {
+    let count = 0;
+    return {
+      [`GET /script/tours/picks/${TOKEN}`]: { pick: { mode, title: "Chain watch", label: mode === "step" ? "Step 1" : null, count: 0, done: false } },
+      [`POST /script/tours/picks/${TOKEN}`]: () => {
+        count += 1;
+        return { pick: { mode, title: "Chain watch", label: null, count, done: mode === "step" } };
+      },
+      [`POST /script/tours/picks/${TOKEN}/done`]: { pick: { mode, title: "Chain watch", label: null, count, done: true } },
+      ...extra,
+    };
+  };
+  const pickPosts = (apiCalls) =>
+    apiCalls.filter((call) => call.method === "POST" && call.path === `/script/tours/picks/${TOKEN}`).map((call) => JSON.parse(call.data));
+
+  for (const theme of THEMES) {
+    it(`sends the script element clicked, without Torn's page seeing the click (${theme})`, async () => {
+      const { page, apiCalls, errors, close } = await openTornPage(browser, {
+        page: "factions-controls",
+        theme,
+        url: `https://www.torn.com/factions.php?step=your#/tab=controls&nfh-pick=${TOKEN}`,
+        api: pickRoutes("step", { "GET /script/tours": toursAnswer([tour(3, { core: true })]) }),
+      });
+      try {
+        const bar = page.locator("#nfh-tour-picker");
+        await bar.waitFor();
+        assert.match(await bar.textContent(), /Picking the element for Chain watch · Step 1/);
+        assert.equal(await page.evaluate(() => window.location.hash), "#/tab=controls");
+        await page.waitForTimeout(600);
+        assert.equal(await page.locator("#nfh-tour .nfh-tour").count(), 0, "no tours while picking");
+
+        await page.hover("#nfh-check-updates-btn");
+        await page.waitForSelector("#nfh-tour-pick-ring");
+        assert.match(await bar.locator(".nfh-tour-picker__hover").textContent(), /Script element: check-updates/);
+        await screenshot(page, `tours-picker-${theme}`);
+
+        await page.click("#nfh-check-updates-btn");
+        await page.waitForFunction(() => /Sent to the tour editor/.test(document.querySelector("#nfh-tour-picker")?.textContent || ""));
+        assert.deepEqual(pickPosts(apiCalls), [
+          { page: "/factions.php?step=your#/tab=controls", anchor_type: "tour_id", anchor: "check-updates", text: "Check for updates" },
+        ]);
+        assert.equal(await page.textContent("#nfh-check-updates-btn"), "Check for updates", "the button's own click never ran");
+        assert.equal(await page.evaluate(() => sessionStorage.getItem("nfhTourPick")), null);
+        assert.deepEqual(errors, []);
+      } finally {
+        await close();
+      }
+    });
+  }
+
+  it("records several of Torn's own elements as selectors, then stops", async () => {
+    const { page, apiCalls, close } = await openTornPage(browser, {
+      page: "profiles",
+      url: `https://www.torn.com/profiles.php?XID=1#nfh-pick=${TOKEN}`,
+      api: pickRoutes("record"),
+    });
+    try {
+      await page.waitForSelector("#nfh-tour-picker");
+      await page.click("#nav-faction a");
+      await page.waitForFunction(() => /Step 1 sent/.test(document.querySelector("#nfh-tour-picker")?.textContent || ""));
+      const [first] = pickPosts(apiCalls);
+      assert.equal(first.page, "/profiles.php");
+      assert.equal(first.anchor_type, "selector");
+      assert.equal(await page.evaluate((selector) => document.querySelectorAll(selector).length, first.anchor), 1, `${first.anchor} finds one element`);
+      assert.ok(await page.evaluate((selector) => document.querySelector(selector) === document.querySelector("#nav-faction a"), first.anchor));
+      assert.ok(await page.evaluate(() => JSON.parse(sessionStorage.getItem("nfhTourPick")).count === 1), "a recording carries on in this tab");
+
+      // Paused, clicks reach the page again.
+      await page.click("#nfh-tour-picker [data-nfh-pick='pause']");
+      await page.mouse.click(600, 600);
+      await page.waitForTimeout(200);
+      assert.equal(pickPosts(apiCalls).length, 1);
+
+      await page.click("#nfh-tour-picker [data-nfh-pick='done']");
+      await page.waitForFunction(() => /Sent 1 step to the tour editor/.test(document.querySelector("#nfh-tour-picker")?.textContent || ""));
+      assert.ok(apiCalls.some((call) => call.path === `/script/tours/picks/${TOKEN}/done`));
+    } finally {
+      await close();
+    }
+  });
+
+  it("says so when the pick has run out", async () => {
+    const { page, close } = await openTornPage(browser, {
+      page: "profiles",
+      url: `https://www.torn.com/profiles.php?XID=1#nfh-pick=${TOKEN}`,
+      api: { [`GET /script/tours/picks/${TOKEN}`]: respond(404, { message: "gone" }) },
+    });
+    try {
+      await page.waitForSelector("#nfh-tour-picker");
+      assert.match(await page.textContent("#nfh-tour-picker"), /This pick has run out/);
     } finally {
       await close();
     }

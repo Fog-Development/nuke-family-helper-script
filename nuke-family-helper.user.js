@@ -1987,8 +1987,8 @@ ${text}`) && onclick?.();
   }
   function usable(watches, now = Date.now()) {
     return (Array.isArray(watches) ? watches : []).filter((watch5) => {
-      const end = toMs(watch5.end_time);
-      return end === null || end > now;
+      const end2 = toMs(watch5.end_time);
+      return end2 === null || end2 > now;
     }).sort((a, b) => toMs(a.start_time) - toMs(b.start_time));
   }
   function cachedWatches() {
@@ -3991,10 +3991,10 @@ ${text}`) && onclick?.();
     root2.hidden = !visible;
     if (!visible) return;
     root2.classList.toggle("is-busy", state3.busy);
-    const barHtml4 = renderBar2(state3);
-    if (barHtml4 !== rendered.bar) {
-      regions2.bar.innerHTML = barHtml4;
-      rendered.bar = barHtml4;
+    const barHtml5 = renderBar2(state3);
+    if (barHtml5 !== rendered.bar) {
+      regions2.bar.innerHTML = barHtml5;
+      rendered.bar = barHtml5;
     }
     const confirmHtml2 = renderConfirm(state3);
     regions2.confirm.hidden = confirmHtml2 === "";
@@ -5363,19 +5363,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         status.textContent = await copyText(reference.value, reference) ? "Reference copied." : "Could not copy: type it out instead.";
         return;
       }
-      const send2 = event.target.closest("[data-nfh-debug-send]");
-      if (send2 && !send2.disabled) {
-        send2.disabled = true;
+      const send3 = event.target.closest("[data-nfh-debug-send]");
+      if (send3 && !send3.disabled) {
+        send3.disabled = true;
         status.textContent = "Sending...";
         const outcome = await sendDebugInfo(report2);
         if (outcome.reference) {
           reference.value = outcome.reference;
           sent2.hidden = false;
           status.textContent = "";
-          send2.remove();
+          send3.remove();
         } else {
           status.textContent = `${outcome.error} You can still copy the report.`;
-          send2.disabled = false;
+          send3.disabled = false;
         }
       }
     });
@@ -5420,12 +5420,18 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return TOUR_ANCHORS[name] ? [own, TOUR_ANCHORS[name]] : [own];
   }
   var PREVIEW_PATTERN = /(?:^#|[#&])nfh-tour=(\d+)/;
+  var PICK_PATTERN = /(?:^#|[#&])nfh-pick=([A-Za-z0-9]{40})/;
+  var MARKERS = /[#&]nfh-(?:tour=\d+|pick=[A-Za-z0-9]{40})/g;
   function previewTourId(hash) {
     const match = PREVIEW_PATTERN.exec(hash || "");
     return match ? Number(match[1]) : null;
   }
+  function pickToken(hash) {
+    const match = PICK_PATTERN.exec(hash || "");
+    return match ? match[1] : null;
+  }
   function hashWithoutPreview(hash) {
-    const cleaned = (hash || "").replace(/[#&]nfh-tour=\d+/, "");
+    const cleaned = (hash || "").replace(MARKERS, "");
     if (cleaned === "" || cleaned === "#") return "";
     return cleaned.startsWith("#") ? cleaned : `#${cleaned.replace(/^&/, "")}`;
   }
@@ -5442,8 +5448,26 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const [key, value] of want.searchParams) {
       if (have.get(key) !== value) return false;
     }
-    const hash = (location2.hash || "").replace(/[#&]nfh-tour=\d+/, "");
+    const hash = (location2.hash || "").replace(MARKERS, "");
     return !want.hash || hash.startsWith(want.hash);
+  }
+  var PAGE_PARAMS = ["sid", "step", "page", "p"];
+  function pickedPage(location2) {
+    const have = new URLSearchParams(location2.search || "");
+    const query = new URLSearchParams();
+    for (const key of PAGE_PARAMS) if (have.has(key)) query.set(key, have.get(key));
+    const hash = (location2.hash || "").replace(MARKERS, "").split("&")[0];
+    const search = query.toString();
+    return `${location2.pathname}${search ? `?${search}` : ""}${hash && hash !== "#" ? hash : ""}`;
+  }
+  function classSelector(name) {
+    const hashed = /^(.+?___)[A-Za-z0-9_-]{3,}$/.exec(name);
+    if (hashed) return `[class*="${hashed[1]}"]`;
+    if (!/^[A-Za-z][\w-]*$/.test(name) || /^(active|selected|hover|focus|open|opened|show|hidden|disabled|nfh-tour)/i.test(name)) return null;
+    return `.${name}`;
+  }
+  function stableId(id) {
+    return !!id && /^[A-Za-z][\w-]*$/.test(id) && !/\d{3,}/.test(id) && !id.startsWith("nfh-tour");
   }
   function stepsFor(tour, { pda }) {
     const steps = tour && tour.steps || [];
@@ -5581,6 +5605,248 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     await toursStore.refresh();
   }
 
+  // src/features/tours/picker.js
+  var SESSION_KEY = "nfhTourPick";
+  var BAR_ID = "nfh-tour-picker";
+  var RING_ID = "nfh-tour-pick-ring";
+  var TEXT_LIMIT = 60;
+  var session = null;
+  var hovered = null;
+  var listening = false;
+  function saveSession() {
+    try {
+      if (session && !session.done) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch (e2) {
+    }
+  }
+  function readSession() {
+    try {
+      const saved2 = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+      return saved2 && saved2.token ? saved2 : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function picking() {
+    return !!(session && !session.done);
+  }
+  var CONTROLS = 'a[href], button, [role="button"], [role="tab"], input, select, textarea, label';
+  function pickTarget(node) {
+    const element = node && node.nodeType === 1 ? node : node && node.parentElement;
+    if (!element) return null;
+    const control = element.closest(CONTROLS);
+    if (control) return control;
+    const svg = element.closest("svg");
+    return svg ? svg.parentElement || svg : element;
+  }
+  var ours = (node) => !!(node && node.closest && node.closest(`#${BAR_ID}, #${RING_ID}`));
+  function namedAnchor(element) {
+    for (let node = element; node && node !== document.body; node = node.parentElement) {
+      if (node.dataset && node.dataset.nfhTour) return node.dataset.nfhTour;
+      for (const [name, selector] of Object.entries(TOUR_ANCHORS)) {
+        try {
+          if (node.matches(selector)) return name;
+        } catch (e2) {
+        }
+      }
+    }
+    return null;
+  }
+  function unique(selector) {
+    try {
+      return document.querySelectorAll(selector).length === 1;
+    } catch (e2) {
+      return false;
+    }
+  }
+  function selectorFor(element) {
+    const parts2 = [];
+    for (let node = element; node && node !== document.body && node !== document.documentElement && parts2.length < 6; node = node.parentElement) {
+      if (stableId(node.id)) {
+        parts2.unshift(`#${CSS.escape(node.id)}`);
+        const selector2 = parts2.join(" > ");
+        if (unique(selector2)) return selector2;
+        continue;
+      }
+      const classes = [...node.classList].map(classSelector).filter(Boolean).slice(0, 2).join("");
+      let part2 = `${node.tagName.toLowerCase()}${classes}`;
+      const parent = node.parentElement;
+      if (parent) {
+        const same2 = [...parent.children].filter((child) => {
+          try {
+            return child.matches(part2);
+          } catch (e2) {
+            return false;
+          }
+        });
+        if (same2.length > 1) {
+          const ofType = [...parent.children].filter((child) => child.tagName === node.tagName);
+          part2 = `${node.tagName.toLowerCase()}${classes}:nth-of-type(${ofType.indexOf(node) + 1})`;
+        }
+      }
+      parts2.unshift(part2);
+      const selector = parts2.join(" > ");
+      if (unique(selector)) return selector;
+    }
+    return parts2.join(" > ");
+  }
+  function anchorFor(element) {
+    const name = namedAnchor(element);
+    if (name) return { anchor_type: "tour_id", anchor: name };
+    return { anchor_type: "selector", anchor: selectorFor(element).slice(0, 255) };
+  }
+  function textOf(element) {
+    const text = (element.getAttribute("aria-label") || element.textContent || "").replace(/\s+/g, " ").trim();
+    return text.length > TEXT_LIMIT ? `${text.slice(0, TEXT_LIMIT - 1)}\u2026` : text;
+  }
+  function barHtml(note = "") {
+    const record = session.mode === "record";
+    const what = record ? `Recording steps for <b>${escapeHtml(session.title)}</b>` : `Picking the element for <b>${escapeHtml(session.title)}</b> \xB7 ${escapeHtml(session.label || "")}`;
+    const how = session.paused ? "Paused: Torn's page works as usual. Resume to pick again." : record ? "Click each element in order; each one becomes a step. Pause to move to another page." : "Click the element this step is about.";
+    const button3 = (act3, label, cls = "nfh-btn") => `<button type="button" class="${cls}" data-nfh-pick="${act3}">${label}</button>`;
+    const actions = session.done ? button3("close", "Close") : [
+      record ? button3("pause", session.paused ? "Resume" : "Pause") : button3("none", "No element"),
+      button3("done", record ? `Done (${session.count})` : "Cancel", "nfh-btn nfh-btn--primary")
+    ].join("");
+    return `<div class="nfh-panel__title title-black top-round"><span>${escapeHtml(BRAND.script)} \xB7 tour editor</span></div><div class="nfh-panel__body"><div class="nfh-msg nfh-msg--${session.done ? "success" : "info"}"><span class="nfh-msg__mark" aria-hidden="true">${session.done ? "\u2713" : "i"}</span><span class="nfh-msg__text"><span>${note || `${what}. ${how}`}</span></span></div><div class="nfh-tour-picker__actions"><span class="nfh-tour-picker__hover" aria-live="polite"></span>${actions}</div></div>`;
+  }
+  function drawBar(note) {
+    let bar2 = document.getElementById(BAR_ID);
+    if (!bar2) {
+      bar2 = document.createElement("section");
+      bar2.id = BAR_ID;
+      bar2.className = "nfh-panel nfh-floating nfh-tour-picker";
+      bar2.setAttribute("aria-label", "Pick an element for a tour");
+      bar2.addEventListener("click", onBarClick);
+      document.body.appendChild(bar2);
+    }
+    bar2.innerHTML = barHtml(note);
+  }
+  function ring(element) {
+    let box3 = document.getElementById(RING_ID);
+    if (!element) {
+      if (box3) box3.remove();
+      return;
+    }
+    if (!box3) {
+      box3 = document.createElement("div");
+      box3.id = RING_ID;
+      box3.className = "nfh-tour-ring nfh-tour-ring--pick";
+      box3.setAttribute("aria-hidden", "true");
+      document.body.appendChild(box3);
+    }
+    const rect = element.getBoundingClientRect();
+    Object.assign(box3.style, { top: `${rect.top - 2}px`, left: `${rect.left - 2}px`, width: `${rect.width + 4}px`, height: `${rect.height + 4}px` });
+    const hint = document.querySelector(`#${BAR_ID} .nfh-tour-picker__hover`);
+    if (hint) {
+      const anchor = anchorFor(element);
+      hint.textContent = anchor.anchor_type === "tour_id" ? `Script element: ${anchor.anchor}` : anchor.anchor;
+    }
+  }
+  function end(note) {
+    session.done = true;
+    saveSession();
+    ring(null);
+    drawBar(note);
+  }
+  async function send(pick) {
+    const bar2 = document.getElementById(BAR_ID);
+    if (bar2) bar2.querySelectorAll("button").forEach((button3) => button3.disabled = true);
+    try {
+      const answer = await api(`/script/tours/picks/${session.token}`, { method: "POST", data: pick });
+      session.count = answer.pick.count;
+      if (answer.pick.done) {
+        return end(session.mode === "record" ? `Sent ${session.count} steps to the tour editor. You can close this tab.` : "Sent to the tour editor. You can close this tab.");
+      }
+      saveSession();
+      drawBar(`Step ${session.count} sent${pick.anchor ? `: ${escapeHtml(pick.anchor)}` : ""}. Click the next element, or Pause to move to another page.`);
+    } catch (error) {
+      LogInfo("[tours] pick not sent", error);
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) {
+        return end("This pick has run out. Start another from the tour editor.");
+      }
+      drawBar(`Couldn't reach ${escapeHtml(BRAND.site)}. Click the element again.`);
+    }
+  }
+  function onBarClick(event) {
+    const button3 = event.target.closest("[data-nfh-pick]");
+    if (!button3 || !session) return;
+    const what = button3.dataset.nfhPick;
+    if (what === "close") {
+      button3.closest(`#${BAR_ID}`).remove();
+      session = null;
+      return;
+    }
+    if (what === "pause") {
+      session.paused = !session.paused;
+      saveSession();
+      ring(null);
+      return drawBar();
+    }
+    if (what === "none") return send({ page: pickedPage(window.location), anchor_type: "none" });
+    if (what === "done") {
+      api(`/script/tours/picks/${session.token}/done`, { method: "POST" }).catch(() => {
+      });
+      return end(session.count ? `Sent ${session.count} ${session.count === 1 ? "step" : "steps"} to the tour editor. You can close this tab.` : "Stopped picking.");
+    }
+  }
+  function catchEvent(event) {
+    if (!picking() || session.paused || ours(event.target)) return;
+    if (event.type === "pointerdown" && event.pointerType === "touch") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === "click") {
+      const element = pickTarget(event.target);
+      send({ page: pickedPage(window.location), ...anchorFor(element), text: textOf(element) || null });
+    }
+  }
+  function onMove(event) {
+    if (!picking() || session.paused) return;
+    const element = pickTarget(event.target);
+    if (!element || ours(element) || element === hovered) return;
+    hovered = element;
+    ring(element);
+  }
+  function listen() {
+    if (listening) return;
+    listening = true;
+    for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) document.addEventListener(type, catchEvent, true);
+    document.addEventListener("mouseover", onMove, true);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && picking() && session.mode === "record") {
+        session.paused = !session.paused;
+        saveSession();
+        ring(null);
+        drawBar();
+      }
+    });
+  }
+  async function initPicker() {
+    const token = pickToken(window.location.hash);
+    if (token) {
+      history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}${hashWithoutPreview(window.location.hash)}`);
+      try {
+        const answer = await api(`/script/tours/picks/${token}`);
+        session = { token, ...answer.pick, paused: false };
+      } catch (error) {
+        LogInfo("[tours] pick not available", error);
+        if (error instanceof ApiError && error.status === 404) {
+          session = { token, mode: "step", title: "", label: "", count: 0, done: true };
+          drawBar("This pick has run out. Start another from the tour editor.");
+        }
+        return false;
+      }
+    } else if (!session) {
+      session = readSession();
+    }
+    if (!picking()) return false;
+    saveSession();
+    listen();
+    if (!document.getElementById(BAR_ID)) drawBar();
+    return true;
+  }
+
   // src/features/tours/view.js
   var ALLOWED_TAGS = /* @__PURE__ */ new Set(["P", "BR", "STRONG", "B", "EM", "I", "CODE", "UL", "OL", "LI", "A", "BLOCKQUOTE", "H3", "H4", "HR", "DEL", "S"]);
   function cleanHtml(html) {
@@ -5653,7 +5919,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   // src/features/tours/index.js
   var RUN_KEY2 = "nfhTourRun";
   var HOST_ID = "nfh-tour";
-  var RING_ID = "nfh-tour-ring";
+  var RING_ID2 = "nfh-tour-ring";
   var CHIP_ID = "nfh-tours-chip";
   var LIST_ID = "nfh-tours-list";
   var CHIP_NEAR = "#nav-messages";
@@ -5710,7 +5976,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     cancelAnimationFrame(positionFrame);
     clearInterval(positionTimer);
     positionTimer = 0;
-    for (const id of [HOST_ID, RING_ID]) {
+    for (const id of [HOST_ID, RING_ID2]) {
       const element = document.getElementById(id);
       if (element) element.remove();
     }
@@ -5759,7 +6025,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function showRun() {
     const run = readRun();
-    if (!run) return removeCard();
+    if (!run || picking()) return removeCard();
     const steps = stepsFor(run.tour, { pda: isPda });
     const index = Math.min(run.index, steps.length - 1);
     const step = steps[index];
@@ -5796,11 +6062,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     shown.anchor = anchor;
     if (anchor) {
       anchor.scrollIntoView({ block: "center", inline: "nearest" });
-      const ring = document.createElement("div");
-      ring.id = RING_ID;
-      ring.className = "nfh-tour-ring";
-      ring.setAttribute("aria-hidden", "true");
-      document.body.appendChild(ring);
+      const ring2 = document.createElement("div");
+      ring2.id = RING_ID2;
+      ring2.className = "nfh-tour-ring";
+      ring2.setAttribute("aria-hidden", "true");
+      document.body.appendChild(ring2);
     }
     placement = step.placement || "auto";
     position();
@@ -5819,12 +6085,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (!element || !shown) return;
     const card = element.firstElementChild;
     const anchor = shown.anchor;
-    const ring = document.getElementById(RING_ID);
+    const ring2 = document.getElementById(RING_ID2);
     const sheet = window.innerWidth < SHEET_WIDTH;
     element.classList.toggle("nfh-tour-host--sheet", sheet);
-    if (anchor && anchor.isConnected && ring) {
+    if (anchor && anchor.isConnected && ring2) {
       const rect = anchor.getBoundingClientRect();
-      Object.assign(ring.style, {
+      Object.assign(ring2.style, {
         top: `${rect.top - 4}px`,
         left: `${rect.left - 4}px`,
         width: `${rect.width + 8}px`,
@@ -5998,7 +6264,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function maybeAutoStart() {
-    if (readRun() || !toursPrefs().on) return;
+    if (readRun() || !toursPrefs().on || picking()) return;
     const tour = autoStartTour((keptTours() || []).filter((t) => !closedHere.has(t.id)), context());
     if (!tour) return;
     if (document.visibilityState === "visible") startRun(tour, { auto: true });
@@ -6022,6 +6288,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   async function initTours() {
     if (!getApiToken()) return;
     addListeners();
+    if (await initPicker()) {
+      removeCard();
+      return;
+    }
     const previewId = previewTourId(window.location.hash);
     if (previewId) await startPreview(previewId);
     showRun();
@@ -7090,10 +7360,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     observer?.disconnect();
     observedRoot = element;
     observer = new MutationObserver((records) => {
-      const ours = records.every(
+      const ours2 = records.every(
         (record) => [...record.addedNodes, ...record.removedNodes].every((node) => node.nodeType !== 1 || /(^|\s)nfh-/.test(node.className || "") || node.closest?.('[class*="nfh-kr"]'))
       );
-      if (!ours) schedule();
+      if (!ours2) schedule();
     });
     observer.observe(element, { childList: true, subtree: true });
   }
@@ -7487,7 +7757,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
 
   // src/features/mail-templates/index.js
-  var BAR_ID = "nfh-mail-templates";
+  var BAR_ID2 = "nfh-mail-templates";
   var PAGES = {
     messages: {
       container: "#editor-form",
@@ -7555,7 +7825,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return null;
   }
   function bar() {
-    return document.getElementById(BAR_ID);
+    return document.getElementById(BAR_ID2);
   }
   function render6() {
     const element = bar();
@@ -7874,15 +8144,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       (error) => LogInfo("[mail-templates] history", error)
     );
   }
-  var listening = false;
+  var listening2 = false;
   function mount3(container) {
-    if (!listening) {
+    if (!listening2) {
       document.addEventListener("click", onSendPress, true);
-      listening = true;
+      listening2 = true;
     }
     const page = PAGES[state5.page];
     const element = document.createElement("div");
-    element.id = BAR_ID;
+    element.id = BAR_ID2;
     element.className = "nfh-cw nfh-mt";
     element.dataset.page = state5.page;
     element.addEventListener("click", onClick5);
@@ -8200,17 +8470,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const offsetY = event.clientY - rect.top;
       let moved = null;
       head.setPointerCapture(event.pointerId);
-      const onMove = (e2) => {
+      const onMove2 = (e2) => {
         moved = clampPanel(e2.clientX - offsetX, e2.clientY - offsetY, viewport(), sizes());
         place3(moved);
       };
       const onUp = () => {
-        head.removeEventListener("pointermove", onMove);
+        head.removeEventListener("pointermove", onMove2);
         head.removeEventListener("pointerup", onUp);
         head.removeEventListener("pointercancel", onUp);
         if (moved) savePanelPosition(moved);
       };
-      head.addEventListener("pointermove", onMove);
+      head.addEventListener("pointermove", onMove2);
       head.addEventListener("pointerup", onUp);
       head.addEventListener("pointercancel", onUp);
       event.preventDefault();
@@ -9179,7 +9449,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
 
   // src/features/organized-crimes/view.js
-  var BAR_ID2 = "nfh-oc-bar";
+  var BAR_ID3 = "nfh-oc-bar";
   var CHIP_CLASS = "nfh-oc-min";
   var TAG_CLASS = "nfh-oc-tag";
   var PICK_CLASS = "nfh-oc-pick";
@@ -9388,7 +9658,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const crimes = count === 1 ? "1 stalled crime further down the list has" : `${count} stalled crimes further down the list have`;
     return ` <span class="nfh-oc-bar-muted" data-nfh-oc-stalled-hint>${escapeHtml(crimes)} an open slot your CPR is not known for yet. Scroll down to check it.</span>`;
   }
-  function barHtml(state12) {
+  function barHtml2(state12) {
     const label = '<span class="nfh-oc-bar-label">OC Assistant</span>';
     if (state12.kind === "best") {
       const [best, ...rest] = state12.suggestions;
@@ -9423,10 +9693,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return `${label}<span class="nfh-oc-bar-text">${messages[state12.kind]}${hint}</span>`;
   }
   function renderBar4(root5, html) {
-    let bar2 = document.getElementById(BAR_ID2);
+    let bar2 = document.getElementById(BAR_ID3);
     if (!bar2) {
       bar2 = document.createElement("div");
-      bar2.id = BAR_ID2;
+      bar2.id = BAR_ID3;
       bar2.className = "nfh-oc-bar";
       root5.parentElement.insertBefore(bar2, root5);
     }
@@ -9437,13 +9707,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return bar2;
   }
   function removeBar() {
-    const bar2 = document.getElementById(BAR_ID2);
+    const bar2 = document.getElementById(BAR_ID3);
     if (bar2) bar2.remove();
   }
   function clearAll(root5) {
     removeBar();
     renderSuggestions(root5, []);
-    for (const ours of root5.querySelectorAll(`.${CHIP_CLASS}, .${FLAGS_CLASS}, .${IDLE_CLASS}`)) ours.remove();
+    for (const ours2 of root5.querySelectorAll(`.${CHIP_CLASS}, .${FLAGS_CLASS}, .${IDLE_CLASS}`)) ours2.remove();
   }
   var IDLE_LIST_SELECTOR = '[class^="notInvolvedMembers___"]';
   function idleHtml(badge) {
@@ -9477,7 +9747,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function isOwnElement(node) {
-    return node.nodeType === Node.ELEMENT_NODE && (node.classList.contains(CHIP_CLASS) || node.classList.contains(TAG_CLASS) || node.classList.contains(FLAGS_CLASS) || node.classList.contains(IDLE_CLASS) || node.id === BAR_ID2);
+    return node.nodeType === Node.ELEMENT_NODE && (node.classList.contains(CHIP_CLASS) || node.classList.contains(TAG_CLASS) || node.classList.contains(FLAGS_CLASS) || node.classList.contains(IDLE_CLASS) || node.id === BAR_ID3);
   }
 
   // src/features/organized-crimes/index.js
@@ -9639,9 +9909,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         else if (joining === JoinState.Open && result.withheld > 0) state12 = { kind: "low", hiddenStalled };
         else if (joining === JoinState.Full) state12 = { kind: "full", hiddenStalled };
         else state12 = { kind: "none", hiddenStalled };
-        memberPart = barHtml(state12);
+        memberPart = barHtml2(state12);
       } else if (warning) {
-        memberPart = barHtml({ kind: "warning", warning });
+        memberPart = barHtml2({ kind: "warning", warning });
       }
       const tier = !inCrime && joining === JoinState.Open && board && board.me ? spawnTierToRequest(result.suggestions, board.me.level, config) : null;
       if (tier || spawnState.message) {
@@ -10164,7 +10434,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
 
   // src/features/ranked-war/index.js
-  var BAR_ID3 = "nfh-war-bar";
+  var BAR_ID4 = "nfh-war-bar";
   var ANCHOR_SELECTOR3 = "#faction_war_list_id";
   var LIST_SELECTOR = "#faction_war_list_id .faction-war ul.members-list";
   var STATUS_ATTR = "data-nfh-war";
@@ -10211,7 +10481,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var pending3 = { bsp: /* @__PURE__ */ new Map(), ffscouter: /* @__PURE__ */ new Map() };
   var ticker2 = null;
   var uploadTimer2 = null;
-  var barHtml2 = "";
+  var barHtml3 = "";
   function viewedWar() {
     if (!window.location.hash.startsWith("#/war/rank")) return null;
     const params = new URLSearchParams(window.location.search);
@@ -10421,21 +10691,21 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return '<div class="nfh-cw-bar"><strong>War board</strong>' + (state7.war ? '<span class="nfh-cw-muted">Sort</span>' + chip(SortMode.Status, "Hospital", "Who can be hit now, then who leaves hospital next") + (state7.anyStats ? chip(SortMode.StatsAsc, "Stats \u25B2", "Lowest battle stat estimate first") + chip(SortMode.StatsDesc, "Stats \u25BC", "Highest battle stat estimate first") : "") + chip(SortMode.Off, "Torn's order", "Leave the lists as Torn sorts them (or BSP / FF Scouter, if you sort with theirs)") + (prefs4.sort === SortMode.Status ? thenSelect(prefs4) : "") + (state7.sources.size > 1 ? `<label title="Whose estimate to use when both are known">Estimates <select data-pref="source"><option value="${Source.Bsp}"${prefs4.source === Source.Bsp ? " selected" : ""}>BSP</option><option value="${Source.FfScouter}"${prefs4.source === Source.FfScouter ? " selected" : ""}>FF Scouter</option></select></label>` : "") + (state7.heldShown || state7.anyStats && !prefs4.showStats ? `<label title="Show the estimates other members' BSP or FF Scouter passed on to ${BRAND.site}, where yours shows none"><input type="checkbox" data-pref="showStats"${prefs4.showStats ? " checked" : ""}> Show stats</label>` : "") : "") + `<span class="nfh-cw-status nfh-cw-muted">${statusText()}</span></div>`;
   }
   function ensureBar() {
-    let bar2 = document.getElementById(BAR_ID3);
+    let bar2 = document.getElementById(BAR_ID4);
     if (!bar2) {
       const anchor = document.querySelector(ANCHOR_SELECTOR3);
       if (!anchor) return;
       bar2 = document.createElement("div");
-      bar2.id = BAR_ID3;
+      bar2.id = BAR_ID4;
       bar2.className = "nfh-cw nfh-war-bar";
       bar2.addEventListener("click", onClick6);
       bar2.addEventListener("change", onChange5);
       anchor.insertAdjacentElement("beforebegin", bar2);
-      barHtml2 = "";
+      barHtml3 = "";
     }
     const html = renderBar5();
-    if (html !== barHtml2) {
-      barHtml2 = html;
+    if (html !== barHtml3) {
+      barHtml3 = html;
       bar2.innerHTML = html;
     }
   }
@@ -10522,7 +10792,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function stop2() {
     clearInterval(ticker2);
     ticker2 = null;
-    const bar2 = document.getElementById(BAR_ID3);
+    const bar2 = document.getElementById(BAR_ID4);
     if (bar2) bar2.remove();
     clearAll2();
     memos.clear();
@@ -11137,10 +11407,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     observer4?.disconnect();
     observed2 = target;
     observer4 = new MutationObserver((records) => {
-      const ours = records.every(
+      const ours2 = records.every(
         (record) => [...record.addedNodes, ...record.removedNodes].every((node) => node.nodeType !== 1 || node.closest?.(".nfh-rs-slot, .nfh-rs-detail") || /(^|\s)nfh-rs/.test(node.className || ""))
       );
-      if (!ours) schedule2();
+      if (!ours2) schedule2();
     });
     observer4.observe(target, { childList: true, subtree: true });
   }
@@ -11287,7 +11557,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (result) state9.results.set(id, result);
     }
   }
-  function barHtml3(entries) {
+  function barHtml4(entries) {
     const ids = entries.map((entry) => entry.id);
     const todo = unscoredIds(ids, state9.results).filter((id) => !state9.pending.has(id));
     const running = state9.lookup && !isFinished2(state9.lookup.status);
@@ -11307,7 +11577,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const status = state9.error ? `<span class="nfh-cw-error">${escapeHtml(state9.error)}</span>` : `<span class="nfh-cw-muted">${escapeHtml(state9.lookup ? progressText(state9.lookup, state9.results) : "Click a badge for its reasons.")}</span>`;
     return `${head(`${ids.length} players on this page`)}<div class="nfh-rs-bar-body"><div class="nfh-cw-footer">${button3}${auto}<span class="nfh-rs-bar-status">${status}</span></div></div>`;
   }
-  function onBarClick(event) {
+  function onBarClick2(event) {
     const control = event.target.closest("[data-rs-bar]");
     if (!control || control.dataset.rsBar === "auto") return;
     event.preventDefault();
@@ -11362,7 +11632,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       bar2 = document.createElement("div");
       bar2.id = "nfh-rs-bar";
       bar2.className = "nfh-cw nfh-rs-bar";
-      bar2.addEventListener("click", onBarClick);
+      bar2.addEventListener("click", onBarClick2);
       bar2.addEventListener("change", onBarChange);
     }
     const before = PAGE_LISTS[kind()]?.bar ? document.querySelector(PAGE_LISTS[kind()].bar) : null;
@@ -11374,7 +11644,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     } else if (container.firstElementChild !== bar2) {
       container.prepend(bar2);
     }
-    const html = barHtml3(entries);
+    const html = barHtml4(entries);
     if (bar2.dataset.rendered !== html) {
       bar2.innerHTML = html;
       bar2.dataset.rendered = html;
@@ -11536,12 +11806,12 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     observer5?.disconnect();
     observed3 = container;
     observer5 = new MutationObserver((records) => {
-      const ours = records.every(
+      const ours2 = records.every(
         (record) => [...record.addedNodes, ...record.removedNodes].every(
           (node) => node.nodeType !== 1 || node.closest?.(".nfh-rs-slot, .nfh-rs-detail, .nfh-rs-tried, #nfh-rs-bar") || /(^|\s)nfh-rs/.test(node.className || "") || node.id === "nfh-rs-bar"
         )
       );
-      if (!ours) schedule3();
+      if (!ours2) schedule3();
     });
     observer5.observe(container, { childList: true, subtree: true });
   }
@@ -11759,7 +12029,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       box.focus = false;
     }
   }
-  async function send(path, data, where) {
+  async function send2(path, data, where) {
     box.busy = true;
     box.error = null;
     box.errorAt = null;
@@ -11820,19 +12090,19 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         render9();
         break;
       case "save-attempt":
-        send(`/recruiting/players/${box.playerId}/attempts`, { name: getPlayerName() || void 0, note: text("attempt") || void 0 }, "attempts");
+        send2(`/recruiting/players/${box.playerId}/attempts`, { name: getPlayerName() || void 0, note: text("attempt") || void 0 }, "attempts");
         break;
       case "save-note":
-        send(`/recruiting/players/${box.playerId}/notes`, { body: text("note") }, "notes");
+        send2(`/recruiting/players/${box.playerId}/notes`, { body: text("note") }, "notes");
         break;
       case "save-edit":
-        send(`/recruiting/notes/${id}`, { body: text("edit") }, "notes");
+        send2(`/recruiting/notes/${id}`, { body: text("edit") }, "notes");
         break;
       case "delete-note":
-        send(`/recruiting/notes/${id}/delete`, void 0, "notes");
+        send2(`/recruiting/notes/${id}/delete`, void 0, "notes");
         break;
       case "remove-attempt":
-        send(`/recruiting/attempts/${id}/delete`, void 0, "attempts");
+        send2(`/recruiting/attempts/${id}/delete`, void 0, "attempts");
         break;
     }
   }
@@ -11951,7 +12221,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       }
       return { recentAttacks: attacks, users, userFactionID: factionId ?? feed.userFactionID ?? null };
     };
-    const send2 = (source, detail) => {
+    const send3 = (source, detail) => {
       try {
         document.dispatchEvent(new CustomEvent(eventName, { detail: JSON.stringify({ source, ...detail }) }));
       } catch (e2) {
@@ -11971,10 +12241,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       try {
         if (typeof body === "string") body = JSON.parse(body);
         const feed = findFeed(body, 0);
-        if (feed) send2(source, { feed: pick(feed, body && body.userFactionID), keys: Object.keys(body || {}).slice(0, 20) });
-        else send2(source, { feed: null, keys: Object.keys(body || {}).slice(0, 20) });
+        if (feed) send3(source, { feed: pick(feed, body && body.userFactionID), keys: Object.keys(body || {}).slice(0, 20) });
+        else send3(source, { feed: null, keys: Object.keys(body || {}).slice(0, 20) });
       } catch (e2) {
-        send2(source, { feed: null, error: "not_json" });
+        send3(source, { feed: null, error: "not_json" });
       }
     };
     const isChainFeed = (url2) => /faction_wars\.php/.test(url2) && /step=getwardata/.test(url2) && /wardescid=chain/.test(url2);
@@ -11995,7 +12265,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         return sendRequest.apply(this, arguments);
       };
     } catch (e2) {
-      send2("xhr", { feed: null, error: "wrap_failed" });
+      send3("xhr", { feed: null, error: "wrap_failed" });
     }
     try {
       const pageFetch = window.fetch;
@@ -12014,7 +12284,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         };
       }
     } catch (e2) {
-      send2("fetch", { feed: null, error: "wrap_failed" });
+      send3("fetch", { feed: null, error: "wrap_failed" });
     }
     let lastSeen = "";
     let lastList = null;
@@ -12035,13 +12305,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
           const seen = props.warDesc.recentAttacks.map((attack2) => [attack2.publicID, attack2.respect, attack2.result, attack2.retal].join(":")).join(",");
           if (seen !== lastSeen) {
             lastSeen = seen;
-            send2("react", { feed: pick(props.warDesc, props.userFactionID) });
+            send3("react", { feed: pick(props.warDesc, props.userFactionID) });
           }
           return;
         }
       }
     }, 2e3);
-    send2("ready", { ready: true });
+    send3("ready", { ready: true });
   }
   var ATTACK_FIELDS = ["publicID", "attackerID", "defenderID", "firstUserID", "secondUserID", "respect", "finishTimestamp", "result", "stealthAttack", "retal"];
   var USER_FIELDS = ["userID", "factionID", "playername", "factiontag"];
@@ -12156,8 +12426,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const attacks = feed && feed.recentAttacks || [];
     const users = feed && feed.users || {};
     for (const attack2 of attacks) {
-      const ours = users[attack2.firstUserID];
-      if (ours && Number(ours.factionID) > 0) return Number(ours.factionID);
+      const ours2 = users[attack2.firstUserID];
+      if (ours2 && Number(ours2.factionID) > 0) return Number(ours2.factionID);
     }
     return null;
   }
@@ -13196,7 +13466,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
 
   // src/features/stocks/index.js
   var ROOT3 = "#stockmarketroot";
-  var BAR_ID4 = "nfh-stock-bar";
+  var BAR_ID5 = "nfh-stock-bar";
   var CACHE_KEY5 = "nfhStockSignals";
   var DENIED_KEY2 = "nfhStockSignalsDenied";
   var CACHE_MS2 = 2 * 60 * 1e3;
@@ -13245,7 +13515,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var both = () => (state11.data?.portfolios || []).length > 1;
   var hasAnything = () => (state11.data?.portfolios || []).length > 0 || (state11.data?.lots || []).length > 0;
   function renderBar7(root5) {
-    let bar2 = document.getElementById(BAR_ID4);
+    let bar2 = document.getElementById(BAR_ID5);
     if (!hasAnything()) {
       bar2?.remove();
       return;
@@ -13254,7 +13524,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (!market) return;
     if (!bar2) {
       bar2 = document.createElement("div");
-      bar2.id = BAR_ID4;
+      bar2.id = BAR_ID5;
       bar2.className = "nfh-cw nfh-st-bar";
       market.parentElement.insertBefore(bar2, market);
     }
@@ -13359,10 +13629,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     observer6?.disconnect();
     observedRoot3 = root5;
     observer6 = new MutationObserver((records) => {
-      const ours = records.every(
-        (record) => [...record.addedNodes, ...record.removedNodes].every((node) => node.nodeType !== 1 || /(^|\s)nfh-/.test(node.className || "") || node.id === BAR_ID4)
+      const ours2 = records.every(
+        (record) => [...record.addedNodes, ...record.removedNodes].every((node) => node.nodeType !== 1 || /(^|\s)nfh-/.test(node.className || "") || node.id === BAR_ID5)
       );
-      if (!ours) schedule4();
+      if (!ours2) schedule4();
     });
     observer6.observe(root5, { childList: true, subtree: true });
   }
@@ -17588,6 +17858,43 @@ body.dark-mode .nfh-oc-hint--warn {
 
 .nfh-tours-settings__status {
     color: var(--nfh-muted);
+}
+
+/* Picking a tour step's element for the site's tour editor (tours/picker.js). */
+.nfh-tour-picker {
+    top: 8px;
+    left: 50%;
+    z-index: 100002;
+    width: min(560px, calc(100vw - 16px));
+    margin: 0;
+    transform: translateX(-50%);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.nfh-tour-picker__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nfh-tour-picker__hover {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--nfh-fg);
+    font-family: monospace;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nfh-tour-ring--pick {
+    z-index: 100001;
+    border-style: dashed;
+    border-color: var(--nfh-warning-mark);
+    box-shadow: 0 0 0 3px rgba(176, 125, 10, 0.25);
 }
 `;
 

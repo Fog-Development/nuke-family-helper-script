@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   autoStartTour,
+  classSelector,
+  pickedPage,
+  pickToken,
+  stableId,
   hashWithoutPreview,
   isPending,
   otherTours,
@@ -115,5 +119,37 @@ describe("feature tours: anchors and placement", () => {
     const spot = placeCard({ top: 100, bottom: 140, left: 0, right: 40, width: 40, height: 40 }, card, view);
     assert.equal(spot.left, 8);
     assert.equal(placeCard({ top: 300, bottom: 340, left: 100, right: 200, width: 100, height: 40 }, card, view, "right").side, "right");
+  });
+});
+
+describe("feature tours: picking on Torn", () => {
+  const TOKEN = "a".repeat(20) + "B1".repeat(10);
+
+  it("reads a pick link's token and drops it from the hash", () => {
+    assert.equal(pickToken(`#nfh-pick=${TOKEN}`), TOKEN);
+    assert.equal(pickToken(`#/tab=controls&nfh-pick=${TOKEN}`), TOKEN);
+    assert.equal(pickToken("#nfh-pick=short"), null);
+    assert.equal(hashWithoutPreview(`#/tab=controls&nfh-pick=${TOKEN}`), "#/tab=controls");
+    assert.equal(pageMatches("/factions.php?step=your#/tab=controls", loc(`/factions.php?step=your#/tab=controls&nfh-pick=${TOKEN}`)), true);
+  });
+
+  it("keeps the parts of the address that choose the page", () => {
+    assert.equal(pickedPage(loc("/profiles.php?XID=2633")), "/profiles.php");
+    assert.equal(pickedPage(loc("/factions.php?step=profile&ID=9100#/war/rank")), "/factions.php?step=profile#/war/rank");
+    assert.equal(pickedPage(loc("/factions.php?step=your#/tab=crimes&sub=planning")), "/factions.php?step=your#/tab=crimes");
+    assert.equal(pickedPage(loc(`/page.php?sid=hof&start=50#nfh-pick=${TOKEN}`)), "/page.php?sid=hof");
+  });
+
+  it("turns Torn's build-hashed classes into steady selector parts", () => {
+    assert.equal(classSelector("title___x7Fq2"), '[class*="title___"]');
+    assert.equal(classSelector("members-list"), ".members-list");
+    assert.equal(classSelector("active"), null);
+    assert.equal(classSelector("nfh-tour-ring"), null);
+  });
+
+  it("only points at ids Torn doesn't number per player", () => {
+    assert.equal(stableId("faction-crimes-root"), true);
+    assert.equal(stableId("item-2633123"), false);
+    assert.equal(stableId(""), false);
   });
 });
