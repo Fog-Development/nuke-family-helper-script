@@ -11,7 +11,7 @@ const PUBLIC_MODULES = [
   /^src\/core\//,
   /^src\/editions\/fhq\//,
   /^src\/features\/(connect|debug-info|faction-buttons)\.js$/,
-  /^src\/features\/(batch-pay|chain-watch|faction-bank|kick-risk|mail-templates|oc-fines|oc-hint|oc-items|organized-crimes|profile-panel|ranked-war|recruiting-box|retals|stocks)\//,
+  /^src\/features\/(batch-pay|chain-watch|faction-bank|kick-risk|mail-templates|oc-fines|oc-hint|oc-items|organized-crimes|profile-panel|ranked-war|recruiting-box|retals|stocks|tours)\//,
 ];
 // Words of what stays Nuke's. (Hidden modules' names would show up here too.)
 const NEVER = [/nuke/i, /nuclear/i, /shit-?list/i, /contract/i, /reputation/i, /candidate-score/i];

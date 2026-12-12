@@ -314,11 +314,11 @@ ${text}`) && onclick?.();
       if (node === link) break;
       before.push(node.textContent);
     }
-    const position = before.join("").replace(/\s+of\s*$/i, "").trim();
+    const position2 = before.join("").replace(/\s+of\s*$/i, "").trim();
     const value = link.closest(".user-info-value") || holder;
     const titled = value.querySelector("[title]");
     const days = (titled && titled.getAttribute("title") || "").match(/([\d,]+)\s+days?/i);
-    return { id: id || null, name: link.textContent.trim() || null, position: position || null, days: days ? Number(days[1].replace(/,/g, "")) : null };
+    return { id: id || null, name: link.textContent.trim() || null, position: position2 || null, days: days ? Number(days[1].replace(/,/g, "")) : null };
   }
   function getUserscriptUsersPlayerId() {
     try {
@@ -402,7 +402,7 @@ ${text}`) && onclick?.();
     });
   }
   var MANAGER_KEYS = ["apiToken", "apiTokenFirstTime", "nfhTokenReturnUrl", "nfhConnectPending"];
-  var LOCAL_KEYS = [...BRAND.settingKeys, "nfhBatchPay", "nfhBatchPayHistory", "nfhMailTemplateOptions", "nfhOcStaffPrefs", "nfhOcWeights", "nfhOcHint", "nfhOcItemShow", "nfhOcFinePanel", "nfhPanelPlacement", "nfhPanelView", "nfhPanelRemember", "nfhPanelCollapsed", "nfhPanelSectionsOff", "nfhFamilyMark", "nfhFamilyHospital"];
+  var LOCAL_KEYS = [...BRAND.settingKeys, "nfhBatchPay", "nfhBatchPayHistory", "nfhMailTemplateOptions", "nfhOcStaffPrefs", "nfhOcWeights", "nfhOcHint", "nfhOcItemShow", "nfhOcFinePanel", "nfhPanelPlacement", "nfhPanelView", "nfhPanelRemember", "nfhPanelCollapsed", "nfhPanelSectionsOff", "nfhFamilyMark", "nfhFamilyHospital", "nfhTours"];
   var UNSAVED_KEY = "nfhNativeStorageUnsaved";
   var LOAD_TIMEOUT_MS = 3e3;
   var native = null;
@@ -1166,8 +1166,8 @@ ${text}`) && onclick?.();
     return document.getElementById(PANEL_ID);
   }
   function render() {
-    const host = document.querySelector(HOST_SELECTOR);
-    if (!host || !state) return;
+    const host2 = document.querySelector(HOST_SELECTOR);
+    if (!host2 || !state) return;
     state.people = readDepositors();
     state.siteAvailable = siteHasPayouts();
     let box2 = panel();
@@ -1178,7 +1178,7 @@ ${text}`) && onclick?.();
       box2.setAttribute("aria-label", "Batch pay");
       box2.addEventListener("click", onClick);
       box2.addEventListener("change", onChange);
-      host.before(box2);
+      host2.before(box2);
     }
     box2.innerHTML = `<div class="nfh-panel__title title-black top-round">${renderTitle(state)}</div>${state.open ? `<div class="nfh-panel__body" id="${PANEL_ID}-body">${renderBody(state)}</div>` : ""}`;
     clearTimeout(waitTimer);
@@ -1340,7 +1340,7 @@ ${text}`) && onclick?.();
   function namesKey(people) {
     return [...people].map(([id, person]) => `${id}:${person.name}:${person.inFaction}`).join("|");
   }
-  function watchNames(host) {
+  function watchNames(host2) {
     listWatcher?.disconnect();
     let timer3 = null;
     listWatcher = new MutationObserver(() => {
@@ -1355,16 +1355,16 @@ ${text}`) && onclick?.();
         else render();
       }, 150);
     });
-    listWatcher.observe(host, { childList: true, subtree: true });
+    listWatcher.observe(host2, { childList: true, subtree: true });
   }
   function init() {
     if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
       if (needsSite()) loadSite();
       else if (state.siteAvailable !== siteHasPayouts()) render();
     }
-    ensureInjected({ containerSelector: HOST_SELECTOR, isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"), inject: (host) => {
-      host.setAttribute("data-nfh-bp", "1");
-      watchNames(host);
+    ensureInjected({ containerSelector: HOST_SELECTOR, isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"), inject: (host2) => {
+      host2.setAttribute("data-nfh-bp", "1");
+      watchNames(host2);
       if (panel()) {
         render();
         return;
@@ -2660,7 +2660,7 @@ ${text}`) && onclick?.();
   }
   var faction_bank_default = { name: "faction-bank", pages: [PageType.Faction], init: init3 };
   var editionSettings = {};
-  var SettingsManager = { ...editionSettings, getPanelPlacement: () => readString("nfhPanelPlacement") === "above" ? "above" : "under", setPanelPlacement: (placement) => setItem("nfhPanelPlacement", placement === "above" ? "above" : "under"), getPanelView: () => {
+  var SettingsManager = { ...editionSettings, getPanelPlacement: () => readString("nfhPanelPlacement") === "above" ? "above" : "under", setPanelPlacement: (placement2) => setItem("nfhPanelPlacement", placement2 === "above" ? "above" : "under"), getPanelView: () => {
     const view2 = readString("nfhPanelView");
     return view2 === "compact" || view2 === "auto" ? view2 : "full";
   }, setPanelView: (view2) => setItem("nfhPanelView", view2 === "compact" || view2 === "auto" ? view2 : "full"), isRememberCollapsed: () => readString("nfhPanelRemember") !== "false", setRememberCollapsed: (remember3) => {
@@ -2996,11 +2996,11 @@ ${text}`) && onclick?.();
   function renderNotes() {
     const state10 = connectionState();
     const text = NOTE_TEXT[state10];
-    for (const host of NOTE_HOSTS) {
-      const element = document.querySelector(host.selector);
+    for (const host2 of NOTE_HOSTS) {
+      const element = document.querySelector(host2.selector);
       if (!element) continue;
-      const sibling = host.place === "beforebegin" ? element.previousElementSibling : host.place === "afterend" ? element.nextElementSibling : null;
-      let note = host.place === "beforeend" ? element.querySelector(`:scope > .${NOTE_CLASS}`) : sibling && sibling.classList.contains(NOTE_CLASS) ? sibling : null;
+      const sibling = host2.place === "beforebegin" ? element.previousElementSibling : host2.place === "afterend" ? element.nextElementSibling : null;
+      let note = host2.place === "beforeend" ? element.querySelector(`:scope > .${NOTE_CLASS}`) : sibling && sibling.classList.contains(NOTE_CLASS) ? sibling : null;
       if (!text) {
         if (note) note.remove();
         continue;
@@ -3008,7 +3008,7 @@ ${text}`) && onclick?.();
       if (!note) {
         note = document.createElement("div");
         note.className = NOTE_CLASS;
-        element.insertAdjacentElement(host.place, note);
+        element.insertAdjacentElement(host2.place, note);
       }
       const html = `<span>${text}</span>` + (canConnect(state10) ? ' <button type="button" class="nfh-connect-note-link" data-nfh-connect>Connect</button>' : "");
       if (note.__nfhHtml !== html) {
@@ -3195,6 +3195,20 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         __editionStorage.removeItem(storageKey);
       }
       LogInfo(`Loaded ${storageKey} from cache:`, data);
+    }, update(change) {
+      data = change(data);
+      try {
+        __editionStorage.setItem(storageKey, JSON.stringify({ [dataField]: data, timestamp }));
+      } catch (error) {
+        console.error(`Error saving ${storageKey}:`, error);
+      }
+      for (const listener of listeners2) {
+        try {
+          listener(data);
+        } catch (error) {
+          console.error(`Listener for ${storageKey} failed:`, error);
+        }
+      }
     }, isStale(now = Date.now()) {
       return !timestamp || now - timestamp > fallbackTtlMs;
     }, async refresh(serverTimestampSec = null) {
@@ -3654,6 +3668,573 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     textarea.select();
     textarea.scrollTop = 0;
   }
+  var TOUR_ANCHORS = { "profile-panel": "#nfh-profile-panel", "profile-panel-settings": '#nfh-profile-panel [data-pp="settings"]', "script-panel": ".nfh-script-panel", "script-panel-tours": '.nfh-script-panel [data-nfh-tour="script-panel-tours"]', "check-updates": "#nfh-check-updates-btn", "chain-watch": "#nfh-chain-watch", "faction-bank": "#nfh-faction-bank", retals: "#nfh-retals", "war-board": "#nfh-war-bar", "oc-assistant": "#nfh-oc-bar", "oc-spawn-plan": "#nfh-oc-plan", "oc-items": "#nfh-oc-items", "oc-hint": "#nfh-oc-hint", "oc-fines-banner": "#nfh-ocf-banner", "batch-pay": "#nfh-batch-pay", "mail-templates": "#nfh-mail-templates", "stock-signals": "#nfh-stock-bar", "recruiting-scores": "#nfh-rs-bar", "score-this-page": '#nfh-rs-bar [data-rs-bar="score"]', "tours-chip": "#nfh-tours-chip" };
+  function tourAnchorSelectors(name) {
+    const own = `[data-nfh-tour="${String(name).replace(/["\\]/g, "")}"]`;
+    return TOUR_ANCHORS[name] ? [own, TOUR_ANCHORS[name]] : [own];
+  }
+  var PREVIEW_PATTERN = /(?:^#|[#&])nfh-tour=(\d+)/;
+  function previewTourId(hash) {
+    const match = PREVIEW_PATTERN.exec(hash || "");
+    return match ? Number(match[1]) : null;
+  }
+  function hashWithoutPreview(hash) {
+    const cleaned = (hash || "").replace(/[#&]nfh-tour=\d+/, "");
+    if (cleaned === "" || cleaned === "#") return "";
+    return cleaned.startsWith("#") ? cleaned : `#${cleaned.replace(/^&/, "")}`;
+  }
+  function pageMatches(stepPage, location2) {
+    if (!stepPage) return true;
+    let want;
+    try {
+      want = new URL(stepPage, "https://www.torn.com");
+    } catch (e2) {
+      return false;
+    }
+    if (want.pathname !== location2.pathname) return false;
+    const have = new URLSearchParams(location2.search || "");
+    for (const [key, value] of want.searchParams) {
+      if (have.get(key) !== value) return false;
+    }
+    const hash = (location2.hash || "").replace(/[#&]nfh-tour=\d+/, "");
+    return !want.hash || hash.startsWith(want.hash);
+  }
+  function stepsFor(tour, { pda }) {
+    const steps = tour && tour.steps || [];
+    return steps.filter((step) => !step.platform || step.platform === "both" || step.platform === (pda ? "pda" : "desktop"));
+  }
+  function tourShown(tour, { pda, sectionOn: sectionOn2 }) {
+    if (stepsFor(tour, { pda }).length === 0) return false;
+    const section2 = tour.section || "";
+    if (section2.startsWith("section:") && !sectionOn2(section2.slice(8))) return false;
+    return true;
+  }
+  function isSnoozed(tour, nowSec2) {
+    const state10 = tour.state;
+    return !!(state10 && state10.status === "snoozed" && state10.snoozed_until && state10.snoozed_until > nowSec2);
+  }
+  function isPending(tour, nowSec2) {
+    return (tour.mode === "new" || tour.mode === "changed") && !isSnoozed(tour, nowSec2);
+  }
+  function autoStartTour(tours, { nowSec: nowSec2, pda, sectionOn: sectionOn2 }) {
+    return (tours || []).find((tour) => tour.core && tour.mode === "new" && isPending(tour, nowSec2) && tourShown(tour, { pda, sectionOn: sectionOn2 })) || null;
+  }
+  function pendingTours(tours, { nowSec: nowSec2, pda, sectionOn: sectionOn2 }) {
+    return (tours || []).filter((tour) => isPending(tour, nowSec2) && tourShown(tour, { pda, sectionOn: sectionOn2 }));
+  }
+  function otherTours(tours, { nowSec: nowSec2, pda, sectionOn: sectionOn2 }) {
+    return (tours || []).filter((tour) => !isPending(tour, nowSec2) && tourShown(tour, { pda, sectionOn: sectionOn2 }));
+  }
+  function withState(tour, state10) {
+    const opened = state10.status !== "snoozed";
+    return { ...tour, state: state10, mode: opened ? "seen" : tour.mode, change_note_html: opened ? null : tour.change_note_html };
+  }
+  function chipLabel(count) {
+    return count === 1 ? "1 new" : `${count} new`;
+  }
+  function tornUrl(page) {
+    if (!page) return null;
+    try {
+      const url2 = new URL(page, "https://www.torn.com");
+      return url2.origin === "https://www.torn.com" ? url2.href : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function placeCard(rect, card, view2, placement2 = "auto", gap = 12) {
+    const fits = { bottom: rect.bottom + gap + card.height <= view2.height, top: rect.top - gap - card.height >= 0, right: rect.right + gap + card.width <= view2.width, left: rect.left - gap - card.width >= 0 };
+    let side = placement2;
+    if (side === "auto" || !fits[side]) {
+      side = ["bottom", "top", "right", "left"].find((s) => fits[s]) || "bottom";
+    }
+    let top;
+    let left;
+    if (side === "bottom" || side === "top") {
+      top = side === "bottom" ? rect.bottom + gap : rect.top - gap - card.height;
+      left = rect.left + rect.width / 2 - card.width / 2;
+    } else {
+      left = side === "right" ? rect.right + gap : rect.left - gap - card.width;
+      top = rect.top + rect.height / 2 - card.height / 2;
+    }
+    const clamp3 = (value, max) => Math.max(8, Math.min(value, max - 8));
+    return { side, top: clamp3(top, view2.height - card.height), left: clamp3(left, view2.width - card.width) };
+  }
+  var PREFS_KEY = "nfhTours";
+  function toursPrefs() {
+    try {
+      const saved2 = JSON.parse(getItem(PREFS_KEY) || "null");
+      return { on: true, drafts: false, ...saved2 && typeof saved2 === "object" ? saved2 : {} };
+    } catch (e2) {
+      return { on: true, drafts: false };
+    }
+  }
+  function setToursPrefs(change) {
+    setItem(PREFS_KEY, JSON.stringify({ ...toursPrefs(), ...change }));
+  }
+  var toursStore = createSyncedStore({ storageKey: "nfhToursCache", dataField: "tours", emptyValue: null, serverField: "script_tours_last_update", fallbackTtlMs: 24 * 60 * 60 * 1e3, enabled: () => !!getApiToken(), fetcher: async () => {
+    const drafts = toursPrefs().drafts ? "?drafts=1" : "";
+    const answer = await api(`/script/tours${drafts}`);
+    return { version: CURRENT_VERSION, drafts: !!drafts, preview: !!answer.preview, tours: Array.isArray(answer.tours) ? answer.tours : [] };
+  } });
+  function keptTours() {
+    const data = toursStore.data;
+    if (!data) return null;
+    return data.tours;
+  }
+  function needsRefetch() {
+    const data = toursStore.data;
+    return !data || data.version !== CURRENT_VERSION || data.drafts !== toursPrefs().drafts;
+  }
+  function mayPreview() {
+    return !!(toursStore.data && toursStore.data.preview);
+  }
+  async function fetchTour(id) {
+    const answer = await api(`/script/tours/${encodeURIComponent(id)}`);
+    return answer.tour;
+  }
+  async function recordProgress(tour, status, step = 0, snoozeHours = null) {
+    const data = { status, step };
+    if (snoozeHours) data.snooze_hours = snoozeHours;
+    try {
+      const answer = await api(`/script/tours/${tour.id}/state`, { method: "POST", data });
+      if (answer && answer.state) {
+        toursStore.update((kept) => kept ? { ...kept, tours: kept.tours.map((t) => t.id === tour.id ? withState(t, answer.state) : t) } : kept);
+      }
+      return answer && answer.state;
+    } catch (error) {
+      LogInfo("[tours] progress not saved", error);
+      return null;
+    }
+  }
+  async function resetProgress(tourId = null) {
+    await api("/script/tours/reset", { method: "POST", data: tourId ? { tour: tourId } : {} });
+    await toursStore.refresh();
+  }
+  var ALLOWED_TAGS = /* @__PURE__ */ new Set(["P", "BR", "STRONG", "B", "EM", "I", "CODE", "UL", "OL", "LI", "A", "BLOCKQUOTE", "H3", "H4", "HR", "DEL", "S"]);
+  function cleanHtml(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html || "";
+    const walk = (node) => {
+      for (const child of [...node.children]) {
+        if (!ALLOWED_TAGS.has(child.tagName)) {
+          child.replaceWith(document.createTextNode(child.textContent));
+          continue;
+        }
+        for (const attribute of [...child.attributes]) {
+          const keep = child.tagName === "A" && attribute.name === "href" && /^https?:\/\//i.test(attribute.value);
+          if (!keep) child.removeAttribute(attribute.name);
+        }
+        if (child.tagName === "A") {
+          child.setAttribute("target", "_blank");
+          child.setAttribute("rel", "noopener noreferrer");
+        }
+        walk(child);
+      }
+    };
+    walk(template.content);
+    return template.innerHTML;
+  }
+  var act2 = (name, label, className, extra = "") => `<button type="button" class="${className}" data-nfh-tour-act="${name}"${extra}>${escapeHtml(label)}</button>`;
+  function mediaHtml(media) {
+    if (!media || !media.url) return "";
+    const size = media.width && media.height ? ` width="${Number(media.width)}" height="${Number(media.height)}"` : "";
+    if (media.kind === "video") {
+      return `<video class="nfh-tour__media" src="${escapeHtml(media.url)}"${size} autoplay loop muted playsinline aria-hidden="true"></video>`;
+    }
+    return `<img class="nfh-tour__media" src="${escapeHtml(media.url)}"${size} alt="">`;
+  }
+  function cardHtml({ tour, step, index, count, nav }) {
+    const draft = tour.draft ? ' <span class="nfh-tag nfh-tag--warning">Draft</span>' : "";
+    const note = index === 0 && tour.change_note_html ? `<div class="nfh-msg nfh-msg--info nfh-tour__changed"><span class="nfh-msg__mark" aria-hidden="true">i</span><div class="nfh-msg__text"><b>What changed</b>${cleanHtml(tour.change_note_html)}</div></div>` : "";
+    const action = step.action && step.action.label ? `<div class="nfh-tour__action">${act2("action", step.action.label, "nfh-btn")}</div>` : "";
+    const forward = { next: "Next", done: "Done", go: "Take me there" }[nav.forward];
+    const goHint = nav.forward === "go" ? '<span class="nfh-tour__hint">The next step is on another page.</span>' : "";
+    return `<section class="nfh-panel nfh-tour" role="dialog" aria-labelledby="nfh-tour-title" data-nfh-tour-card><div class="nfh-panel__title title-black top-round"><span id="nfh-tour-title">${escapeHtml(tour.title)}${draft}</span><span class="nfh-panel__tools"><span class="nfh-tour__count">${index + 1} of ${count}</span><button type="button" class="nfh-icon-btn" data-nfh-tour-act="close" aria-label="Close the tour">✕</button></span></div><div class="nfh-panel__body"><div class="nfh-block nfh-tour__block">` + note + mediaHtml(step.media) + (step.title ? `<div class="nfh-block__head nfh-tour__step-title">${escapeHtml(step.title)}</div>` : "") + `<div class="nfh-tour__text">${cleanHtml(step.body_html)}</div>` + action + `</div><div class="nfh-tour__nav">` + (nav.back ? act2("back", "Back", "nfh-link-btn") : "") + (nav.later ? act2("later", "Not now", "nfh-link-btn") : "") + goHint + act2(nav.forward, forward, "torn-btn") + `</div></div></section>`;
+  }
+  function awayHtml({ tour, index, count }) {
+    return `<div class="nfh-msg nfh-msg--info nfh-tour-away" role="status"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text"><b>${escapeHtml(tour.title)}</b> · step ${index + 1} of ${count} is on another page. ` + act2("go", "Take me there", "nfh-link-btn") + " · " + act2("close", "Stop the tour", "nfh-link-btn") + `</span></div>`;
+  }
+  function chipHtml(label) {
+    return `<button type="button" class="nfh-tours-chip" data-nfh-tour-act="list"><span class="nfh-tours-chip__name">${escapeHtml(BRAND.script)}</span><span class="nfh-tours-chip__count">${escapeHtml(label)}</span></button>`;
+  }
+  function tourRow(tour, pending4) {
+    const changed = tour.mode === "changed";
+    const tag = tour.draft ? '<span class="nfh-tag nfh-tag--warning">Draft</span>' : pending4 ? `<span class="nfh-tag nfh-tag--info">${changed ? "Changed" : "New"}</span>` : "";
+    const note = pending4 && changed && tour.change_note_html ? `<div class="nfh-tours-list__note">${cleanHtml(tour.change_note_html)}</div>` : "";
+    const actions = pending4 ? act2("start", "Show me", "nfh-btn nfh-btn--primary", ` data-tour="${tour.id}"`) + act2("snooze", "Not now", "nfh-link-btn", ` data-tour="${tour.id}"`) + act2("dismiss", "Don't show", "nfh-link-btn", ` data-tour="${tour.id}"`) : act2("start", "Replay", "nfh-btn", ` data-tour="${tour.id}"`);
+    return `<li class="nfh-tours-list__item"><div class="nfh-tours-list__head"><b>${escapeHtml(tour.title)}</b> ${tag}</div>` + (tour.summary ? `<div class="nfh-tours-list__summary">${escapeHtml(tour.summary)}</div>` : "") + note + `<div class="nfh-tours-list__actions">${actions}</div></li>`;
+  }
+  function listHtml({ pending: pending4, others, prefs: prefs4, preview, loading, error }) {
+    let body;
+    if (loading) {
+      body = '<div class="nfh-block"><div class="nfh-row"><span class="nfh-row__value nfh-muted">Loading…</span></div></div>';
+    } else if (error) {
+      body = `<div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text">Couldn't load the tours from ${escapeHtml(BRAND.site)}. ${act2("retry", "Try again", "nfh-link-btn")}</span></div>`;
+    } else {
+      const section2 = (title, tours, isPending2) => tours.length ? `<div class="nfh-block"><div class="nfh-block__head">${title}</div><ul class="nfh-tours-list">${tours.map((t) => tourRow(t, isPending2)).join("")}</ul></div>` : "";
+      body = section2("New for you", pending4, true) + section2("Tours", others, false) + (pending4.length + others.length === 0 ? '<div class="nfh-block"><div class="nfh-row"><span class="nfh-row__value">No tours for you yet.</span></div></div>' : "");
+    }
+    const settings = `<div class="nfh-block nfh-tours-settings"><div class="nfh-block__head">Settings</div><label class="nfh-tours-settings__row"><input type="checkbox" data-nfh-tour-pref="on"${prefs4.on ? " checked" : ""}> Show tours and what's new on Torn's pages</label>` + (preview ? `<label class="nfh-tours-settings__row"><input type="checkbox" data-nfh-tour-pref="drafts"${prefs4.drafts ? " checked" : ""}> Preview draft tours</label>` : "") + `<div class="nfh-tours-settings__row">${act2("reset", "Start every tour afresh", "nfh-link-btn")}<span class="nfh-tours-settings__status" role="status"></span></div></div>`;
+    return `<section class="nfh-panel nfh-dialog nfh-tours-dialog" role="dialog" aria-modal="true" aria-labelledby="nfh-tours-title"><div class="nfh-panel__title title-black top-round"><span id="nfh-tours-title">What's new in ${escapeHtml(BRAND.script)}</span><button type="button" class="nfh-icon-btn" data-nfh-tour-act="list-close" aria-label="Close">✕</button></div><div class="nfh-panel__body">${body}${settings}</div></section>`;
+  }
+  var RUN_KEY2 = "nfhTourRun";
+  var HOST_ID = "nfh-tour";
+  var RING_ID = "nfh-tour-ring";
+  var CHIP_ID = "nfh-tours-chip";
+  var LIST_ID = "nfh-tours-list";
+  var CHIP_NEAR = "#nav-messages";
+  var SETTINGS_PAGE = "/factions.php?step=your#/tab=controls";
+  var ANCHOR_WAIT_MS = 4e3;
+  var SNOOZE_HOURS = { card: 24, list: 72 };
+  var SHEET_WIDTH = 600;
+  var listenersAdded = false;
+  var shown = null;
+  var positionFrame = 0;
+  var positionTimer = 0;
+  var refetching = null;
+  var lastFetchTry = 0;
+  var closedHere = /* @__PURE__ */ new Set();
+  var FETCH_RETRY_MS = 60 * 1e3;
+  var sectionOn = (key) => SettingsManager.isSectionOn(key);
+  var nowSec = () => Math.floor(Date.now() / 1e3);
+  var context = () => ({ nowSec: nowSec(), pda: isPda, sectionOn });
+  function readRun() {
+    try {
+      const run = JSON.parse(__editionStorage.getItem(RUN_KEY2) || "null");
+      return run && run.tour && Array.isArray(run.tour.steps) ? run : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function saveRun2(run) {
+    try {
+      if (run) __editionStorage.setItem(RUN_KEY2, JSON.stringify(run));
+      else __editionStorage.removeItem(RUN_KEY2);
+    } catch (e2) {
+    }
+  }
+  function startRun(tour, { auto = false } = {}) {
+    const steps = stepsFor(tour, { pda: isPda });
+    if (steps.length === 0) return;
+    closeList();
+    saveRun2({ tour, index: 0, auto });
+    recordProgress(tour, "seen", 0);
+    showRun();
+  }
+  function endRun(status) {
+    const run = readRun();
+    saveRun2(null);
+    removeCard();
+    if (run) closedHere.add(run.tour.id);
+    if (run && status) {
+      const hours = status === "snoozed" ? SNOOZE_HOURS.card : null;
+      recordProgress(run.tour, status, run.index, hours).then(drawChip);
+    }
+  }
+  function removeCard() {
+    shown = null;
+    cancelAnimationFrame(positionFrame);
+    clearInterval(positionTimer);
+    positionTimer = 0;
+    for (const id of [HOST_ID, RING_ID]) {
+      const element = document.getElementById(id);
+      if (element) element.remove();
+    }
+  }
+  function forwardKind(steps, index) {
+    const next = steps[index + 1];
+    if (!next) return "done";
+    return next.page && !pageMatches(next.page, window.location) ? "go" : "next";
+  }
+  function findAnchor(anchor) {
+    if (!anchor || !anchor.value || anchor.type === "none") return null;
+    const selectors = anchor.type === "tour_id" ? tourAnchorSelectors(anchor.value) : [anchor.value];
+    for (const selector of selectors) {
+      let element = null;
+      try {
+        element = document.querySelector(selector);
+      } catch (e2) {
+        continue;
+      }
+      if (element && element.getClientRects().length > 0) return element;
+    }
+    return null;
+  }
+  function waitForAnchor(anchor) {
+    return new Promise((resolve) => {
+      if (!anchor || anchor.type === "none" || !anchor.value) return resolve(null);
+      const started3 = Date.now();
+      const look = () => {
+        const element = findAnchor(anchor);
+        if (element || Date.now() - started3 > ANCHOR_WAIT_MS) resolve(element);
+        else setTimeout(look, 250);
+      };
+      look();
+    });
+  }
+  function host() {
+    let element = document.getElementById(HOST_ID);
+    if (!element) {
+      element = document.createElement("div");
+      element.id = HOST_ID;
+      element.className = "nfh-floating nfh-tour-host";
+      element.addEventListener("click", onCardClick);
+      document.body.appendChild(element);
+    }
+    return element;
+  }
+  async function showRun() {
+    const run = readRun();
+    if (!run) return removeCard();
+    const steps = stepsFor(run.tour, { pda: isPda });
+    const index = Math.min(run.index, steps.length - 1);
+    const step = steps[index];
+    if (!step) return endRun(null);
+    if (!pageMatches(step.page, window.location)) {
+      const key2 = `away:${run.tour.id}:${index}`;
+      if (shown && shown.key === key2 && document.getElementById(HOST_ID)) return;
+      removeCard();
+      const element2 = host();
+      element2.classList.add("nfh-tour-host--away");
+      element2.innerHTML = awayHtml({ tour: run.tour, index, count: steps.length });
+      shown = { key: key2, anchor: null };
+      return;
+    }
+    const key = `card:${run.tour.id}:${index}:${window.location.href}`;
+    if (shown && shown.key === key && document.getElementById(HOST_ID)) return;
+    removeCard();
+    shown = { key, anchor: null };
+    const anchor = await waitForAnchor(step.anchor);
+    if (!shown || shown.key !== key) return;
+    if (step.anchor && step.anchor.type !== "none" && !anchor) {
+      LogInfo("[tours] step element not found, showing the card in the middle", step.anchor);
+    }
+    const element = host();
+    element.classList.toggle("nfh-tour-host--sheet", window.innerWidth < SHEET_WIDTH);
+    element.innerHTML = cardHtml({ tour: run.tour, step, index, count: steps.length, nav: { back: index > 0, later: run.auto && index === 0, forward: forwardKind(steps, index) } });
+    watchMedia(element);
+    shown.anchor = anchor;
+    if (anchor) {
+      anchor.scrollIntoView({ block: "center", inline: "nearest" });
+      const ring = document.createElement("div");
+      ring.id = RING_ID;
+      ring.className = "nfh-tour-ring";
+      ring.setAttribute("aria-hidden", "true");
+      document.body.appendChild(ring);
+    }
+    placement = step.placement || "auto";
+    position();
+    positionTimer = setInterval(position, 500);
+    const focus = element.querySelector(".torn-btn");
+    if (focus) focus.focus({ preventScroll: true });
+  }
+  var placement = "auto";
+  function schedulePosition() {
+    if (!shown) return;
+    cancelAnimationFrame(positionFrame);
+    positionFrame = requestAnimationFrame(position);
+  }
+  function position() {
+    const element = document.getElementById(HOST_ID);
+    if (!element || !shown) return;
+    const card = element.firstElementChild;
+    const anchor = shown.anchor;
+    const ring = document.getElementById(RING_ID);
+    const sheet = window.innerWidth < SHEET_WIDTH;
+    element.classList.toggle("nfh-tour-host--sheet", sheet);
+    if (anchor && anchor.isConnected && ring) {
+      const rect = anchor.getBoundingClientRect();
+      Object.assign(ring.style, { top: `${rect.top - 4}px`, left: `${rect.left - 4}px`, width: `${rect.width + 8}px`, height: `${rect.height + 8}px` });
+      if (!sheet && card) {
+        const spot = placeCard(rect, { width: card.offsetWidth, height: card.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, placement);
+        Object.assign(element.style, { top: `${spot.top}px`, left: `${spot.left}px`, transform: "" });
+      }
+    } else if (!sheet) {
+      Object.assign(element.style, { top: "50%", left: "50%", transform: "translate(-50%, -50%)" });
+    }
+    if (sheet) Object.assign(element.style, { top: "", left: "", transform: "" });
+  }
+  function watchMedia(element) {
+    for (const media of element.querySelectorAll(".nfh-tour__media")) {
+      media.addEventListener("error", async () => {
+        try {
+          const response = await request({ method: "GET", url: media.getAttribute("src"), responseType: "blob" });
+          if (response.response instanceof Blob) media.src = URL.createObjectURL(response.response);
+        } catch (e2) {
+          media.remove();
+        }
+      }, { once: true });
+    }
+  }
+  function goTo(page) {
+    const url2 = tornUrl(page);
+    if (url2) window.location.href = url2;
+  }
+  function onCardClick(event) {
+    const button3 = event.target.closest("[data-nfh-tour-act]");
+    const run = readRun();
+    if (!button3 || !run) return;
+    const steps = stepsFor(run.tour, { pda: isPda });
+    const index = Math.min(run.index, steps.length - 1);
+    const what = button3.dataset.nfhTourAct;
+    if (what === "close") return endRun("dismissed");
+    if (what === "later") return endRun("snoozed");
+    if (what === "done") return endRun("completed");
+    if (what === "back") {
+      saveRun2({ ...run, index: Math.max(0, index - 1) });
+      return showRun();
+    }
+    if (what === "next" || what === "go") {
+      const target = what === "go" && !pageMatches(steps[index].page, window.location) ? index : index + 1;
+      saveRun2({ ...run, index: target });
+      if (target !== index) recordProgress(run.tour, "seen", target);
+      if (!pageMatches(steps[target].page, window.location)) return goTo(steps[target].page);
+      return showRun();
+    }
+    if (what === "action") {
+      const action = steps[index].action || {};
+      if (action.type === "open_page") goTo(action.value);
+      else if (action.type === "open_site") window.open(`${BRAND.url}/${String(action.value || "").replace(/^\/+/, "")}`, "_blank", "noopener");
+      else if (action.type === "open_settings") goTo(SETTINGS_PAGE);
+      else if (action.type === "click_anchor" && shown && shown.anchor) shown.anchor.click();
+    }
+  }
+  function drawChip() {
+    const tours = keptTours();
+    const count = toursPrefs().on && tours ? pendingTours(tours, context()).length : 0;
+    const existing = document.getElementById(CHIP_ID);
+    if (count === 0) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) {
+      existing.innerHTML = chipHtml(chipLabel(count));
+      return;
+    }
+    ensureInjected({ containerSelector: CHIP_NEAR, isPresent: () => document.getElementById(CHIP_ID) !== null, inject: (before) => {
+      const row2 = document.createElement("div");
+      row2.id = CHIP_ID;
+      row2.className = "nfh-tours-row";
+      row2.innerHTML = chipHtml(chipLabel(count));
+      row2.addEventListener("click", (event) => {
+        if (event.target.closest("[data-nfh-tour-act='list']")) openToursList();
+      });
+      const icons = before.closest('[class*="accountLinksWrap"]');
+      if (icons) icons.after(row2);
+      else before.parentElement.insertBefore(row2, before);
+    } });
+  }
+  function closeList() {
+    const list = document.getElementById(LIST_ID);
+    if (list) list.remove();
+  }
+  function drawList(overlay, { loading = false, error = false } = {}) {
+    const tours = keptTours() || [];
+    overlay.innerHTML = listHtml({ pending: pendingTours(tours, context()), others: otherTours(tours, context()), prefs: toursPrefs(), preview: mayPreview(), loading, error });
+  }
+  async function loadList(overlay) {
+    drawList(overlay, { loading: true });
+    await toursStore.refresh();
+    if (overlay.isConnected) drawList(overlay, { error: !toursStore.data });
+  }
+  function openToursList() {
+    closeList();
+    const overlay = document.createElement("div");
+    overlay.id = LIST_ID;
+    overlay.className = "nfh-overlay nfh-tours-overlay";
+    document.body.appendChild(overlay);
+    if (keptTours() && !needsRefetch()) drawList(overlay);
+    else loadList(overlay);
+    overlay.addEventListener("click", async (event) => {
+      if (event.target === overlay) return closeList();
+      const button3 = event.target.closest("[data-nfh-tour-act]");
+      if (!button3) return;
+      const what = button3.dataset.nfhTourAct;
+      const tour = (keptTours() || []).find((t) => String(t.id) === button3.dataset.tour);
+      if (what === "list-close") return closeList();
+      if (what === "retry") return loadList(overlay);
+      if (what === "start" && tour) return startRun(tour);
+      if ((what === "snooze" || what === "dismiss") && tour) {
+        button3.disabled = true;
+        await recordProgress(tour, what === "snooze" ? "snoozed" : "dismissed", 0, what === "snooze" ? SNOOZE_HOURS.list : null);
+        drawList(overlay);
+        return drawChip();
+      }
+      if (what === "reset") {
+        button3.parentElement.innerHTML = 'Start every tour afresh? <button type="button" class="nfh-link-btn" data-nfh-tour-act="reset-yes">Start afresh</button> · <button type="button" class="nfh-link-btn" data-nfh-tour-act="reset-no">Keep my progress</button>';
+        return;
+      }
+      if (what === "reset-no") return drawList(overlay);
+      if (what === "reset-yes") {
+        button3.disabled = true;
+        button3.textContent = "Starting afresh…";
+        try {
+          await resetProgress();
+          drawList(overlay);
+          drawChip();
+        } catch (error) {
+          drawList(overlay);
+          const status = overlay.querySelector(".nfh-tours-settings__status");
+          if (status) status.textContent = `Couldn't reach ${BRAND.site}. Try again in a minute.`;
+        }
+      }
+    });
+    overlay.addEventListener("change", (event) => {
+      const pref = event.target.dataset && event.target.dataset.nfhTourPref;
+      if (!pref) return;
+      setToursPrefs({ [pref]: event.target.checked });
+      if (pref === "drafts") loadList(overlay);
+      else drawChip();
+    });
+  }
+  async function startPreview(id) {
+    const hash = hashWithoutPreview(window.location.hash);
+    history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
+    try {
+      const tour = await fetchTour(id);
+      if (tour) startRun(tour);
+    } catch (error) {
+      LogInfo("[tours] preview not available", error);
+    }
+  }
+  function maybeAutoStart() {
+    if (readRun() || !toursPrefs().on) return;
+    const tour = autoStartTour((keptTours() || []).filter((t) => !closedHere.has(t.id)), context());
+    if (!tour) return;
+    if (document.visibilityState === "visible") startRun(tour, { auto: true });
+    else document.addEventListener("visibilitychange", maybeAutoStart, { once: true });
+  }
+  function addListeners() {
+    if (listenersAdded) return;
+    listenersAdded = true;
+    toursStore.subscribe(() => {
+      drawChip();
+      maybeAutoStart();
+    });
+    window.addEventListener("scroll", schedulePosition, { capture: true, passive: true });
+    window.addEventListener("resize", schedulePosition, { passive: true });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (document.getElementById(LIST_ID)) closeList();
+      else if (shown && document.getElementById(HOST_ID)) endRun("dismissed");
+    });
+  }
+  async function initTours() {
+    if (!getApiToken()) return;
+    addListeners();
+    const previewId = previewTourId(window.location.hash);
+    if (previewId) await startPreview(previewId);
+    showRun();
+    if (needsRefetch() && !refetching && Date.now() - lastFetchTry > FETCH_RETRY_MS) {
+      lastFetchTry = Date.now();
+      refetching = toursStore.refresh().finally(() => {
+        refetching = null;
+      });
+      return;
+    }
+    drawChip();
+    maybeAutoStart();
+  }
   var CONTAINER_SELECTOR = "#faction-controls > hr";
   var CHANGE_KEY_ID = "nfh-change-key-btn";
   var CHECK_UPDATES_ID = "nfh-check-updates-btn";
@@ -3718,6 +4299,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
     return btn;
   }
+  function buildToursButton() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Tours";
+    btn.classList.add("nfh-link-btn");
+    btn.setAttribute("data-nfh-tour", "script-panel-tours");
+    btn.addEventListener("click", () => openToursList());
+    return btn;
+  }
   function isOptedInValue() {
     if (BRAND.gated) {
       return capabilities().optionalApiOptIn;
@@ -3733,6 +4323,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function buildPanel() {
     const panel3 = document.createElement("section");
     panel3.className = "nfh-panel nfh-script-panel";
+    panel3.setAttribute("data-nfh-tour", "script-panel");
     panel3.setAttribute("aria-label", BRAND.scriptPanel);
     const optedIn = isOptedInValue();
     panel3.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
@@ -3746,7 +4337,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       <a class="nfh-script-panel__optin-link" href="${escapeHtml(BRAND.url)}/user" target="_blank" rel="noopener noreferrer">Open settings</a>
     </div></div>`;
     panel3.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
-    panel3.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
+    panel3.querySelector(".nfh-script-panel__links").append(buildToursButton(), buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
     return panel3;
   }
   function init4() {
@@ -4123,9 +4714,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function decorateRow(row2) {
     const member = row2.id ? memberById(row2.id) : null;
-    const host = row2.element.querySelector('[class*="userInfoBox___"]') || row2.element.querySelector('[class*="member___"]');
+    const host2 = row2.element.querySelector('[class*="userInfoBox___"]') || row2.element.querySelector('[class*="member___"]');
     let badge = row2.element.querySelector(".nfh-kr-badge");
-    if (!member || member.kick_risk === null && hasModel() || !host) {
+    if (!member || member.kick_risk === null && hasModel() || !host2) {
       badge?.remove();
     } else {
       const { tier, text, title } = badgeHtml(member);
@@ -4138,7 +4729,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
           state4.open.has(row2.id) ? state4.open.delete(row2.id) : state4.open.add(row2.id);
           schedule(0);
         });
-        host.appendChild(badge);
+        host2.appendChild(badge);
       }
       badge.dataset.player = row2.id;
       const className = `nfh-kr-badge nfh-kr-badge--${tier}`;
@@ -4150,7 +4741,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const days = member ? daysSince(member.last_action_at) : null;
     const away = awayTier(days);
     let chip = row2.element.querySelector(".nfh-kr-away");
-    if (!away || !host) {
+    if (!away || !host2) {
       chip?.remove();
     } else {
       if (!chip) {
@@ -4163,10 +4754,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
           schedule(0);
         });
       }
-      if (badge?.isConnected && badge.parentElement === host) {
+      if (badge?.isConnected && badge.parentElement === host2) {
         if (badge.nextElementSibling !== chip) badge.after(chip);
-      } else if (chip.parentElement !== host) {
-        host.appendChild(chip);
+      } else if (chip.parentElement !== host2) {
+        host2.appendChild(chip);
       }
       const className = `nfh-kr-away nfh-kr-away--${away}`;
       const text = `${days}d off`;
@@ -4575,10 +5166,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   if (typeof document !== "undefined") document.addEventListener("nfh:oc-fine-issued", () => forgetCaches());
   var REASON_FOR_FLAG = { unqualified: "cpr_too_low", unproductive: "unproductive", underlevel: "cpr_too_high" };
-  function defaultCrimeFor(context, reasonKey, presetCrimeId = null) {
-    const reason = (context.reasons || []).find((r) => r.key === reasonKey);
+  function defaultCrimeFor(context2, reasonKey, presetCrimeId = null) {
+    const reason = (context2.reasons || []).find((r) => r.key === reasonKey);
     if (!reason || reason.crime === "never") return null;
-    const crimes = context.crimes || [];
+    const crimes = context2.crimes || [];
     if (presetCrimeId !== null && presetCrimeId !== void 0) {
       return String(presetCrimeId);
     }
@@ -4588,15 +5179,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     return null;
   }
-  function crimeChoices(context, preset = null) {
-    const choices = (context.crimes || []).map((c) => ({ id: String(c.crime_id), label: c.label }));
+  function crimeChoices(context2, preset = null) {
+    const choices = (context2.crimes || []).map((c) => ({ id: String(c.crime_id), label: c.label }));
     if (preset && preset.id && !choices.some((c) => c.id === String(preset.id))) {
       choices.unshift({ id: String(preset.id), label: `On this page · ${preset.label || "crime " + preset.id}` });
     }
     return choices;
   }
-  function quoteLine(context, reasonKey) {
-    const reason = (context.reasons || []).find((r) => r.key === reasonKey);
+  function quoteLine(context2, reasonKey) {
+    const reason = (context2.reasons || []).find((r) => r.key === reasonKey);
     return reason && reason.quote ? reason.quote.summary : "";
   }
   function bannerText(mine) {
@@ -4659,7 +5250,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return { text: out, missing: [...missing] };
   }
   var SCOPE_LABELS = { messages: "Messages", newsletter: "Newsletter", both: "Both" };
-  var button2 = (act2, label, { primary = false, id = "", kind = "", title = "", disabled = false, extra = "" } = {}) => `<button type="button" class="nfh-cw-btn${primary ? " nfh-cw-btn--primary" : ""}" data-act="${act2}"${id !== "" ? ` data-id="${escapeHtml(id)}"` : ""}${kind ? ` data-kind="${kind}"` : ""}${title ? ` title="${escapeHtml(title)}"` : ""}${disabled ? " disabled" : ""}${extra}>${label}</button>`;
+  var button2 = (act3, label, { primary = false, id = "", kind = "", title = "", disabled = false, extra = "" } = {}) => `<button type="button" class="nfh-cw-btn${primary ? " nfh-cw-btn--primary" : ""}" data-act="${act3}"${id !== "" ? ` data-id="${escapeHtml(id)}"` : ""}${kind ? ` data-kind="${kind}"` : ""}${title ? ` title="${escapeHtml(title)}"` : ""}${disabled ? " disabled" : ""}${extra}>${label}</button>`;
   var star = (pinned) => pinned ? "★" : "☆";
   function pinnedChips(list) {
     const chips = [];
@@ -4987,8 +5578,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   async function onClick5(event) {
     const target = event.target.closest("[data-act]");
     if (!target || target.disabled) return;
-    const { act: act2, id, kind } = target.dataset;
-    switch (act2) {
+    const { act: act3, id, kind } = target.dataset;
+    switch (act3) {
       case "toggle-all":
         state5.open = !state5.open;
         if (state5.open) load4();
@@ -5464,17 +6055,17 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function openFineForm(container, opts) {
     container.innerHTML = `<div class="nfh-ocf-form nfh-cw-muted">Loading…</div>`;
-    let context;
+    let context2;
     try {
       const params = new URLSearchParams({ player_id: String(opts.playerId) });
       if (opts.crime && opts.crime.id) params.set("crime_id", String(opts.crime.id));
-      context = (await api(`/oc-fines/context?${params}`)).data;
+      context2 = (await api(`/oc-fines/context?${params}`)).data;
     } catch (error) {
       container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-error">${escapeHtml(describeError2(error, `Couldn't reach ${BRAND.site}.`))}</div>`;
       return;
     }
-    const state10 = { reason: opts.reason && context.reasons.some((r) => r.key === opts.reason) ? opts.reason : "", crime: null, note: "", busy: false, error: null, issued: null };
-    state10.crime = state10.reason ? defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null) : null;
+    const state10 = { reason: opts.reason && context2.reasons.some((r) => r.key === opts.reason) ? opts.reason : "", crime: null, note: "", busy: false, error: null, issued: null };
+    state10.crime = state10.reason ? defaultCrimeFor(context2, state10.reason, opts.crime ? opts.crime.id : null) : null;
     const render11 = () => {
       if (state10.issued) {
         const fine = state10.issued;
@@ -5488,18 +6079,18 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       </div>`;
         return;
       }
-      const reason = context.reasons.find((r) => r.key === state10.reason);
-      const choices = crimeChoices(context, opts.crime);
+      const reason = context2.reasons.find((r) => r.key === state10.reason);
+      const choices = crimeChoices(context2, opts.crime);
       const crimeField = !reason || reason.crime === "never" ? reason ? `<div class="nfh-cw-muted">This reason is about not being in a crime, so it names none.</div>` : "" : `<label class="nfh-ocf-field"><span>Crime</span><select class="nfh-cw-input" data-ocf="crime">
             <option value="">None</option>
             ${choices.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === state10.crime ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}
           </select></label>`;
-      const quote = state10.reason ? quoteLine(context, state10.reason) : "";
+      const quote = state10.reason ? quoteLine(context2, state10.reason) : "";
       container.innerHTML = `<div class="nfh-ocf-form">
-      <div class="nfh-cw-muted">Fining <strong>${escapeHtml(context.player.name || opts.playerId)}</strong> in ${escapeHtml(context.faction.name)}</div>
+      <div class="nfh-cw-muted">Fining <strong>${escapeHtml(context2.player.name || opts.playerId)}</strong> in ${escapeHtml(context2.faction.name)}</div>
       <label class="nfh-ocf-field"><span>Reason</span><select class="nfh-cw-input" data-ocf="reason">
         <option value="">Choose a reason…</option>
-        ${context.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state10.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
+        ${context2.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state10.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
       </select></label>
       ${crimeField}
       <label class="nfh-ocf-field"><span>Note${reason && reason.note_required ? " (required)" : ""}</span>
@@ -5510,7 +6101,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-ocf-act="issue"${state10.busy || !state10.reason ? " disabled" : ""}>${state10.busy ? "Issuing…" : "Issue"}</button>
         <button type="button" class="nfh-cw-btn" data-ocf-act="close">Cancel</button>
       </div>
-      ${(context.record || []).length ? recordHtml(context.record) : ""}
+      ${(context2.record || []).length ? recordHtml(context2.record) : ""}
     </div>`;
     };
     const issue = async (force = false) => {
@@ -5518,7 +6109,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       state10.error = null;
       render11();
       try {
-        const payload = { player_id: Number(opts.playerId), faction_id: context.faction.id, reason: state10.reason, via: "script", details: opts.details || {} };
+        const payload = { player_id: Number(opts.playerId), faction_id: context2.faction.id, reason: state10.reason, via: "script", details: opts.details || {} };
         if (state10.crime) payload.crime_id = Number(state10.crime);
         if (state10.note.trim()) payload.note = state10.note.trim();
         if (force) payload.force = true;
@@ -5542,7 +6133,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const field = event.target.getAttribute("data-ocf");
       if (field === "reason") {
         state10.reason = event.target.value;
-        state10.crime = defaultCrimeFor(context, state10.reason, opts.crime ? opts.crime.id : null);
+        state10.crime = defaultCrimeFor(context2, state10.reason, opts.crime ? opts.crime.id : null);
         state10.forceNext = false;
         render11();
       } else if (field === "crime") {
@@ -5553,11 +6144,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (event.target.getAttribute("data-ocf") === "note") state10.note = event.target.value;
     };
     container.onclick = (event) => {
-      const act2 = event.target.closest("[data-ocf-act]");
-      if (!act2) return;
-      if (act2.getAttribute("data-ocf-act") === "issue" && !state10.busy) {
+      const act3 = event.target.closest("[data-ocf-act]");
+      if (!act3) return;
+      if (act3.getAttribute("data-ocf-act") === "issue" && !state10.busy) {
         issue(Boolean(state10.forceNext));
-      } else if (act2.getAttribute("data-ocf-act") === "close") {
+      } else if (act3.getAttribute("data-ocf-act") === "close") {
         container.innerHTML = "";
         if (opts.onClose) opts.onClose();
       }
@@ -5934,9 +6525,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const missing = staff ? stillMissing(staff.missing, state6.loanedNow) : [];
     const mine = (data.mine || []).filter((entry) => !state6.loanedNow.has(`${entry.player_id}:${entry.item_id}`));
     const unused = staff && where === "armoury" ? unusedLoans(currentLoans(staff.loans, live), staff.needs, staff.oc_item_ids) : [];
-    return { where, tab, staff, live, missing, mine, unused, show: shown(staff) };
+    return { where, tab, staff, live, missing, mine, unused, show: shown2(staff) };
   }
-  function shown(staff) {
+  function shown2(staff) {
     const show = itemShow(staff, state6.data?.faction_id);
     return { missingPanel: show.missing_panel, missingTags: show.missing_tags, retrievePanel: show.retrieve_panel, retrieveTags: show.retrieve_tags };
   }
@@ -6330,7 +6921,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const label = idleLabel(idle);
     return { tone: idle < QUIET_SECONDS ? "quiet" : "warn", text: `No OC · ${label}`, age: label, title: `You haven't been in an organized crime for ${label}. Open your faction's crimes to join one.` };
   }
-  var CHIP_ID = "nfh-oc-hint";
+  var CHIP_ID2 = "nfh-oc-hint";
   var DOT_ID = "nfh-oc-hint-dot";
   var SIDEBAR = "#nav-faction";
   var MENU_BUTTON = "#fly-out-menu-button";
@@ -6342,9 +6933,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function hintShown() {
     return getItem(PREF_KEY) !== "off";
   }
-  function setHintShown(shown2) {
-    setItem(PREF_KEY, shown2 ? "on" : "off");
-    if (shown2) initOcHint();
+  function setHintShown(shown3) {
+    setItem(PREF_KEY, shown3 ? "on" : "off");
+    if (shown3) initOcHint();
     else removeChip();
   }
   function readCache2() {
@@ -6377,7 +6968,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function removeChip() {
-    for (const id of [CHIP_ID, DOT_ID]) {
+    for (const id of [CHIP_ID2, DOT_ID]) {
       const element = document.getElementById(id);
       if (element) element.remove();
     }
@@ -6395,10 +6986,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       removeChip();
       return;
     }
-    ensureInjected({ containerSelector: SIDEBAR, isPresent: () => document.getElementById(CHIP_ID) !== null, inject: (area) => {
+    ensureInjected({ containerSelector: SIDEBAR, isPresent: () => document.getElementById(CHIP_ID2) !== null, inject: (area) => {
       const row2 = area.querySelector('[class*="areaRow"]') || area;
       const chip = document.createElement("a");
-      chip.id = CHIP_ID;
+      chip.id = CHIP_ID2;
       chip.href = CRIMES_URL;
       chip.className = `nfh-oc-hint nfh-oc-hint--${hint.tone}`;
       chip.title = hint.title;
@@ -6634,8 +7225,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   var FLAG_KINDS = [Flag.Unqualified, Flag.Unproductive, Flag.UnderLevel];
   function staffHtml(staff, after = "") {
-    const shown2 = FLAG_KINDS.filter((kind) => staff.prefs.show[kind]);
-    const summary2 = shown2.length === 0 ? "all hidden" : shown2.map((kind) => `${staff.counts[kind] || 0} ${FLAG_LABELS[kind].toLowerCase()}`).join(", ");
+    const shown3 = FLAG_KINDS.filter((kind) => staff.prefs.show[kind]);
+    const summary2 = shown3.length === 0 ? "all hidden" : shown3.map((kind) => `${staff.counts[kind] || 0} ${FLAG_LABELS[kind].toLowerCase()}`).join(", ");
     return `<span class="nfh-oc-staff"><span class="nfh-oc-bar-muted">Staff flags on this page:</span> ${escapeHtml(summary2)} ${after}</span>`;
   }
   function staffSettingsHtml(staff) {
@@ -8206,10 +8797,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   </div>`;
   }
   function renderList(retals, now, ui = {}) {
-    const shown2 = visibleRetals(retals, now);
+    const shown3 = visibleRetals(retals, now);
     const error = ui.error ? `<div class="nfh-rt-error">${escapeHtml(ui.error)}</div>` : "";
-    if (!shown2.length) return error;
-    return `<ul class="nfh-rt-list">${shown2.map((retal) => row(retal, now, ui)).join("")}</ul>${error}`;
+    if (!shown3.length) return error;
+    return `<ul class="nfh-rt-list">${shown3.map((retal) => row(retal, now, ui)).join("")}</ul>${error}`;
   }
   var MIN_CHOICES = [0, 15, 30, 60, 90, 120, MAX_MIN_SECONDS];
   function check(pref, on, label, title = "", disabled = false) {
@@ -8554,22 +9145,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   var VIEWS = [["full", "Full"], ["compact", "Compact"], ["auto", "Compact unless flagged"]];
   registerSettings(toggleSettings);
   function redrawIfOpen() {
-    const host = settingsHost();
-    if (host && !host.hidden) host.innerHTML = settingsHtml2();
+    const host2 = settingsHost();
+    if (host2 && !host2.hidden) host2.innerHTML = settingsHtml2();
   }
   onUserRoleRefreshed(redrawIfOpen);
   onPermissionsRefreshed(redrawIfOpen);
   function toggleSettings() {
-    const host = settingsHost();
-    if (!host) return;
-    if (!host.hidden) {
-      host.hidden = true;
-      host.replaceChildren();
+    const host2 = settingsHost();
+    if (!host2) return;
+    if (!host2.hidden) {
+      host2.hidden = true;
+      host2.replaceChildren();
       return;
     }
-    host.innerHTML = settingsHtml2();
-    host.hidden = false;
-    host.querySelector("select, input")?.focus();
+    host2.innerHTML = settingsHtml2();
+    host2.hidden = false;
+    host2.querySelector("select, input")?.focus();
   }
   function options(list, chosen) {
     return list.map(([value, label]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${escapeHtml(label)}</option>`).join("");
@@ -8619,10 +9210,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest('.nfh-pp-settings [data-pps="done"]')) return;
-    const host = settingsHost();
-    if (host) {
-      host.hidden = true;
-      host.replaceChildren();
+    const host2 = settingsHost();
+    if (host2) {
+      host2.hidden = true;
+      host2.replaceChildren();
     }
   });
   var profile_panel_default = { name: "profile-panel", pages: [PageType.Profile], init: updateFamily };
@@ -9010,9 +9601,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const row2 of root4.querySelectorAll('ul[id][class*="stock___"]')) {
       const stockId = Number(row2.id);
       const tags = rowTags(signalsFor(state9.data, stockId));
-      const host = row2.querySelector('[class*="nameContainer___"]') || row2.querySelector('[class*="stockName___"]');
-      if (!host) continue;
-      let element = host.querySelector(".nfh-st-tags");
+      const host2 = row2.querySelector('[class*="nameContainer___"]') || row2.querySelector('[class*="stockName___"]');
+      if (!host2) continue;
+      let element = host2.querySelector(".nfh-st-tags");
       if (!tags.length) {
         element?.remove();
         continue;
@@ -9021,7 +9612,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!element) {
         element = document.createElement("span");
         element.className = "nfh-st-tags";
-        host.appendChild(element);
+        host2.appendChild(element);
       }
       if (element.innerHTML !== html) element.innerHTML = html;
     }
@@ -9116,8 +9707,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   } };
   var initTokenCapture = null;
   var features = [profile_panel_default, faction_buttons_default, batch_pay_default, { ...chain_watch_default, requires: "chain.watch" }, { ...faction_bank_default, requires: "faction.bank" }, { ...retals_default, requires: "war.reports" }, { ...ranked_war_default, requires: "war.reports" }, { ...oc_fines_default, requires: "oc.fines" }, { ...organized_crimes_default, requires: "oc.assistant" }, { ...oc_items_default, requires: "oc.assistant" }, { ...kick_risk_default, requires: "faction.monitor" }, { ...mail_templates_default, requires: "faction.mail" }, { ...recruiting_box_default, requires: "recruiting" }, { ...stocks_default, requires: "stocks" }];
-  var stores2 = [ocConfigStore];
-  var styles_default = ':root {\n    --nfh-bg: #1a1a1a;\n    --nfh-text: #ffffff;\n    --nfh-section-bg: #2a2a2a;\n    --nfh-container-bg: #222;\n    --nfh-btn-bg: #333;\n    --nfh-btn-hover: #444;\n    --nfh-border: #444;\n    --nfh-list-key: #b0b0b0;\n    --nfh-hidden-count: #999;\n\n        --nfh-gutter: #1c1c1c;\n    --nfh-block-border: #0e0e0e;\n    --nfh-row-bg: #333;\n    --nfh-row-alt-bg: #2d2d2d;\n    --nfh-label-bg: #2a2a2a;\n    --nfh-sep: #222;\n    --nfh-sub-bg: linear-gradient(180deg, #454545 0%, #393939 100%);\n    --nfh-sub-fg: #e2e2e2;\n    --nfh-fg: #ddd;\n    --nfh-muted: #a8a8a8;\n    --nfh-link: #8cc4e8;\n    --nfh-input-bg: #262626;\n    --nfh-input-border: #4a4a4a;\n    --nfh-good: #93c947;\n    --nfh-mid: #e3a92c;\n    --nfh-low: #f07f6c;\n    --nfh-track: #1b1b1b;\n    --nfh-track-border: #0d0d0d;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #a9d95e 0%, #679b1d 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f3c552 0%, #c48510 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #f08a76 0%, #b83a2c 100%);\n    --nfh-msg-border: #151515;\n    --nfh-danger-bg: #3b2523;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #f4c1b8;\n    --nfh-info-bg: #1c3332;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #aee5e1;\n    --nfh-success-bg: #263519;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #d3eaa9;\n    --nfh-warning-bg: #3a2f14;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #f3d58a;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    --nfh-btn-fg: #eee;\n    --nfh-btn-border: #111;\n    --nfh-btn-shadow: 0 0 5px #000;\n    --nfh-tried-bg: #2e2338;\n    --nfh-tried-mark: #8a5cc2;\n    --nfh-tried-fg: #dcc8f4;\n}\n\nbody:not(.dark-mode) {\n    --nfh-bg: #f5f5f5;\n    --nfh-text: #333333;\n    --nfh-section-bg: #ffffff;\n    --nfh-container-bg: #eaeaea;\n    --nfh-btn-bg: #dddddd;\n    --nfh-btn-hover: #cccccc;\n    --nfh-border: #cccccc;\n    --nfh-list-key: #666666;\n    --nfh-hidden-count: #666666;\n\n        --nfh-gutter: #dedede;\n    --nfh-block-border: #c2c2c2;\n    --nfh-row-bg: #fff;\n    --nfh-row-alt-bg: #f6f6f6;\n    --nfh-label-bg: #f2f2f2;\n    --nfh-sep: #dcdcdc;\n    --nfh-sub-bg: linear-gradient(180deg, #fdfdfd 0%, #e3e3e3 100%);\n    --nfh-sub-fg: #333;\n    --nfh-fg: #333;\n    --nfh-muted: #666;\n    --nfh-link: #006699;\n    --nfh-input-bg: #fff;\n    --nfh-input-border: #c4c4c4;\n    --nfh-good: #3b7600;\n    --nfh-mid: #946300;\n    --nfh-low: #b8321f;\n    --nfh-track: #e4e4e4;\n    --nfh-track-border: #b9b9b9;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #9ccd4f 0%, #5c8c14 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f0bd45 0%, #b97a0a 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #ee8270 0%, #b3301f 100%);\n    --nfh-msg-border: #d2d2d2;\n    --nfh-danger-bg: #fcebe8;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #76200f;\n    --nfh-info-bg: #e2f3f2;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #0d5350;\n    --nfh-success-bg: #eef6de;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #35520a;\n    --nfh-warning-bg: #fdf3d7;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #5c4300;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #dedede 0%, #f7f7f7 25%, #cfcfcf 60%, #e7e7e7 78%, #d9d9d9 100%);\n    --nfh-btn-fg: #555;\n    --nfh-btn-border: #aaa;\n    --nfh-btn-shadow: 0 1px 0 #fff;\n    --nfh-tried-bg: #f0e6fa;\n    --nfh-tried-mark: #7b4bb5;\n    --nfh-tried-fg: #4a2a73;\n}\n\n\n.nfh-panel {\n    container-type: inline-size;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-panel__title {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    padding-right: 0 !important;\n}\n\n.nfh-panel__tools {\n    display: flex;\n    align-items: center;\n    font-weight: normal;\n}\n\n.nfh-panel__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-icon-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    min-width: 34px;\n    height: 30px;\n    padding: 0 8px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-icon-btn:hover,\n.nfh-icon-btn:focus-visible {\n    color: #fff;\n    background: rgba(255, 255, 255, 0.08);\n}\n\n.nfh-flow {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n.nfh-flow--single {\n    grid-template-columns: minmax(0, 1fr);\n}\n\n.nfh-flow__col {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    min-width: 0;\n}\n\n.nfh-flow__col:empty {\n    display: none;\n}\n\n@container (max-width: 600px) {\n    .nfh-flow {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-block__head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 0 10px;\n    border: 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n    text-align: left;\n}\n\n.nfh-block__head--toggle {\n    min-height: 34px;\n    cursor: pointer;\n}\n\n.nfh-block__head--toggle::after {\n    content: "";\n    width: 7px;\n    height: 7px;\n    margin: 0 2px 3px 6px;\n    border-right: 2px solid currentColor;\n    border-bottom: 2px solid currentColor;\n    transform: rotate(45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"]::after {\n    margin-bottom: 0;\n    transform: rotate(-45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"] {\n    border-bottom: 0;\n}\n\n.nfh-block__meta {\n    margin-left: auto;\n    font-size: 12px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-block__body {\n    padding: 8px 10px;\n}\n\n.nfh-block__actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 10px;\n    padding: 8px 10px;\n}\n\n.nfh-row {\n    display: grid;\n    grid-template-columns: 104px minmax(0, 1fr);\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-row--wide-label {\n    grid-template-columns: 150px minmax(0, 1fr);\n}\n\n.nfh-row__label {\n    padding: 6px 10px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-row__value {\n    padding: 6px 10px;\n    min-width: 0;\n    overflow-wrap: anywhere;\n}\n\n.nfh-table {\n    display: grid;\n}\n\n.nfh-table > * {\n    display: contents;\n}\n\n.nfh-table > * > * {\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n    min-width: 0;\n}\n\n.nfh-table__head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-num {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-facts {\n    display: flex;\n    flex-wrap: wrap;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-fact {\n    display: flex;\n    flex: 1 1 120px;\n    flex-direction: column;\n    padding: 7px 10px;\n    border-right: 1px solid var(--nfh-sep);\n}\n\n.nfh-fact:last-child {\n    border-right: 0;\n}\n\n.nfh-fact__label {\n    font-size: 11px;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-fact--action {\n    flex: 0 0 auto;\n    flex-direction: row;\n    align-items: center;\n}\n\n.nfh-msg {\n    display: flex;\n    border: 1px solid var(--nfh-msg-border);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-msg__mark {\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 30px;\n    color: #fff;\n}\n\n.nfh-msg__text {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 2px 12px;\n    padding: 7px 10px;\n}\n\n.nfh-msg--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); }\n.nfh-msg--danger .nfh-msg__mark { background: var(--nfh-danger-mark); }\n.nfh-msg--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); }\n.nfh-msg--info .nfh-msg__mark { background: var(--nfh-info-mark); }\n.nfh-msg--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); }\n.nfh-msg--success .nfh-msg__mark { background: var(--nfh-success-mark); }\n.nfh-msg--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); }\n.nfh-msg--warning .nfh-msg__mark { background: var(--nfh-warning-mark); }\n\n.nfh-tag {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    padding: 2px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-tag--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); border-color: var(--nfh-danger-mark); }\n.nfh-tag--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); border-color: var(--nfh-info-mark); }\n.nfh-tag--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); border-color: var(--nfh-success-mark); }\n.nfh-tag--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); border-color: var(--nfh-warning-mark); }\n\n.nfh-good { color: var(--nfh-good); }\n.nfh-mid { color: var(--nfh-mid); }\n.nfh-low { color: var(--nfh-low); }\n.nfh-muted { color: var(--nfh-muted); }\n\n.nfh-meters {\n    display: flex;\n    flex-direction: column;\n    gap: 7px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-sep);\n    border-radius: 5px;\n    background: var(--nfh-label-bg);\n}\n\n.nfh-meter {\n    display: grid;\n    grid-template-columns: 78px minmax(0, 1fr) 26px;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-meter__label {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-meter__track {\n    display: block;\n    height: 10px;\n    border: 1px solid var(--nfh-track-border);\n    border-radius: 3px;\n    background: var(--nfh-track);\n    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);\n    overflow: hidden;\n}\n\n.nfh-meter__fill {\n    display: block;\n    height: 100%;\n    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);\n}\n\n.nfh-meter__fill--good { background: var(--nfh-fill-good); }\n.nfh-meter__fill--mid { background: var(--nfh-fill-mid); }\n.nfh-meter__fill--low { background: var(--nfh-fill-low); }\n\n.nfh-meter__value {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-field__label {\n    color: var(--nfh-muted);\n}\n\n.nfh-input {\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 5px 7px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\ntextarea.nfh-input {\n    resize: vertical;\n}\n\n.nfh-link-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-link-btn:hover,\n.nfh-link-btn:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-msg .nfh-link-btn,\n.nfh-msg a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-link {\n    color: var(--nfh-link);\n}\n\n.nfh-sr-only {\n    position: absolute;\n    width: 1px;\n    height: 1px;\n    margin: -1px;\n    padding: 0;\n    overflow: hidden;\n    clip: rect(0 0 0 0);\n    white-space: nowrap;\n    border: 0;\n}\n\n.nfh-floating {\n    position: fixed;\n    z-index: 100000;\n    max-width: min(420px, calc(100vw - 16px));\n    max-height: calc(100vh - 16px);\n    overflow: auto;\n}\n\n\n.nfh-pp {\n    clear: both;\n}\n\n.nfh-pp [hidden],\n.nfh-overlay [hidden] {\n    display: none !important;\n}\n\n.nfh-pp-messages {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n    gap: 8px;\n}\n\n.nfh-pp-messages:empty {\n    display: none;\n}\n\n.nfh-panel--compact .nfh-pp-facts,\n.nfh-panel--compact .nfh-pp-flow,\n.nfh-panel--compact .nfh-pp-msg:not(.nfh-pp-msg--keep) {\n    display: none !important;\n}\n\n.nfh-pp-compact {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n}\n\n.nfh-pp-tags {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 6px;\n}\n\n.nfh-pp-tags .nfh-tag {\n    padding: 3px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-pp-line {\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-pp .nfh-block__head--toggle {\n    min-height: 34px;\n}\n\n.nfh-pp-group {\n    display: flex;\n    align-items: center;\n    min-height: 28px;\n    padding: 0 10px;\n    border-top: 6px solid var(--nfh-gutter);\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font-size: 13px;\n    font-weight: bold;\n}\n\n.nfh-pp-setting {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-pp-setting .nfh-input {\n    width: auto;\n    max-width: 60%;\n}\n\n.nfh-pp-check {\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    cursor: pointer;\n}\n\n.nfh-pp-check input {\n    flex: none;\n    width: 16px;\n    height: 16px;\n    margin: 0;\n}\n\n.nfh-pp-check__label {\n    display: block;\n}\n\n.nfh-pp-hint {\n    display: block;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-pp-categories {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n\n.nfh-pp-categories .nfh-pp-check {\n    border-bottom: 0;\n}\n\n.nfh-pp-note {\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n}\n\n\n.nfh-rn-attempts {\n    display: grid;\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;\n}\n\n.nfh-rn-attempts--unscored {\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;\n}\n\n.nfh-rn-attempt {\n    display: contents;\n}\n\n.nfh-rn-attempt > * {\n    min-width: 0;\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-attempt--head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-rn-note {\n    padding: 7px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-note:nth-child(even) {\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-rn-note-body {\n    white-space: pre-wrap;\n    overflow-wrap: anywhere;\n}\n\n.nfh-rn-meta {\n    margin-top: 3px;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-rn-actions {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n}\n\n.nfh-rn-note .nfh-rn-actions,\n.nfh-rn-form .nfh-rn-actions {\n    margin-top: 8px;\n}\n\n.nfh-rn-confirm {\n    white-space: nowrap;\n}\n\n.nfh-overlay {\n    position: fixed;\n    inset: 0;\n    z-index: 100000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 16px;\n    background: rgba(0, 0, 0, 0.6);\n}\n\n.nfh-dialog {\n    width: min(480px, 100%);\n    margin-top: 0;\n}\n\n.nfh-dialog__text p {\n    margin: 0 0 8px;\n}\n\n.nfh-dialog__list {\n    margin: 0;\n    padding-left: 18px;\n}\n\n.nfh-dialog__list li {\n    display: list-item;\n    margin-bottom: 4px;\n    list-style: disc;\n}\n\n.nfh-dialog__actions {\n    justify-content: flex-end;\n}\n\n@container (max-width: 600px) {\n    .nfh-pp-categories {\n        grid-template-columns: minmax(0, 1fr);\n    }\n\n    .nfh-pp-setting {\n        flex-direction: column;\n        align-items: stretch;\n    }\n\n    .nfh-pp-setting .nfh-input {\n        max-width: none;\n    }\n\n    .nfh-pp .nfh-block__head--toggle {\n        min-height: 38px;\n    }\n\n    .nfh-rn-attempts {\n        grid-template-columns: 84px minmax(0, 1fr) 34px auto;\n    }\n\n    .nfh-rn-attempts--unscored {\n        grid-template-columns: 84px minmax(0, 1fr) auto;\n    }\n\n    .nfh-rn-attempt > :nth-child(3) {\n        display: none;\n    }\n\n    .nfh-rs-drivers {\n        margin-left: 0;\n    }\n}\n\n\n.nfh-cw {\n    --nfh-cw-accent: var(--nfh-good);\n    --nfh-cw-warn: var(--nfh-mid);\n    --nfh-cw-muted: var(--nfh-muted);\n    --nfh-cw-empty: var(--nfh-low);\n    container-type: inline-size;\n    clear: both;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-cw [hidden] {\n    display: none !important;\n}\n\n.nfh-cw a {\n    color: var(--nfh-link);\n    text-decoration: none;\n}\n\n.nfh-cw a:hover {\n    text-decoration: underline;\n}\n\n.nfh-cw-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #e6e6e6;\n}\n\n.nfh-cw-bar a {\n    color: #e6e6e6;\n}\n\n.nfh-cw-toggle {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    padding: 0;\n    border: 0;\n    background: none;\n    color: #fff;\n    font: bold 12px Arial, Helvetica, sans-serif;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-toggle:disabled {\n    cursor: default;\n}\n\n.nfh-cw-caret {\n    display: inline-block;\n    width: 10px;\n    color: #ccc;\n}\n\n.nfh-cw-title,\n.nfh-cw-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-bar .nfh-cw-title,\n.nfh-cw-bar .nfh-cw-muted {\n    color: #c8c8c8;\n}\n\n.nfh-cw-title {\n    font-weight: normal;\n    white-space: nowrap;\n}\n\n.nfh-cw-status {\n    flex: 1;\n    min-width: 0;\n    color: #e6e6e6;\n}\n\n.nfh-cw-status[data-action] {\n    cursor: pointer;\n}\n\n.nfh-cw--attn .nfh-cw-status {\n    color: #f3d58a;\n    font-weight: bold;\n}\n\n.nfh-cw--in .nfh-cw-status {\n    color: #c5e88f;\n}\n\n.nfh-cw-need,\n.nfh-cw-error {\n    color: var(--nfh-low);\n}\n\n.nfh-cw-ok {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-bar .nfh-cw-need,\n.nfh-cw-bar .nfh-cw-error {\n    color: #ffb4a6;\n}\n\n.nfh-cw-bar .nfh-cw-ok {\n    color: #c5e88f;\n}\n\n.nfh-cw-actions,\n.nfh-cw-detail-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-cw .is-busy {\n    opacity: 0.6;\n    pointer-events: none;\n}\n\n.nfh-cw-btn,\n.nfh-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid var(--nfh-btn-border);\n    border-radius: 5px;\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    text-decoration: none;\n    cursor: pointer;\n}\n\n.nfh-cw-btn:hover,\n.nfh-cw-btn:focus-visible,\n.nfh-btn:hover,\n.nfh-btn:focus-visible {\n    filter: brightness(1.12);\n    text-decoration: none;\n}\n\n.nfh-cw-btn:disabled,\n.nfh-btn:disabled {\n    opacity: 0.55;\n    cursor: default;\n    filter: none;\n}\n\n.nfh-cw-bar .nfh-cw-btn,\n.nfh-panel__title .nfh-btn {\n    border-color: #111;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n}\n\n.nfh-cw-btn--primary,\n.nfh-btn--primary {\n    box-shadow: inset 0 0 0 1px var(--nfh-success-mark);\n}\n\n.nfh-cw a.nfh-cw-btn {\n    color: var(--nfh-btn-fg);\n}\n\n.nfh-cw-bar a.nfh-cw-btn {\n    color: #eee;\n}\n\n.nfh-cw-chip {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-bar .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-cw-chip.is-armed,\n.nfh-cw-bar .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-cw-chip:hover {\n    filter: brightness(1.15);\n}\n\n.nfh-fb {\n    container-type: inline-size;\n    clear: both;\n    margin-top: 6px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-fb[hidden],\n.nfh-fb [hidden] {\n    display: none !important;\n}\n\n.nfh-fb.is-busy {\n    opacity: 0.65;\n    pointer-events: none;\n}\n\n.nfh-fb-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n    min-height: 30px;\n    padding: 3px 6px 3px 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #e6e6e6;\n}\n\n.nfh-fb-title {\n    font: bold 12px Arial, Helvetica, sans-serif;\n    color: #fff;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    white-space: nowrap;\n}\n\n.nfh-fb-middle {\n    flex: 1 1 auto;\n    min-width: 0;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n}\n\n.nfh-fb-muted,\n.nfh-fb-meta {\n    color: #c8c8c8;\n}\n\n.nfh-fb-status {\n    font-weight: bold;\n    color: #e6e6e6;\n}\n\n.nfh-fb-status.is-claimed {\n    color: #c5e88f;\n}\n\n.nfh-fb-status.is-pending {\n    color: #f3d58a;\n}\n\n.nfh-fb-notice {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    padding: 2px 7px;\n    border-radius: 4px;\n    font-size: 11px;\n    line-height: 15px;\n}\n\n.nfh-fb-notice.is-info {\n    background: rgba(255, 255, 255, 0.12);\n    color: #e6e6e6;\n}\n\n.nfh-fb-notice.is-warn {\n    border: 1px solid #d49b38;\n    background: #3d2c10;\n    color: #ffe3a3;\n}\n\n.nfh-fb-dismiss {\n    border: 0;\n    background: none;\n    color: inherit;\n    font: bold 13px Arial, Helvetica, sans-serif;\n    line-height: 1;\n    padding: 0 2px;\n    cursor: pointer;\n}\n\n.nfh-fb-actions,\n.nfh-fb-confirm-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-fb-bar .nfh-btn,\n.nfh-fb-confirm .nfh-btn {\n    border-color: #111;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n}\n\n.nfh-fb-confirm {\n    padding: 8px 10px;\n    background: var(--nfh-row-bg);\n    border-top: 1px solid var(--nfh-block-border);\n    color: var(--nfh-fg);\n}\n\n.nfh-fb-confirm-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 12px;\n}\n\n.nfh-fb-field,\n.nfh-fb-check {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    white-space: nowrap;\n}\n\n.nfh-fb-label {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-fb-input {\n    box-sizing: border-box;\n    width: 170px;\n    max-width: 100%;\n    height: 26px;\n    padding: 0 7px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\n.nfh-fb-eta {\n    color: var(--nfh-muted);\n    font-size: 11px;\n}\n\n.nfh-fb-bar .nfh-fb-error {\n    color: #ffb4a6;\n}\n\n.nfh-fb-confirm .nfh-fb-error {\n    display: block;\n    margin-top: 6px;\n    color: var(--nfh-low);\n}\n\n@container (max-width: 440px) {\n    .nfh-fb-field {\n        flex: 1 1 100%;\n    }\n    .nfh-fb-input {\n        flex: 1 1 auto;\n        width: auto;\n    }\n}\n\n.nfh-cw-mode {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 7px;\n    border: 1px solid #4d7fa8;\n    border-radius: 4px;\n    background: #1e354a;\n    color: #d6ebff;\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-cw-mode.is-error {\n    border-color: #c25547;\n    background: #4e1e18;\n    color: #ffd8d1;\n}\n\n.nfh-cw-picker,\n.nfh-cw-settings select,\n.nfh-cw-bar select,\n.nfh-cw-input {\n    box-sizing: border-box;\n    height: 26px;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-bar select,\n.nfh-cw-bar .nfh-cw-picker {\n    max-width: 180px;\n    border-color: #111;\n    background: #2a2a2a;\n    color: #eee;\n}\n\n.nfh-cw-settings,\n.nfh-cw-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-cw-cols {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n@container (max-width: 600px) {\n    .nfh-cw-cols {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-cw-settings-row,\n.nfh-cw-footer {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-settings label,\n.nfh-cw-footer label {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    white-space: nowrap;\n}\n\n.nfh-cw-settings input[type="range"] {\n    width: 80px;\n}\n\n.nfh-cw-settings input[type="color"] {\n    width: 30px;\n    height: 22px;\n    padding: 0;\n    border: 1px solid var(--nfh-input-border);\n    background: none;\n}\n\n.nfh-cw-time {\n    width: 52px;\n    text-align: center;\n}\n\n.nfh-cw-input.is-invalid {\n    border-color: var(--nfh-low);\n}\n\n.nfh-cw-settings .nfh-cw-need,\n.nfh-cw-help {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-help {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-heading .nfh-cw-muted {\n    font: 12px Arial, Helvetica, sans-serif;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section-body {\n    padding: 8px 10px;\n}\n\n.nfh-cw-roster-row {\n    display: grid;\n    grid-template-columns: 64px 74px minmax(0, 1fr);\n    align-items: baseline;\n    gap: 8px;\n    margin: 0 -10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-cw-roster-row:first-child {\n    margin-top: -8px;\n}\n\n.nfh-cw-roster-row:last-child {\n    margin-bottom: -8px;\n    border-bottom: 0;\n}\n\n.nfh-cw-roster-when {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-roster-row.is-now .nfh-cw-roster-when {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-roster-time {\n    font-weight: bold;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-cw-people {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 14px;\n}\n\n.nfh-cw-person {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-cw-person::before {\n    content: "";\n    flex: none;\n    width: 7px;\n    height: 7px;\n    border: 1.5px solid var(--nfh-muted);\n    border-radius: 50%;\n}\n\n.nfh-cw-person--plain::before {\n    display: none;\n}\n\n.nfh-cw-person.is-present::before {\n    border-color: var(--nfh-good);\n    background: var(--nfh-good);\n}\n\n.nfh-cw-person.is-me > a,\n.nfh-cw-person.is-me > span:first-child {\n    font-weight: bold;\n}\n\n.nfh-cw-person .nfh-cw-btn {\n    height: 20px;\n    padding: 0 6px;\n    font-size: 11px;\n}\n\n.nfh-cw-tag {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-cw-tag--scheduled {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-tag--past_slot {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-cw-staff {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 8px;\n}\n\n.nfh-cw-search {\n    width: 100%;\n    height: 30px;\n}\n\n.nfh-cw-mine,\n.nfh-cw-day {\n    margin-bottom: 6px;\n}\n\n.nfh-cw-day-label {\n    display: block;\n    margin-bottom: 4px;\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));\n    gap: 4px;\n}\n\n.nfh-cw-slot {\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    padding: 3px 0;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-fg);\n    font: bold 12px Arial, Helvetica, sans-serif;\n    line-height: 14px;\n    cursor: pointer;\n}\n\n.nfh-cw-slot-fill {\n    font-size: 11px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-slot--empty .nfh-cw-slot-fill,\n.nfh-cw-slot--short .nfh-cw-slot-fill {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-cw-slot--full {\n    opacity: 0.8;\n}\n\n.nfh-cw-slot.is-now {\n    box-shadow: inset 0 0 0 2px var(--nfh-info-mark);\n}\n\n.nfh-cw-slot.is-mine {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n    opacity: 1;\n}\n\n.nfh-cw-slot.is-mine .nfh-cw-slot-fill {\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-slot.is-selected {\n    box-shadow: inset 0 0 0 2px var(--nfh-fg);\n}\n\n.nfh-cw-slot:hover {\n    filter: brightness(1.1);\n}\n\n.nfh-cw-detail {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 8px -10px -8px;\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-cw-link {\n    color: var(--nfh-link);\n}\n\n#nfh-chain-flash {\n    position: fixed;\n    inset: 0;\n    z-index: 99999;\n    pointer-events: none;\n    animation: nfh-chain-flash 2s steps(1, end) infinite;\n}\n\n@keyframes nfh-chain-flash {\n    0% { opacity: 1; }\n    50% { opacity: 0; }\n}\n\nbody.nfh-mark-wall .faction-war .members-list .your .user.name {\n    text-decoration: line-through !important;\n    cursor: not-allowed !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .user.name {\n    color: #e53935 !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n    display: inline-block;\n    animation: nfh-wall-ring 4s 0.7s ease-in-out infinite;\n}\n\n@keyframes nfh-wall-ring {\n    0%, 39%, 100% { transform: rotate(0); }\n    2% { transform: rotate(15deg); }\n    6% { transform: rotate(-15deg); color: #e53935; }\n    10% { transform: rotate(13deg); }\n    14% { transform: rotate(-12deg); }\n    18% { transform: rotate(10deg); }\n    22% { transform: rotate(-8deg); }\n    26% { transform: rotate(6deg); }\n    30% { transform: rotate(-4deg); }\n    34% { transform: rotate(2deg); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n    body.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n        animation: none;\n    }\n}\n\n\n.nfh-war-bar {\n    margin-top: 0;\n    margin-bottom: 10px;\n}\n\n.nfh-war-bar .nfh-cw-bar {\n    flex-wrap: wrap;\n    padding-top: 4px;\n    padding-bottom: 4px;\n}\n\n.nfh-war-bar label {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    cursor: pointer;\n}\n\n.nfh-war-bar .nfh-cw-status {\n    text-align: right;\n}\n\n.faction-war .members-list [data-nfh-war] {\n    position: relative !important;\n    color: transparent !important;\n}\n\n.faction-war .members-list [data-nfh-war]::after {\n    content: attr(data-nfh-war);\n    position: absolute;\n    top: 0;\n    left: 0;\n    width: calc(100% - 10px);\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    color: var(--user-status-red-color, #d83500);\n}\n\n.faction-war .members-list [data-nfh-war][data-nfh-war-tone="travel"]::after {\n    color: var(--user-status-blue-color, #2f7fb5);\n}\n\n.faction-war .members-list li[data-nfh-war-row="soon"] {\n    background-color: rgba(76, 175, 80, 0.3) !important;\n}\n\n.faction-war .members-list li[data-nfh-war-row="out"] {\n    background-color: rgba(255, 152, 0, 0.32) !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats] {\n    position: relative !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats]::after {\n    content: attr(data-nfh-war-stats);\n    position: absolute;\n    right: 6px;\n    top: 50%;\n    transform: translateY(-50%);\n    padding: 0 4px;\n    border-radius: 3px;\n    background-color: rgba(0, 0, 0, 0.45);\n    color: #fff;\n    font-size: 10px;\n    line-height: 15px;\n    pointer-events: none;\n}\n\n\n.nfh-oc-bar {\n    container-type: inline-size;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 6px;\n    margin-bottom: 10px;\n    padding: 0 0 8px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background:\n        linear-gradient(180deg, #555 0%, #333 100%) top / 100% 30px no-repeat,\n        var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-oc-bar-label {\n    order: 0;\n    flex: 1 1 auto;\n    display: flex;\n    align-items: center;\n    height: 30px;\n    padding-left: 10px;\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button {\n    order: 1;\n    margin-top: 0;\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button:last-of-type {\n    margin-right: 6px;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-label):not(.nfh-oc-bar-button)) {\n    order: 2;\n    flex: 1 1 100%;\n    box-sizing: border-box;\n    margin: 0 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-bar-text {\n    font-size: 13px;\n    line-height: 18px;\n}\n\n.nfh-oc-bar-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-bar-button {\n    flex: none;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid #111;\n    border-radius: 5px;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-button)) .nfh-oc-bar-button {\n    border-color: var(--nfh-btn-border);\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n}\n\n.nfh-oc-bar-button:hover {\n    filter: brightness(1.12);\n}\n\n.nfh-oc-min {\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-min--ok {\n    background-color: #2e7d32;\n}\n\n.nfh-oc-min--below {\n    background-color: #c62828;\n}\n\n.nfh-oc-min--filled,\n.nfh-oc-min--weight {\n    background-color: #5f6368;\n}\n\n.nfh-oc-min-weight {\n    font-weight: 400;\n    opacity: 0.85;\n}\n\n.nfh-oc-pick {\n    position: relative;\n    border-radius: 5px;\n}\n\n.nfh-oc-pick--best {\n    box-shadow: 0 0 0 2px #9c4dcc;\n}\n\n.nfh-oc-pick--good {\n    box-shadow: 0 0 0 2px #1976d2;\n}\n\n.nfh-oc-tag {\n    padding: 2px 6px;\n    border-radius: 3px 3px 0 0;\n    color: #ffffff;\n    font-size: 11px;\n    font-weight: 700;\n    line-height: 15px;\n    text-align: center;\n}\n\n.nfh-oc-pick--best > .nfh-oc-tag {\n    background-color: #6a1b9a;\n}\n\n.nfh-oc-pick--good > .nfh-oc-tag {\n    background-color: #1565c0;\n}\n\n.nfh-bp {\n    margin: 10px 0;\n}\n\n.nfh-bp a {\n    color: var(--nfh-link);\n}\n\n.nfh-bp-title {\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n}\n\n.nfh-bp-status {\n    font-weight: normal;\n}\n\n.nfh-bp-actions--bare {\n    padding: 0;\n}\n\n.nfh-bp-pad {\n    padding: 8px 10px;\n}\n\n.nfh-bp-table {\n    grid-template-columns: minmax(0, 1fr) auto;\n}\n\n.nfh-bp-block .nfh-facts + .nfh-bp-pad,\n.nfh-bp-block > .nfh-facts {\n    margin: 8px 10px 0;\n}\n\n.nfh-bp-row--settled > * {\n    color: var(--nfh-muted);\n}\n\n.nfh-bp-table:has(.nfh-table__head > :nth-child(3)) {\n    grid-template-columns: minmax(0, 1fr) auto auto;\n}\n\n.nfh-bp-who {\n    line-height: 16px;\n}\n\n.nfh-bp-source,\n.nfh-bp-choice {\n    display: flex;\n    gap: 8px;\n    align-items: flex-start;\n    padding: 6px 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    line-height: 16px;\n    cursor: pointer;\n}\n\n.nfh-bp-source input,\n.nfh-bp-choice input {\n    margin-top: 2px;\n}\n\n.nfh-bp-choices {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 0 18px;\n}\n\n.nfh-bp-choices .nfh-bp-choice {\n    border-bottom: 0;\n}\n\n.nfh-bp-links {\n    display: flex;\n    gap: 14px;\n    padding-bottom: 4px;\n}\n\n.nfh-bp-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px 14px;\n    align-items: center;\n    padding: 8px 10px;\n}\n\n.nfh-bp-pad .nfh-bp-actions {\n    padding: 8px 0 0;\n}\n\n.nfh-bp-hint {\n    margin: 6px 0 0;\n    line-height: 16px;\n}\n\n.nfh-bp-mark {\n    display: flex;\n    flex-wrap: wrap;\n    justify-content: space-between;\n    gap: 6px 12px;\n    align-items: center;\n    padding: 8px 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    line-height: 18px;\n}\n\n.nfh-bp-confirm {\n    line-height: 18px;\n}\n\n.nfh-bp-error {\n    color: var(--nfh-danger-fg);\n}\n\n@media (max-width: 600px) {\n    .nfh-bp .torn-btn,\n    .nfh-bp .nfh-btn {\n        min-height: 34px;\n    }\n}\n\n.nfh-script-panel {\n    margin: 10px 0;\n}\n\n.nfh-script-panel__version {\n    margin-left: 6px;\n    color: #c8c8c8;\n    font-weight: normal;\n    text-shadow: none;\n}\n\n.nfh-script-panel__update {\n    flex-direction: row;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-script-panel__links {\n    gap: 14px;\n}\n\n.nfh-script-panel__optin {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    margin-top: 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-script-panel__optin[hidden] {\n    display: none;\n}\n\n.nfh-script-panel__optin-badge {\n    display: inline-block;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 999px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 11px;\n    font-weight: bold;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-text {\n    flex: 1 1 220px;\n}\n\n.nfh-script-panel__optin-link {\n    color: var(--nfh-link);\n    font-weight: bold;\n    text-decoration: none;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-link:hover,\n.nfh-script-panel__optin-link:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-debug-dialog {\n    width: min(640px, 100%);\n}\n\n.nfh-debug-text {\n    height: 280px;\n    font: 11px/15px Consolas, Menlo, monospace;\n    white-space: pre;\n}\n\n.nfh-debug-reference {\n    display: inline-block;\n    width: 90px;\n    min-height: 24px;\n    padding: 2px 6px;\n    font-weight: bold;\n    letter-spacing: 0.08em;\n    color: var(--nfh-fg) !important;\n    -webkit-text-fill-color: var(--nfh-fg);\n}\n\n.nfh-debug-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    justify-content: flex-end;\n    gap: 10px 14px;\n}\n\n.nfh-debug-status {\n    flex: 1 1 auto;\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-tag > .nfh-oc-flag {\n    margin: 2px -6px -2px;\n}\n\n.nfh-oc-flags {\n    display: flex;\n    flex-direction: column;\n}\n\n.nfh-oc-flag {\n    display: block;\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-flag--unqualified {\n    background-color: #b71c1c;\n}\n\n.nfh-oc-flag--unproductive {\n    background-color: #8a5300;\n}\n\n.nfh-oc-flag--underlevel {\n    background-color: #1565c0;\n}\n\n.nfh-oc-bar-warning {\n    color: var(--nfh-low);\n}\n\n.nfh-oc-staff {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar > .nfh-oc-staff-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 0;\n    border: 0;\n    background: none;\n}\n\n.nfh-oc-settings-group {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 0 10px 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-settings-heading {\n    flex: 1 1 100%;\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    margin: 0 -10px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-settings-group > :first-child:not(.nfh-oc-settings-heading) {\n    margin-top: 8px;\n}\n\n.nfh-oc-link-button {\n    padding: 0;\n    border: none;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-oc-link-button:hover {\n    text-decoration: underline;\n}\n\n.nfh-oc-staff-option {\n    display: inline-flex;\n    align-items: center;\n    gap: 5px;\n}\n\n.nfh-oc-staff-option .nfh-oc-flag {\n    border-radius: 3px;\n}\n\n.nfh-oc-staff-number {\n    width: 56px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: inherit;\n}\n\n.nfh-oc-spawn {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar-button:disabled {\n    opacity: 0.6;\n    cursor: default;\n}\n\n.nfh-connect-banner,\n.nfh-connect-note {\n    --nfh-connect-bg: var(--nfh-warning-bg);\n    --nfh-connect-mark: var(--nfh-warning-mark);\n    --nfh-connect-fg: var(--nfh-warning-fg);\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 12px;\n    background: var(--nfh-connect-bg);\n    color: var(--nfh-connect-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-connect-banner::before,\n.nfh-connect-note::before {\n    content: "!";\n    align-self: stretch;\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 34px;\n    background: var(--nfh-connect-mark);\n    color: #fff;\n    font-weight: bold;\n}\n\n.nfh-connect-banner {\n    position: relative;\n    z-index: 99999;\n    min-height: 40px;\n    padding: 0 40px 0 0;\n    border-bottom: 1px solid var(--nfh-connect-mark);\n    font-size: 13px;\n}\n\n.nfh-connect-banner--danger {\n    --nfh-connect-bg: var(--nfh-danger-bg);\n    --nfh-connect-mark: var(--nfh-danger-mark);\n    --nfh-connect-fg: var(--nfh-danger-fg);\n}\n\n.nfh-connect-banner--ok {\n    --nfh-connect-bg: var(--nfh-success-bg);\n    --nfh-connect-mark: var(--nfh-success-mark);\n    --nfh-connect-fg: var(--nfh-success-fg);\n}\n\n.nfh-connect-banner--ok::before {\n    content: "✓";\n}\n\n.nfh-connect-text {\n    flex: 0 1 auto;\n    padding: 8px 0;\n}\n\n.nfh-connect-error {\n    display: block;\n    font-weight: bold;\n}\n\n.nfh-connect-banner .torn-btn,\n.nfh-connect-banner a.torn-btn {\n    flex: 0 0 auto;\n    text-decoration: none;\n}\n\n.nfh-connect-manual,\n.nfh-connect-note-link {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: inherit;\n    font: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-connect-dismiss {\n    position: absolute;\n    top: 50%;\n    right: 8px;\n    transform: translateY(-50%);\n    padding: 4px;\n    border: 0;\n    background: none;\n    color: inherit;\n    font-size: 20px;\n    line-height: 1;\n    cursor: pointer;\n}\n\n.nfh-connect-note {\n    margin: 6px 0;\n    padding-right: 10px;\n    border: 1px solid var(--nfh-connect-mark);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-connect-note > span {\n    padding: 7px 0;\n}\n\n.nfh-rt {\n    margin-top: 6px;\n        font-family: Arial, Helvetica, sans-serif;\n}\n\n.nfh-rt[hidden] {\n    display: none;\n}\n\n.nfh-rt-head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-rt-head .nfh-rt-muted {\n    color: #c8c8c8;\n}\n\n.nfh-rt-head .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-rt-head .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-rt [data-region="list"]:not(:empty) {\n    padding: 8px;\n}\n\n.nfh-rt [data-region][hidden] {\n    display: none;\n}\n\n\n\n.nfh-rt-settings input[type="range"] {\n    width: 90px;\n    vertical-align: middle;\n}\n\n.nfh-rt-who {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    position: relative;\n}\n\n.nfh-rt-bsp {\n    padding: 0 4px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 3px;\n    color: var(--nfh-text);\n    font-size: 11px;\n    line-height: 1.4;\n}\n\n.nfh-rt-toast {\n    font-family: Arial, Helvetica, sans-serif;\n    position: fixed;\n    left: 16px;\n    bottom: 16px;\n    z-index: 999999;\n    width: min(360px, calc(100vw - 32px));\n    margin: 0;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);\n}\n\n.nfh-rt-toast-body {\n    display: flex;\n    flex-direction: column;\n    align-items: stretch;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-rt-toast-body .nfh-rt-actions {\n    justify-content: flex-end;\n}\n\n.nfh-rt-toast--bottom-right,\n.nfh-rt-toast--middle-right,\n.nfh-rt-toast--top-right {\n    left: auto;\n    right: 16px;\n}\n\n.nfh-rt-toast--top-left,\n.nfh-rt-toast--top-center,\n.nfh-rt-toast--top-right {\n    bottom: auto;\n    top: 16px;\n}\n\n.nfh-rt-toast--middle-left,\n.nfh-rt-toast--middle-right {\n    bottom: auto;\n    top: 50%;\n    transform: translateY(-50%);\n}\n\n.nfh-rt-toast--bottom-center,\n.nfh-rt-toast--top-center {\n    left: 50%;\n    transform: translateX(-50%);\n}\n\n.nfh-rt-toast-text {\n    min-width: 0;\n}\n\n.nfh-rt-title {\n    font-weight: 700;\n}\n\n.nfh-rt-muted,\n.nfh-rt-held {\n    color: var(--nfh-cw-muted);\n}\n\n.nfh-rt-held.is-mine {\n    color: var(--nfh-cw-accent);\n    font-weight: 700;\n}\n\n.nfh-rt-list {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-rt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 12px;\n    min-height: 26px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-rt-main {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-rt .nfh-rt-name {\n    font-weight: 700;\n}\n\n.nfh-rt-tag {\n    color: var(--nfh-cw-muted);\n    font-size: 11px;\n}\n\n.nfh-rt-left {\n    font-variant-numeric: tabular-nums;\n    font-weight: 700;\n}\n\n.nfh-rt-row.is-ending .nfh-rt-left {\n    color: var(--nfh-cw-warn);\n}\n\n.nfh-rt-actions {\n    display: inline-flex;\n    gap: 6px;\n}\n\n.nfh-rt .nfh-rt-attack,\n.nfh-rt .nfh-rt-attack:hover {\n    color: var(--nfh-btn-fg);\n    text-decoration: none;\n}\n\n.nfh-rt-row.is-done {\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n}\n\n.nfh-rt-row.is-taken .nfh-rt-attack {\n    box-shadow: none;\n}\n\n.nfh-rt-warn,\n.nfh-rt-error {\n    flex-basis: 100%;\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-warning-mark);\n    border-radius: 5px;\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-rt-error {\n    margin-top: 8px;\n}\n\n.nfh-rt-warn .nfh-cw-btn {\n    margin-left: 6px;\n    text-decoration: none;\n}\n\n.nfh-rt-settings .nfh-cw-settings-row + .nfh-cw-settings-row {\n    margin-top: 6px;\n}\n\n.nfh-mt {\n    margin: 0 0 10px;\n}\n\n.nfh-mt > :not(.nfh-cw-bar) {\n    margin: 8px 8px 0;\n}\n\n.nfh-mt > :not(.nfh-cw-bar):last-child {\n    margin-bottom: 8px;\n}\n\n.nfh-mt-bar {\n    padding: 3px 6px 3px 10px;\n}\n\n.nfh-mt-title {\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-mt-pins {\n    display: flex;\n    flex: 1 1 200px;\n    flex-wrap: wrap;\n    gap: 4px;\n    min-width: 0;\n}\n\n.nfh-mt-chip {\n    max-width: 180px;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-mt-badge {\n    display: inline-block;\n    margin-right: 4px;\n    padding: 0 4px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 3px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 10px;\n    font-weight: bold;\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form,\n.nfh-mt-help {\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-mt-form input[type="text"] {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-mt-note {\n    flex-basis: 100%;\n}\n\n.nfh-mt-message {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-success-mark);\n    border-radius: 5px;\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-mt-message--warn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-message--error {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-help ul {\n    margin: 4px 0 4px 18px;\n    padding: 0;\n    list-style: disc;\n}\n\n.nfh-mt-help li {\n    display: list-item;\n}\n\n.nfh-mt-help code,\n.nfh-mt-help li code {\n    font-family: Consolas, monospace;\n    font-weight: bold;\n}\n\n.nfh-mt-all {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n}\n\n.nfh-mt-search {\n    width: 100%;\n    height: 30px;\n    box-sizing: border-box;\n}\n\n.nfh-mt-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-section > .nfh-cw-muted {\n    padding: 7px 10px;\n}\n\n.nfh-mt-heading {\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-mt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-mt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-mt-name {\n    flex: 1 1 140px;\n    min-width: 0;\n    overflow: hidden;\n    font-weight: bold;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-mt-scope {\n    white-space: nowrap;\n}\n\n.nfh-mt-foot {\n    text-align: right;\n}\n\n.nfh-oci {\n    margin: 0 0 10px;\n}\n\n.nfh-oci-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oci-mine a,\n.nfh-oci-message a {\n    color: inherit;\n    text-decoration: underline;\n}\n\n.nfh-oci-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 10px;\n    min-height: 24px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-oci-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-oci-who {\n    flex: 0 0 120px;\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-oci-what {\n    flex: 1 1 180px;\n    min-width: 0;\n}\n\n.nfh-oci-foot {\n    padding: 6px 10px;\n    background: var(--nfh-row-alt-bg);\n    font-size: 11px;\n}\n\nli.nfh-oci-row--need {\n    box-shadow: inset 4px 0 0 var(--nfh-warning-mark);\n}\n\nli.nfh-oci-row--retrieve {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\n.nfh-oci-badge {\n    display: inline-block;\n    margin-right: 5px;\n    padding: 0 6px;\n    border: 1px solid;\n    border-radius: 4px;\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 16px;\n    vertical-align: middle;\n}\n\n.nfh-oci-badge--need {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oci-badge--retrieve {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-oci-fill {\n    clear: both;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px;\n    margin: 6px 0 0;\n    padding: 4px 6px;\n    border-left: none;\n}\n\n.nfh-kr-badge {\n    margin-left: 6px;\n    padding: 0 6px;\n    border: 1px solid transparent;\n    border-radius: 9px;\n    background: none;\n    font: 700 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-badge--low {\n    width: 8px;\n    height: 8px;\n    padding: 0;\n    border-radius: 50%;\n    background-color: #7a7a7a;\n    vertical-align: middle;\n}\n\n.nfh-kr-badge--elevated {\n    border-color: #4a90c2;\n    color: #2b6f9e;\n}\n\nbody.dark-mode .nfh-kr-badge--elevated {\n    color: #8cc4ec;\n}\n\n.nfh-kr-badge--moderate {\n    background-color: #b26a00;\n    color: #fff;\n}\n\n.nfh-kr-badge--high {\n    background-color: #c0392b;\n    color: #fff;\n}\n\n.nfh-kr-away {\n    margin-left: 4px;\n    padding: 0 5px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 9px;\n    background: none;\n    color: var(--nfh-list-key);\n    font: 700 10px/14px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-away--gone {\n    border-color: #b26a00;\n    color: #8a5300;\n}\n\nbody.dark-mode .nfh-kr-away--gone {\n    color: #f0b44c;\n}\n\n.nfh-kr-detail {\n    margin: 4px 8px 8px;\n}\n\n.nfh-kr-detail-links {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n    margin-left: auto;\n}\n\n.nfh-kr-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-kr-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-kr-block > * {\n    margin: 0;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-kr-block > :last-child {\n    border-bottom: 0;\n}\n\n.nfh-kr-stats,\n.nfh-kr-missed {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 4px 16px;\n}\n\n.nfh-kr-stat--below strong {\n    color: var(--nfh-mid);\n}\n\n.nfh-kr-change--down {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-kr-change--up {\n    color: var(--nfh-good);\n    font-weight: bold;\n}\n\n.nfh-kr-kick {\n    margin: 4px 8px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-kr-kick-end {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 12px;\n    padding: 6px 10px;\n}\n\n.nfh-kr-kick-end a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-kr-kick .nfh-kr-reason {\n    display: block;\n    flex: 1 1 260px;\n    min-width: 0;\n}\n\n.nfh-kr-offer {\n    margin: 0 0 10px;\n}\n\n.nfh-kr-offer-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n}\n\n.nfh-kr-offer-body > * {\n    padding: 0;\n    border: 0;\n}\n\n.nfh-kr-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-kr-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-kr-offer-body textarea {\n    width: 100%;\n    height: auto;\n    box-sizing: border-box;\n    padding: 5px 7px;\n    resize: vertical;\n}\n\n.nfh-kr-return {\n    position: fixed;\n    top: 12px;\n    left: 50%;\n    transform: translateX(-50%);\n    z-index: 999998;\n    max-width: calc(100vw - 32px);\n    margin: 0;\n    font-size: 12px;\n    line-height: 16px;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-kr-slot {\n    outline: 3px solid var(--nfh-warning-mark);\n    outline-offset: 2px;\n    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);\n}\n\n.nfh-kr-find-note {\n    flex-basis: 100%;\n    font-weight: bold;\n}\n\n.nfh-st-bar {\n    margin: 0 0 8px;\n}\n\n.nfh-st-body {\n    padding: 8px;\n}\n\n.nfh-st-lines {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-st-lines > div {\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-st-lines > div:last-child {\n    border-bottom: 0;\n}\n\n.nfh-st-tags {\n    display: inline-flex;\n    flex-wrap: wrap;\n    gap: 3px;\n    margin-left: 6px;\n    vertical-align: middle;\n}\n\n.nfh-st-tag,\n.nfh-st-lot {\n    display: inline-block;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: bold 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-st-tag--buy {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-st-tag--sell,\n.nfh-st-lot--sell {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-st-tag--hold,\n.nfh-st-lot--hold,\n.nfh-st-lot--other {\n    font-weight: normal;\n}\n\n.nfh-st-lotline {\n    padding: 2px 8px 4px;\n    line-height: 16px;\n}\n\n.nfh-cw.nfh-st-advice {\n    margin: 6px 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    background: var(--nfh-row-bg);\n    box-shadow: none;\n}\n\n.nfh-st-buy strong {\n    color: var(--nfh-good);\n}\n\n.nfh-st-sell strong {\n    color: var(--nfh-low);\n}\n\nul.nfh-st-row--sell,\nul.nfh-st-row--sell + .nfh-st-lotline {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\na.ui-tabs-anchor.nfh-oci-tab-hint {\n    outline: 2px solid #4caf50;\n    outline-offset: -2px;\n    animation: nfh-oci-pulse 1.2s ease-in-out 3;\n}\n\n@keyframes nfh-oci-pulse {\n    50% {\n        outline-color: transparent;\n    }\n}\n\n.nfh-ocf-form {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n    font-size: 12px;\n    line-height: 16px;\n    color: var(--nfh-fg);\n}\n\n.nfh-ocf-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-ocf-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-ocf-field select,\n.nfh-ocf-field textarea {\n    width: 100%;\n    box-sizing: border-box;\n}\n\n.nfh-ocf-field textarea {\n    height: auto;\n    min-height: 50px;\n    padding: 5px 7px;\n}\n\n.nfh-ocf-quote {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n}\n\n.nfh-ocf-error {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-danger-mark);\n    border-radius: 5px;\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-ocf-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-ocf-record ul {\n    margin: 4px 0 0;\n    padding-left: 16px;\n    list-style: disc;\n}\n\n.nfh-ocf-flag-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    font-size: 11px;\n    cursor: pointer;\n}\n\n.nfh-ocf-flag-btn:hover {\n    text-decoration: underline;\n}\n\n.nfh-ocf-modal {\n    position: fixed;\n    right: 16px;\n    top: 50%;\n    transform: translateY(-50%);\n    z-index: 100000;\n    width: min(380px, calc(100vw - 32px));\n    max-height: calc(100vh - 32px);\n    overflow-y: auto;\n    border-radius: 5px;\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-modal--placed {\n    right: auto;\n    transform: none;\n}\n\n.nfh-ocf-modal__head {\n    position: sticky;\n    top: 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    min-height: 30px;\n    padding: 0 0 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    cursor: move;\n    touch-action: none;\n    user-select: none;\n}\n\n.nfh-ocf-modal__head button {\n    width: 34px;\n    height: 30px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-ocf-modal__body {\n    padding: 8px;\n}\n\n.nfh-ocf-modal__body > .nfh-ocf-form {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-ocf-banner {\n    margin: 0 0 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-banner__how {\n    white-space: pre-line;\n}\n\n.nfh-ocf-banner__end {\n    display: flex;\n    align-items: center;\n    gap: 12px;\n    padding: 0 10px;\n}\n\n.nfh-ocf-banner__end a {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-ocf-banner__end button {\n    padding: 4px;\n    border: 0;\n    background: transparent;\n    color: inherit;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-mt-options {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 14px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-option {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    cursor: pointer;\n}\n\n.nfh-mt-fines {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-fines .nfh-mt-heading {\n    min-height: 0;\n    padding: 0 4px 0 0;\n    border: 0;\n    background: none;\n    font-size: 12px;\n}\n\n.nfh-mt-chip--fine {\n    border-color: var(--nfh-danger-mark);\n}\n\n.nfh-mt-chip--match {\n    font-weight: bold;\n}\n\n.nfh-oc-idle {\n    display: flex;\n    justify-content: center;\n    gap: 3px;\n    margin-top: 4px;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-oc-idle-level,\n.nfh-oc-idle-time {\n    padding: 0 4px;\n    border-radius: 3px;\n    color: #ffffff;\n    cursor: help;\n}\n\n.nfh-oc-idle-level {\n    background-color: #6a3d9a;\n}\n\n.nfh-oc-idle-time--ok {\n    background-color: #5f6368;\n}\n\n.nfh-oc-idle-time--warn {\n    background-color: #8a5300;\n}\n\n.nfh-oc-idle-time--alert {\n    background-color: #b71c1c;\n}\n\n\n#nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {\n    position: relative;\n}\n\n.nfh-oc-hint {\n    position: absolute;\n    top: 50%;\n    right: 6px;\n    transform: translateY(-50%);\n    padding: 1px 6px;\n    border: 1px solid currentColor;\n    border-radius: 9px;\n    font-size: 10px;\n    line-height: 14px;\n    font-weight: 600;\n    white-space: nowrap;\n    text-decoration: none;\n    pointer-events: auto;\n}\n\n.nfh-oc-hint:hover {\n    text-decoration: none;\n    filter: brightness(1.1);\n}\n\n.nfh-oc-hint--quiet {\n    color: var(--nfh-list-key);\n    border-color: var(--nfh-border);\n}\n\n.nfh-oc-hint--warn {\n    color: #8a5200;\n    background-color: #fff3d6;\n    border-color: #e0a030;\n}\n\nbody.dark-mode .nfh-oc-hint--warn {\n    color: #ffc966;\n    background-color: rgba(224, 160, 48, 0.15);\n    border-color: #b07a1c;\n}\n\n#fly-out-menu-button:has(> .nfh-oc-hint-dot) {\n    position: relative;\n}\n\n.nfh-oc-hint-dot {\n    position: absolute;\n    top: 4px;\n    right: 4px;\n    width: 8px;\n    height: 8px;\n    border-radius: 50%;\n    background-color: #e0a030;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);\n    pointer-events: none;\n}\n\n[class*="area-mobile"] .nfh-oc-hint__age {\n    display: none;\n}\n\n[class*="spawnDifficulty___"]:has(> .nfh-oc-plan-badge) {\n    position: relative;\n}\n\n.nfh-oc-plan-badge {\n    position: absolute;\n    top: -6px;\n    right: -6px;\n    min-width: 16px;\n    height: 16px;\n    padding: 0 4px;\n    border-radius: 8px;\n    font: 700 10px/16px Arial, Helvetica, sans-serif;\n    text-align: center;\n    color: #fff;\n    pointer-events: none;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-oc-plan-badge--spawn {\n    background-color: #d9822b;\n}\n\n.nfh-oc-plan-badge--quiet {\n    background-color: #8a8a8a;\n}\n\n.nfh-oc-plan-badge--ok {\n    background-color: #3c8d40;\n}\n\n.nfh-oc-plan {\n    margin: 8px 0 6px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font: 12px/16px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-plan__head {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 2px 10px;\n    min-height: 30px;\n    padding: 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-oc-plan__head strong {\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-plan__head .nfh-oc-plan__muted {\n    color: #c8c8c8;\n}\n\n.nfh-oc-plan__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oc-plan__list {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-plan__muted {\n    color: var(--nfh-muted);\n    font-weight: normal;\n}\n\n.nfh-oc-plan__empty {\n    padding: 7px 10px;\n}\n\n.nfh-oc-plan__row + .nfh-oc-plan__row {\n    border-top: 1px solid var(--nfh-sep);\n}\n\n.nfh-oc-plan__row > summary {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: baseline;\n    gap: 2px 10px;\n    padding: 7px 10px;\n    cursor: pointer;\n    list-style: none;\n}\n\n.nfh-oc-plan__row > summary::-webkit-details-marker {\n    display: none;\n}\n\n.nfh-oc-plan__row > summary::after {\n    content: "▸";\n    margin-left: auto;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__row[open] > summary::after {\n    content: "▾";\n}\n\n.nfh-oc-plan__symbol {\n    width: 14px;\n    text-align: center;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__name {\n    min-width: 78px;\n    font-weight: bold;\n}\n\n.nfh-oc-plan__verdict {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 14px;\n}\n\n.nfh-oc-plan__verdict--spawn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oc-plan__verdict--ok {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-oc-plan__verdict--wait,\n.nfh-oc-plan__row--quiet .nfh-oc-plan__verdict {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__summary {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__why {\n    margin: 0;\n    padding: 6px 10px 8px 34px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n    list-style: disc;\n}\n\n.nfh-oc-plan__why li {\n    display: list-item;\n    margin: 2px 0;\n}\n\n.nfh-oc-plan__risks > summary {\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-plan__grading {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-muted);\n    font-size: 11px;\n}\n\n.nfh-oc-plan__for {\n    margin-left: 0.3em;\n    font-weight: normal;\n    font-size: 11px;\n}\n';
+  var stores2 = [ocConfigStore, toursStore];
+  var styles_default = ':root {\n    --nfh-bg: #1a1a1a;\n    --nfh-text: #ffffff;\n    --nfh-section-bg: #2a2a2a;\n    --nfh-container-bg: #222;\n    --nfh-btn-bg: #333;\n    --nfh-btn-hover: #444;\n    --nfh-border: #444;\n    --nfh-list-key: #b0b0b0;\n    --nfh-hidden-count: #999;\n\n        --nfh-gutter: #1c1c1c;\n    --nfh-block-border: #0e0e0e;\n    --nfh-row-bg: #333;\n    --nfh-row-alt-bg: #2d2d2d;\n    --nfh-label-bg: #2a2a2a;\n    --nfh-sep: #222;\n    --nfh-sub-bg: linear-gradient(180deg, #454545 0%, #393939 100%);\n    --nfh-sub-fg: #e2e2e2;\n    --nfh-fg: #ddd;\n    --nfh-muted: #a8a8a8;\n    --nfh-link: #8cc4e8;\n    --nfh-input-bg: #262626;\n    --nfh-input-border: #4a4a4a;\n    --nfh-good: #93c947;\n    --nfh-mid: #e3a92c;\n    --nfh-low: #f07f6c;\n    --nfh-track: #1b1b1b;\n    --nfh-track-border: #0d0d0d;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #a9d95e 0%, #679b1d 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f3c552 0%, #c48510 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #f08a76 0%, #b83a2c 100%);\n    --nfh-msg-border: #151515;\n    --nfh-danger-bg: #3b2523;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #f4c1b8;\n    --nfh-info-bg: #1c3332;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #aee5e1;\n    --nfh-success-bg: #263519;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #d3eaa9;\n    --nfh-warning-bg: #3a2f14;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #f3d58a;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    --nfh-btn-fg: #eee;\n    --nfh-btn-border: #111;\n    --nfh-btn-shadow: 0 0 5px #000;\n    --nfh-tried-bg: #2e2338;\n    --nfh-tried-mark: #8a5cc2;\n    --nfh-tried-fg: #dcc8f4;\n}\n\nbody:not(.dark-mode) {\n    --nfh-bg: #f5f5f5;\n    --nfh-text: #333333;\n    --nfh-section-bg: #ffffff;\n    --nfh-container-bg: #eaeaea;\n    --nfh-btn-bg: #dddddd;\n    --nfh-btn-hover: #cccccc;\n    --nfh-border: #cccccc;\n    --nfh-list-key: #666666;\n    --nfh-hidden-count: #666666;\n\n        --nfh-gutter: #dedede;\n    --nfh-block-border: #c2c2c2;\n    --nfh-row-bg: #fff;\n    --nfh-row-alt-bg: #f6f6f6;\n    --nfh-label-bg: #f2f2f2;\n    --nfh-sep: #dcdcdc;\n    --nfh-sub-bg: linear-gradient(180deg, #fdfdfd 0%, #e3e3e3 100%);\n    --nfh-sub-fg: #333;\n    --nfh-fg: #333;\n    --nfh-muted: #666;\n    --nfh-link: #006699;\n    --nfh-input-bg: #fff;\n    --nfh-input-border: #c4c4c4;\n    --nfh-good: #3b7600;\n    --nfh-mid: #946300;\n    --nfh-low: #b8321f;\n    --nfh-track: #e4e4e4;\n    --nfh-track-border: #b9b9b9;\n    --nfh-stripes: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0 4px, rgba(255, 255, 255, 0) 4px 8px);\n    --nfh-fill-good: var(--nfh-stripes), linear-gradient(180deg, #9ccd4f 0%, #5c8c14 100%);\n    --nfh-fill-mid: var(--nfh-stripes), linear-gradient(180deg, #f0bd45 0%, #b97a0a 100%);\n    --nfh-fill-low: var(--nfh-stripes), linear-gradient(180deg, #ee8270 0%, #b3301f 100%);\n    --nfh-msg-border: #d2d2d2;\n    --nfh-danger-bg: #fcebe8;\n    --nfh-danger-mark: #b83a2c;\n    --nfh-danger-fg: #76200f;\n    --nfh-info-bg: #e2f3f2;\n    --nfh-info-mark: #1d8a85;\n    --nfh-info-fg: #0d5350;\n    --nfh-success-bg: #eef6de;\n    --nfh-success-mark: #5c8c14;\n    --nfh-success-fg: #35520a;\n    --nfh-warning-bg: #fdf3d7;\n    --nfh-warning-mark: #b07d0a;\n    --nfh-warning-fg: #5c4300;\n    --nfh-btn-bg-grad: linear-gradient(180deg, #dedede 0%, #f7f7f7 25%, #cfcfcf 60%, #e7e7e7 78%, #d9d9d9 100%);\n    --nfh-btn-fg: #555;\n    --nfh-btn-border: #aaa;\n    --nfh-btn-shadow: 0 1px 0 #fff;\n    --nfh-tried-bg: #f0e6fa;\n    --nfh-tried-mark: #7b4bb5;\n    --nfh-tried-fg: #4a2a73;\n}\n\n\n.nfh-panel {\n    container-type: inline-size;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-panel__title {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    padding-right: 0 !important;\n}\n\n.nfh-panel__tools {\n    display: flex;\n    align-items: center;\n    font-weight: normal;\n}\n\n.nfh-panel__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-icon-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    min-width: 34px;\n    height: 30px;\n    padding: 0 8px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-icon-btn:hover,\n.nfh-icon-btn:focus-visible {\n    color: #fff;\n    background: rgba(255, 255, 255, 0.08);\n}\n\n.nfh-flow {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n.nfh-flow--single {\n    grid-template-columns: minmax(0, 1fr);\n}\n\n.nfh-flow__col {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    min-width: 0;\n}\n\n.nfh-flow__col:empty {\n    display: none;\n}\n\n@container (max-width: 600px) {\n    .nfh-flow {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-block__head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 0 10px;\n    border: 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n    text-align: left;\n}\n\n.nfh-block__head--toggle {\n    min-height: 34px;\n    cursor: pointer;\n}\n\n.nfh-block__head--toggle::after {\n    content: "";\n    width: 7px;\n    height: 7px;\n    margin: 0 2px 3px 6px;\n    border-right: 2px solid currentColor;\n    border-bottom: 2px solid currentColor;\n    transform: rotate(45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"]::after {\n    margin-bottom: 0;\n    transform: rotate(-45deg);\n}\n\n.nfh-block__head--toggle[aria-expanded="false"] {\n    border-bottom: 0;\n}\n\n.nfh-block__meta {\n    margin-left: auto;\n    font-size: 12px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-block__body {\n    padding: 8px 10px;\n}\n\n.nfh-block__actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 10px;\n    padding: 8px 10px;\n}\n\n.nfh-row {\n    display: grid;\n    grid-template-columns: 104px minmax(0, 1fr);\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-row--wide-label {\n    grid-template-columns: 150px minmax(0, 1fr);\n}\n\n.nfh-row__label {\n    padding: 6px 10px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-row__value {\n    padding: 6px 10px;\n    min-width: 0;\n    overflow-wrap: anywhere;\n}\n\n.nfh-table {\n    display: grid;\n}\n\n.nfh-table > * {\n    display: contents;\n}\n\n.nfh-table > * > * {\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n    min-width: 0;\n}\n\n.nfh-table__head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-num {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-facts {\n    display: flex;\n    flex-wrap: wrap;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-fact {\n    display: flex;\n    flex: 1 1 120px;\n    flex-direction: column;\n    padding: 7px 10px;\n    border-right: 1px solid var(--nfh-sep);\n}\n\n.nfh-fact:last-child {\n    border-right: 0;\n}\n\n.nfh-fact__label {\n    font-size: 11px;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-fact--action {\n    flex: 0 0 auto;\n    flex-direction: row;\n    align-items: center;\n}\n\n.nfh-msg {\n    display: flex;\n    border: 1px solid var(--nfh-msg-border);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-msg__mark {\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 30px;\n    color: #fff;\n}\n\n.nfh-msg__text {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 2px 12px;\n    padding: 7px 10px;\n}\n\n.nfh-msg--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); }\n.nfh-msg--danger .nfh-msg__mark { background: var(--nfh-danger-mark); }\n.nfh-msg--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); }\n.nfh-msg--info .nfh-msg__mark { background: var(--nfh-info-mark); }\n.nfh-msg--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); }\n.nfh-msg--success .nfh-msg__mark { background: var(--nfh-success-mark); }\n.nfh-msg--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); }\n.nfh-msg--warning .nfh-msg__mark { background: var(--nfh-warning-mark); }\n\n.nfh-tag {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    padding: 2px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-tag--danger { background: var(--nfh-danger-bg); color: var(--nfh-danger-fg); border-color: var(--nfh-danger-mark); }\n.nfh-tag--info { background: var(--nfh-info-bg); color: var(--nfh-info-fg); border-color: var(--nfh-info-mark); }\n.nfh-tag--success { background: var(--nfh-success-bg); color: var(--nfh-success-fg); border-color: var(--nfh-success-mark); }\n.nfh-tag--warning { background: var(--nfh-warning-bg); color: var(--nfh-warning-fg); border-color: var(--nfh-warning-mark); }\n\n.nfh-good { color: var(--nfh-good); }\n.nfh-mid { color: var(--nfh-mid); }\n.nfh-low { color: var(--nfh-low); }\n.nfh-muted { color: var(--nfh-muted); }\n\n.nfh-meters {\n    display: flex;\n    flex-direction: column;\n    gap: 7px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-sep);\n    border-radius: 5px;\n    background: var(--nfh-label-bg);\n}\n\n.nfh-meter {\n    display: grid;\n    grid-template-columns: 78px minmax(0, 1fr) 26px;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-meter__label {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-meter__track {\n    display: block;\n    height: 10px;\n    border: 1px solid var(--nfh-track-border);\n    border-radius: 3px;\n    background: var(--nfh-track);\n    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);\n    overflow: hidden;\n}\n\n.nfh-meter__fill {\n    display: block;\n    height: 100%;\n    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);\n}\n\n.nfh-meter__fill--good { background: var(--nfh-fill-good); }\n.nfh-meter__fill--mid { background: var(--nfh-fill-mid); }\n.nfh-meter__fill--low { background: var(--nfh-fill-low); }\n\n.nfh-meter__value {\n    text-align: right;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-field__label {\n    color: var(--nfh-muted);\n}\n\n.nfh-input {\n    box-sizing: border-box;\n    width: 100%;\n    min-height: 30px;\n    padding: 5px 7px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\ntextarea.nfh-input {\n    resize: vertical;\n}\n\n.nfh-link-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-link-btn:hover,\n.nfh-link-btn:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-msg .nfh-link-btn,\n.nfh-msg a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-link {\n    color: var(--nfh-link);\n}\n\n.nfh-sr-only {\n    position: absolute;\n    width: 1px;\n    height: 1px;\n    margin: -1px;\n    padding: 0;\n    overflow: hidden;\n    clip: rect(0 0 0 0);\n    white-space: nowrap;\n    border: 0;\n}\n\n.nfh-floating {\n    position: fixed;\n    z-index: 100000;\n    max-width: min(420px, calc(100vw - 16px));\n    max-height: calc(100vh - 16px);\n    overflow: auto;\n}\n\n\n.nfh-pp {\n    clear: both;\n}\n\n.nfh-pp [hidden],\n.nfh-overlay [hidden] {\n    display: none !important;\n}\n\n.nfh-pp-messages {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n    gap: 8px;\n}\n\n.nfh-pp-messages:empty {\n    display: none;\n}\n\n.nfh-panel--compact .nfh-pp-facts,\n.nfh-panel--compact .nfh-pp-flow,\n.nfh-panel--compact .nfh-pp-msg:not(.nfh-pp-msg--keep) {\n    display: none !important;\n}\n\n.nfh-pp-compact {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n}\n\n.nfh-pp-tags {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 6px;\n}\n\n.nfh-pp-tags .nfh-tag {\n    padding: 3px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-pp-line {\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    white-space: nowrap;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-pp .nfh-block__head--toggle {\n    min-height: 34px;\n}\n\n.nfh-pp-group {\n    display: flex;\n    align-items: center;\n    min-height: 28px;\n    padding: 0 10px;\n    border-top: 6px solid var(--nfh-gutter);\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font-size: 13px;\n    font-weight: bold;\n}\n\n.nfh-pp-setting {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 10px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-pp-setting .nfh-input {\n    width: auto;\n    max-width: 60%;\n}\n\n.nfh-pp-check {\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    padding: 8px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    cursor: pointer;\n}\n\n.nfh-pp-check input {\n    flex: none;\n    width: 16px;\n    height: 16px;\n    margin: 0;\n}\n\n.nfh-pp-check__label {\n    display: block;\n}\n\n.nfh-pp-hint {\n    display: block;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-pp-categories {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n\n.nfh-pp-categories .nfh-pp-check {\n    border-bottom: 0;\n}\n\n.nfh-pp-note {\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n}\n\n\n.nfh-rn-attempts {\n    display: grid;\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) 40px auto;\n}\n\n.nfh-rn-attempts--unscored {\n    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1.2fr) auto;\n}\n\n.nfh-rn-attempt {\n    display: contents;\n}\n\n.nfh-rn-attempt > * {\n    min-width: 0;\n    padding: 6px 8px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-attempt--head > * {\n    padding-top: 5px;\n    padding-bottom: 5px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-rn-note {\n    padding: 7px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rn-note:nth-child(even) {\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-rn-note-body {\n    white-space: pre-wrap;\n    overflow-wrap: anywhere;\n}\n\n.nfh-rn-meta {\n    margin-top: 3px;\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-rn-actions {\n    display: flex;\n    align-items: center;\n    gap: 14px;\n}\n\n.nfh-rn-note .nfh-rn-actions,\n.nfh-rn-form .nfh-rn-actions {\n    margin-top: 8px;\n}\n\n.nfh-rn-confirm {\n    white-space: nowrap;\n}\n\n.nfh-overlay {\n    position: fixed;\n    inset: 0;\n    z-index: 100000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 16px;\n    background: rgba(0, 0, 0, 0.6);\n}\n\n.nfh-dialog {\n    width: min(480px, 100%);\n    margin-top: 0;\n}\n\n.nfh-dialog__text p {\n    margin: 0 0 8px;\n}\n\n.nfh-dialog__list {\n    margin: 0;\n    padding-left: 18px;\n}\n\n.nfh-dialog__list li {\n    display: list-item;\n    margin-bottom: 4px;\n    list-style: disc;\n}\n\n.nfh-dialog__actions {\n    justify-content: flex-end;\n}\n\n@container (max-width: 600px) {\n    .nfh-pp-categories {\n        grid-template-columns: minmax(0, 1fr);\n    }\n\n    .nfh-pp-setting {\n        flex-direction: column;\n        align-items: stretch;\n    }\n\n    .nfh-pp-setting .nfh-input {\n        max-width: none;\n    }\n\n    .nfh-pp .nfh-block__head--toggle {\n        min-height: 38px;\n    }\n\n    .nfh-rn-attempts {\n        grid-template-columns: 84px minmax(0, 1fr) 34px auto;\n    }\n\n    .nfh-rn-attempts--unscored {\n        grid-template-columns: 84px minmax(0, 1fr) auto;\n    }\n\n    .nfh-rn-attempt > :nth-child(3) {\n        display: none;\n    }\n\n    .nfh-rs-drivers {\n        margin-left: 0;\n    }\n}\n\n\n.nfh-cw {\n    --nfh-cw-accent: var(--nfh-good);\n    --nfh-cw-warn: var(--nfh-mid);\n    --nfh-cw-muted: var(--nfh-muted);\n    --nfh-cw-empty: var(--nfh-low);\n    container-type: inline-size;\n    clear: both;\n    margin-top: 10px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-cw [hidden] {\n    display: none !important;\n}\n\n.nfh-cw a {\n    color: var(--nfh-link);\n    text-decoration: none;\n}\n\n.nfh-cw a:hover {\n    text-decoration: underline;\n}\n\n.nfh-cw-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #e6e6e6;\n}\n\n.nfh-cw-bar a {\n    color: #e6e6e6;\n}\n\n.nfh-cw-toggle {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    padding: 0;\n    border: 0;\n    background: none;\n    color: #fff;\n    font: bold 12px Arial, Helvetica, sans-serif;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-toggle:disabled {\n    cursor: default;\n}\n\n.nfh-cw-caret {\n    display: inline-block;\n    width: 10px;\n    color: #ccc;\n}\n\n.nfh-cw-title,\n.nfh-cw-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-bar .nfh-cw-title,\n.nfh-cw-bar .nfh-cw-muted {\n    color: #c8c8c8;\n}\n\n.nfh-cw-title {\n    font-weight: normal;\n    white-space: nowrap;\n}\n\n.nfh-cw-status {\n    flex: 1;\n    min-width: 0;\n    color: #e6e6e6;\n}\n\n.nfh-cw-status[data-action] {\n    cursor: pointer;\n}\n\n.nfh-cw--attn .nfh-cw-status {\n    color: #f3d58a;\n    font-weight: bold;\n}\n\n.nfh-cw--in .nfh-cw-status {\n    color: #c5e88f;\n}\n\n.nfh-cw-need,\n.nfh-cw-error {\n    color: var(--nfh-low);\n}\n\n.nfh-cw-ok {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-bar .nfh-cw-need,\n.nfh-cw-bar .nfh-cw-error {\n    color: #ffb4a6;\n}\n\n.nfh-cw-bar .nfh-cw-ok {\n    color: #c5e88f;\n}\n\n.nfh-cw-actions,\n.nfh-cw-detail-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-cw .is-busy {\n    opacity: 0.6;\n    pointer-events: none;\n}\n\n.nfh-cw-btn,\n.nfh-btn {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid var(--nfh-btn-border);\n    border-radius: 5px;\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    text-decoration: none;\n    cursor: pointer;\n}\n\n.nfh-cw-btn:hover,\n.nfh-cw-btn:focus-visible,\n.nfh-btn:hover,\n.nfh-btn:focus-visible {\n    filter: brightness(1.12);\n    text-decoration: none;\n}\n\n.nfh-cw-btn:disabled,\n.nfh-btn:disabled {\n    opacity: 0.55;\n    cursor: default;\n    filter: none;\n}\n\n.nfh-cw-bar .nfh-cw-btn,\n.nfh-panel__title .nfh-btn {\n    border-color: #111;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n}\n\n.nfh-cw-btn--primary,\n.nfh-btn--primary {\n    box-shadow: inset 0 0 0 1px var(--nfh-success-mark);\n}\n\n.nfh-cw a.nfh-cw-btn {\n    color: var(--nfh-btn-fg);\n}\n\n.nfh-cw-bar a.nfh-cw-btn {\n    color: #eee;\n}\n\n.nfh-cw-chip {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-cw-bar .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-cw-chip.is-armed,\n.nfh-cw-bar .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-cw-chip:hover {\n    filter: brightness(1.15);\n}\n\n.nfh-fb {\n    container-type: inline-size;\n    clear: both;\n    margin-top: 6px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-fb[hidden],\n.nfh-fb [hidden] {\n    display: none !important;\n}\n\n.nfh-fb.is-busy {\n    opacity: 0.65;\n    pointer-events: none;\n}\n\n.nfh-fb-bar {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n    min-height: 30px;\n    padding: 3px 6px 3px 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #e6e6e6;\n}\n\n.nfh-fb-title {\n    font: bold 12px Arial, Helvetica, sans-serif;\n    color: #fff;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    white-space: nowrap;\n}\n\n.nfh-fb-middle {\n    flex: 1 1 auto;\n    min-width: 0;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 8px;\n}\n\n.nfh-fb-muted,\n.nfh-fb-meta {\n    color: #c8c8c8;\n}\n\n.nfh-fb-status {\n    font-weight: bold;\n    color: #e6e6e6;\n}\n\n.nfh-fb-status.is-claimed {\n    color: #c5e88f;\n}\n\n.nfh-fb-status.is-pending {\n    color: #f3d58a;\n}\n\n.nfh-fb-notice {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    padding: 2px 7px;\n    border-radius: 4px;\n    font-size: 11px;\n    line-height: 15px;\n}\n\n.nfh-fb-notice.is-info {\n    background: rgba(255, 255, 255, 0.12);\n    color: #e6e6e6;\n}\n\n.nfh-fb-notice.is-warn {\n    border: 1px solid #d49b38;\n    background: #3d2c10;\n    color: #ffe3a3;\n}\n\n.nfh-fb-dismiss {\n    border: 0;\n    background: none;\n    color: inherit;\n    font: bold 13px Arial, Helvetica, sans-serif;\n    line-height: 1;\n    padding: 0 2px;\n    cursor: pointer;\n}\n\n.nfh-fb-actions,\n.nfh-fb-confirm-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-fb-bar .nfh-btn,\n.nfh-fb-confirm .nfh-btn {\n    border-color: #111;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n}\n\n.nfh-fb-confirm {\n    padding: 8px 10px;\n    background: var(--nfh-row-bg);\n    border-top: 1px solid var(--nfh-block-border);\n    color: var(--nfh-fg);\n}\n\n.nfh-fb-confirm-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 12px;\n}\n\n.nfh-fb-field,\n.nfh-fb-check {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    white-space: nowrap;\n}\n\n.nfh-fb-label {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-fb-input {\n    box-sizing: border-box;\n    width: 170px;\n    max-width: 100%;\n    height: 26px;\n    padding: 0 7px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\n.nfh-fb-eta {\n    color: var(--nfh-muted);\n    font-size: 11px;\n}\n\n.nfh-fb-bar .nfh-fb-error {\n    color: #ffb4a6;\n}\n\n.nfh-fb-confirm .nfh-fb-error {\n    display: block;\n    margin-top: 6px;\n    color: var(--nfh-low);\n}\n\n@container (max-width: 440px) {\n    .nfh-fb-field {\n        flex: 1 1 100%;\n    }\n    .nfh-fb-input {\n        flex: 1 1 auto;\n        width: auto;\n    }\n}\n\n.nfh-cw-mode {\n    display: inline-flex;\n    align-items: center;\n    height: 22px;\n    padding: 0 7px;\n    border: 1px solid #4d7fa8;\n    border-radius: 4px;\n    background: #1e354a;\n    color: #d6ebff;\n    font: 11px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-cw-mode.is-error {\n    border-color: #c25547;\n    background: #4e1e18;\n    color: #ffd8d1;\n}\n\n.nfh-cw-picker,\n.nfh-cw-settings select,\n.nfh-cw-bar select,\n.nfh-cw-input {\n    box-sizing: border-box;\n    height: 26px;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: 12px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-bar select,\n.nfh-cw-bar .nfh-cw-picker {\n    max-width: 180px;\n    border-color: #111;\n    background: #2a2a2a;\n    color: #eee;\n}\n\n.nfh-cw-settings,\n.nfh-cw-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n    background: var(--nfh-gutter);\n}\n\n.nfh-cw-cols {\n    display: grid;\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px;\n    align-items: start;\n}\n\n@container (max-width: 600px) {\n    .nfh-cw-cols {\n        grid-template-columns: minmax(0, 1fr);\n    }\n}\n\n.nfh-cw-settings-row,\n.nfh-cw-footer {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-settings label,\n.nfh-cw-footer label {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    white-space: nowrap;\n}\n\n.nfh-cw-settings input[type="range"] {\n    width: 80px;\n}\n\n.nfh-cw-settings input[type="color"] {\n    width: 30px;\n    height: 22px;\n    padding: 0;\n    border: 1px solid var(--nfh-input-border);\n    background: none;\n}\n\n.nfh-cw-time {\n    width: 52px;\n    text-align: center;\n}\n\n.nfh-cw-input.is-invalid {\n    border-color: var(--nfh-low);\n}\n\n.nfh-cw-settings .nfh-cw-need,\n.nfh-cw-help {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-help {\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-cw-heading {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-cw-heading .nfh-cw-muted {\n    font: 12px Arial, Helvetica, sans-serif;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-section-body {\n    padding: 8px 10px;\n}\n\n.nfh-cw-roster-row {\n    display: grid;\n    grid-template-columns: 64px 74px minmax(0, 1fr);\n    align-items: baseline;\n    gap: 8px;\n    margin: 0 -10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-cw-roster-row:first-child {\n    margin-top: -8px;\n}\n\n.nfh-cw-roster-row:last-child {\n    margin-bottom: -8px;\n    border-bottom: 0;\n}\n\n.nfh-cw-roster-when {\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-roster-row.is-now .nfh-cw-roster-when {\n    color: var(--nfh-good);\n}\n\n.nfh-cw-roster-time {\n    font-weight: bold;\n    font-variant-numeric: tabular-nums;\n}\n\n.nfh-cw-people {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 14px;\n}\n\n.nfh-cw-person {\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-cw-person::before {\n    content: "";\n    flex: none;\n    width: 7px;\n    height: 7px;\n    border: 1.5px solid var(--nfh-muted);\n    border-radius: 50%;\n}\n\n.nfh-cw-person--plain::before {\n    display: none;\n}\n\n.nfh-cw-person.is-present::before {\n    border-color: var(--nfh-good);\n    background: var(--nfh-good);\n}\n\n.nfh-cw-person.is-me > a,\n.nfh-cw-person.is-me > span:first-child {\n    font-weight: bold;\n}\n\n.nfh-cw-person .nfh-cw-btn {\n    height: 20px;\n    padding: 0 6px;\n    font-size: 11px;\n}\n\n.nfh-cw-tag {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-cw-tag--scheduled {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-tag--past_slot {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-cw-staff {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin-top: 8px;\n}\n\n.nfh-cw-search {\n    width: 100%;\n    height: 30px;\n}\n\n.nfh-cw-mine,\n.nfh-cw-day {\n    margin-bottom: 6px;\n}\n\n.nfh-cw-day-label {\n    display: block;\n    margin-bottom: 4px;\n    color: var(--nfh-muted);\n    font-weight: bold;\n}\n\n.nfh-cw-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));\n    gap: 4px;\n}\n\n.nfh-cw-slot {\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    padding: 3px 0;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-label-bg);\n    color: var(--nfh-fg);\n    font: bold 12px Arial, Helvetica, sans-serif;\n    line-height: 14px;\n    cursor: pointer;\n}\n\n.nfh-cw-slot-fill {\n    font-size: 11px;\n    font-weight: normal;\n    color: var(--nfh-muted);\n}\n\n.nfh-cw-slot--empty .nfh-cw-slot-fill,\n.nfh-cw-slot--short .nfh-cw-slot-fill {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-cw-slot--full {\n    opacity: 0.8;\n}\n\n.nfh-cw-slot.is-now {\n    box-shadow: inset 0 0 0 2px var(--nfh-info-mark);\n}\n\n.nfh-cw-slot.is-mine {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n    opacity: 1;\n}\n\n.nfh-cw-slot.is-mine .nfh-cw-slot-fill {\n    color: var(--nfh-success-fg);\n}\n\n.nfh-cw-slot.is-selected {\n    box-shadow: inset 0 0 0 2px var(--nfh-fg);\n}\n\n.nfh-cw-slot:hover {\n    filter: brightness(1.1);\n}\n\n.nfh-cw-detail {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 8px -10px -8px;\n    padding: 8px 10px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n}\n\n.nfh-cw-link {\n    color: var(--nfh-link);\n}\n\n#nfh-chain-flash {\n    position: fixed;\n    inset: 0;\n    z-index: 99999;\n    pointer-events: none;\n    animation: nfh-chain-flash 2s steps(1, end) infinite;\n}\n\n@keyframes nfh-chain-flash {\n    0% { opacity: 1; }\n    50% { opacity: 0; }\n}\n\nbody.nfh-mark-wall .faction-war .members-list .your .user.name {\n    text-decoration: line-through !important;\n    cursor: not-allowed !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .user.name {\n    color: #e53935 !important;\n}\n\nbody.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n    display: inline-block;\n    animation: nfh-wall-ring 4s 0.7s ease-in-out infinite;\n}\n\n@keyframes nfh-wall-ring {\n    0%, 39%, 100% { transform: rotate(0); }\n    2% { transform: rotate(15deg); }\n    6% { transform: rotate(-15deg); color: #e53935; }\n    10% { transform: rotate(13deg); }\n    14% { transform: rotate(-12deg); }\n    18% { transform: rotate(10deg); }\n    22% { transform: rotate(-8deg); }\n    26% { transform: rotate(6deg); }\n    30% { transform: rotate(-4deg); }\n    34% { transform: rotate(2deg); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n    body.nfh-mark-wall .faction-war .members-list .enemy .attack a {\n        animation: none;\n    }\n}\n\n\n.nfh-war-bar {\n    margin-top: 0;\n    margin-bottom: 10px;\n}\n\n.nfh-war-bar .nfh-cw-bar {\n    flex-wrap: wrap;\n    padding-top: 4px;\n    padding-bottom: 4px;\n}\n\n.nfh-war-bar label {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    cursor: pointer;\n}\n\n.nfh-war-bar .nfh-cw-status {\n    text-align: right;\n}\n\n.faction-war .members-list [data-nfh-war] {\n    position: relative !important;\n    color: transparent !important;\n}\n\n.faction-war .members-list [data-nfh-war]::after {\n    content: attr(data-nfh-war);\n    position: absolute;\n    top: 0;\n    left: 0;\n    width: calc(100% - 10px);\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    white-space: nowrap;\n    font-variant-numeric: tabular-nums;\n    color: var(--user-status-red-color, #d83500);\n}\n\n.faction-war .members-list [data-nfh-war][data-nfh-war-tone="travel"]::after {\n    color: var(--user-status-blue-color, #2f7fb5);\n}\n\n.faction-war .members-list li[data-nfh-war-row="soon"] {\n    background-color: rgba(76, 175, 80, 0.3) !important;\n}\n\n.faction-war .members-list li[data-nfh-war-row="out"] {\n    background-color: rgba(255, 152, 0, 0.32) !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats] {\n    position: relative !important;\n}\n\n.faction-war .members-list [data-nfh-war-stats]::after {\n    content: attr(data-nfh-war-stats);\n    position: absolute;\n    right: 6px;\n    top: 50%;\n    transform: translateY(-50%);\n    padding: 0 4px;\n    border-radius: 3px;\n    background-color: rgba(0, 0, 0, 0.45);\n    color: #fff;\n    font-size: 10px;\n    line-height: 15px;\n    pointer-events: none;\n}\n\n\n.nfh-oc-bar {\n    container-type: inline-size;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 6px;\n    margin-bottom: 10px;\n    padding: 0 0 8px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background:\n        linear-gradient(180deg, #555 0%, #333 100%) top / 100% 30px no-repeat,\n        var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-oc-bar-label {\n    order: 0;\n    flex: 1 1 auto;\n    display: flex;\n    align-items: center;\n    height: 30px;\n    padding-left: 10px;\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button {\n    order: 1;\n    margin-top: 0;\n}\n\n.nfh-oc-bar > .nfh-oc-bar-button:last-of-type {\n    margin-right: 6px;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-label):not(.nfh-oc-bar-button)) {\n    order: 2;\n    flex: 1 1 100%;\n    box-sizing: border-box;\n    margin: 0 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-bar-text {\n    font-size: 13px;\n    line-height: 18px;\n}\n\n.nfh-oc-bar-muted {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-bar-button {\n    flex: none;\n    box-sizing: border-box;\n    height: 24px;\n    padding: 0 9px;\n    border: 1px solid #111;\n    border-radius: 5px;\n    background: linear-gradient(180deg, #111 0%, #555 25%, #333 60%, #333 78%, #111 100%);\n    color: #eee;\n    text-shadow: 0 0 5px #000;\n    font: 13px "Fjalla One", Arial, sans-serif;\n    letter-spacing: 0.02em;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-oc-bar > :where(:not(.nfh-oc-bar-button)) .nfh-oc-bar-button {\n    border-color: var(--nfh-btn-border);\n    background: var(--nfh-btn-bg-grad);\n    color: var(--nfh-btn-fg);\n    text-shadow: var(--nfh-btn-shadow);\n}\n\n.nfh-oc-bar-button:hover {\n    filter: brightness(1.12);\n}\n\n.nfh-oc-min {\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-min--ok {\n    background-color: #2e7d32;\n}\n\n.nfh-oc-min--below {\n    background-color: #c62828;\n}\n\n.nfh-oc-min--filled,\n.nfh-oc-min--weight {\n    background-color: #5f6368;\n}\n\n.nfh-oc-min-weight {\n    font-weight: 400;\n    opacity: 0.85;\n}\n\n.nfh-oc-pick {\n    position: relative;\n    border-radius: 5px;\n}\n\n.nfh-oc-pick--best {\n    box-shadow: 0 0 0 2px #9c4dcc;\n}\n\n.nfh-oc-pick--good {\n    box-shadow: 0 0 0 2px #1976d2;\n}\n\n.nfh-oc-tag {\n    padding: 2px 6px;\n    border-radius: 3px 3px 0 0;\n    color: #ffffff;\n    font-size: 11px;\n    font-weight: 700;\n    line-height: 15px;\n    text-align: center;\n}\n\n.nfh-oc-pick--best > .nfh-oc-tag {\n    background-color: #6a1b9a;\n}\n\n.nfh-oc-pick--good > .nfh-oc-tag {\n    background-color: #1565c0;\n}\n\n.nfh-bp {\n    margin: 10px 0;\n}\n\n.nfh-bp a {\n    color: var(--nfh-link);\n}\n\n.nfh-bp-title {\n    min-width: 0;\n    overflow: hidden;\n    white-space: nowrap;\n    text-overflow: ellipsis;\n}\n\n.nfh-bp-status {\n    font-weight: normal;\n}\n\n.nfh-bp-actions--bare {\n    padding: 0;\n}\n\n.nfh-bp-pad {\n    padding: 8px 10px;\n}\n\n.nfh-bp-table {\n    grid-template-columns: minmax(0, 1fr) auto;\n}\n\n.nfh-bp-block .nfh-facts + .nfh-bp-pad,\n.nfh-bp-block > .nfh-facts {\n    margin: 8px 10px 0;\n}\n\n.nfh-bp-row--settled > * {\n    color: var(--nfh-muted);\n}\n\n.nfh-bp-table:has(.nfh-table__head > :nth-child(3)) {\n    grid-template-columns: minmax(0, 1fr) auto auto;\n}\n\n.nfh-bp-who {\n    line-height: 16px;\n}\n\n.nfh-bp-source,\n.nfh-bp-choice {\n    display: flex;\n    gap: 8px;\n    align-items: flex-start;\n    padding: 6px 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    line-height: 16px;\n    cursor: pointer;\n}\n\n.nfh-bp-source input,\n.nfh-bp-choice input {\n    margin-top: 2px;\n}\n\n.nfh-bp-choices {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 0 18px;\n}\n\n.nfh-bp-choices .nfh-bp-choice {\n    border-bottom: 0;\n}\n\n.nfh-bp-links {\n    display: flex;\n    gap: 14px;\n    padding-bottom: 4px;\n}\n\n.nfh-bp-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 8px 14px;\n    align-items: center;\n    padding: 8px 10px;\n}\n\n.nfh-bp-pad .nfh-bp-actions {\n    padding: 8px 0 0;\n}\n\n.nfh-bp-hint {\n    margin: 6px 0 0;\n    line-height: 16px;\n}\n\n.nfh-bp-mark {\n    display: flex;\n    flex-wrap: wrap;\n    justify-content: space-between;\n    gap: 6px 12px;\n    align-items: center;\n    padding: 8px 0;\n    border-bottom: 1px solid var(--nfh-sep);\n    line-height: 18px;\n}\n\n.nfh-bp-confirm {\n    line-height: 18px;\n}\n\n.nfh-bp-error {\n    color: var(--nfh-danger-fg);\n}\n\n@media (max-width: 600px) {\n    .nfh-bp .torn-btn,\n    .nfh-bp .nfh-btn {\n        min-height: 34px;\n    }\n}\n\n.nfh-script-panel {\n    margin: 10px 0;\n}\n\n.nfh-script-panel__version {\n    margin-left: 6px;\n    color: #c8c8c8;\n    font-weight: normal;\n    text-shadow: none;\n}\n\n.nfh-script-panel__update {\n    flex-direction: row;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n}\n\n.nfh-script-panel__links {\n    gap: 14px;\n}\n\n.nfh-script-panel__optin {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    margin-top: 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-script-panel__optin[hidden] {\n    display: none;\n}\n\n.nfh-script-panel__optin-badge {\n    display: inline-block;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 999px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 11px;\n    font-weight: bold;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-text {\n    flex: 1 1 220px;\n}\n\n.nfh-script-panel__optin-link {\n    color: var(--nfh-link);\n    font-weight: bold;\n    text-decoration: none;\n    white-space: nowrap;\n}\n\n.nfh-script-panel__optin-link:hover,\n.nfh-script-panel__optin-link:focus-visible {\n    text-decoration: underline;\n}\n\n.nfh-debug-dialog {\n    width: min(640px, 100%);\n}\n\n.nfh-debug-text {\n    height: 280px;\n    font: 11px/15px Consolas, Menlo, monospace;\n    white-space: pre;\n}\n\n.nfh-debug-reference {\n    display: inline-block;\n    width: 90px;\n    min-height: 24px;\n    padding: 2px 6px;\n    font-weight: bold;\n    letter-spacing: 0.08em;\n    color: var(--nfh-fg) !important;\n    -webkit-text-fill-color: var(--nfh-fg);\n}\n\n.nfh-debug-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    justify-content: flex-end;\n    gap: 10px 14px;\n}\n\n.nfh-debug-status {\n    flex: 1 1 auto;\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-tag > .nfh-oc-flag {\n    margin: 2px -6px -2px;\n}\n\n.nfh-oc-flags {\n    display: flex;\n    flex-direction: column;\n}\n\n.nfh-oc-flag {\n    display: block;\n    padding: 0 4px;\n    color: #ffffff;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    text-align: center;\n    white-space: nowrap;\n}\n\n.nfh-oc-flag--unqualified {\n    background-color: #b71c1c;\n}\n\n.nfh-oc-flag--unproductive {\n    background-color: #8a5300;\n}\n\n.nfh-oc-flag--underlevel {\n    background-color: #1565c0;\n}\n\n.nfh-oc-bar-warning {\n    color: var(--nfh-low);\n}\n\n.nfh-oc-staff {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar > .nfh-oc-staff-panel {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 0;\n    border: 0;\n    background: none;\n}\n\n.nfh-oc-settings-group {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 14px;\n    padding: 0 10px 8px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-settings-heading {\n    flex: 1 1 100%;\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    margin: 0 -10px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-settings-group > :first-child:not(.nfh-oc-settings-heading) {\n    margin-top: 8px;\n}\n\n.nfh-oc-link-button {\n    padding: 0;\n    border: none;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    cursor: pointer;\n}\n\n.nfh-oc-link-button:hover {\n    text-decoration: underline;\n}\n\n.nfh-oc-staff-option {\n    display: inline-flex;\n    align-items: center;\n    gap: 5px;\n}\n\n.nfh-oc-staff-option .nfh-oc-flag {\n    border-radius: 3px;\n}\n\n.nfh-oc-staff-number {\n    width: 56px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-input-border);\n    border-radius: 4px;\n    background: var(--nfh-input-bg);\n    color: var(--nfh-fg);\n    font: inherit;\n}\n\n.nfh-oc-spawn {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n}\n\n.nfh-oc-bar-button:disabled {\n    opacity: 0.6;\n    cursor: default;\n}\n\n.nfh-connect-banner,\n.nfh-connect-note {\n    --nfh-connect-bg: var(--nfh-warning-bg);\n    --nfh-connect-mark: var(--nfh-warning-mark);\n    --nfh-connect-fg: var(--nfh-warning-fg);\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 12px;\n    background: var(--nfh-connect-bg);\n    color: var(--nfh-connect-fg);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-connect-banner::before,\n.nfh-connect-note::before {\n    content: "!";\n    align-self: stretch;\n    display: flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    width: 34px;\n    background: var(--nfh-connect-mark);\n    color: #fff;\n    font-weight: bold;\n}\n\n.nfh-connect-banner {\n    position: relative;\n    z-index: 99999;\n    min-height: 40px;\n    padding: 0 40px 0 0;\n    border-bottom: 1px solid var(--nfh-connect-mark);\n    font-size: 13px;\n}\n\n.nfh-connect-banner--danger {\n    --nfh-connect-bg: var(--nfh-danger-bg);\n    --nfh-connect-mark: var(--nfh-danger-mark);\n    --nfh-connect-fg: var(--nfh-danger-fg);\n}\n\n.nfh-connect-banner--ok {\n    --nfh-connect-bg: var(--nfh-success-bg);\n    --nfh-connect-mark: var(--nfh-success-mark);\n    --nfh-connect-fg: var(--nfh-success-fg);\n}\n\n.nfh-connect-banner--ok::before {\n    content: "✓";\n}\n\n.nfh-connect-text {\n    flex: 0 1 auto;\n    padding: 8px 0;\n}\n\n.nfh-connect-error {\n    display: block;\n    font-weight: bold;\n}\n\n.nfh-connect-banner .torn-btn,\n.nfh-connect-banner a.torn-btn {\n    flex: 0 0 auto;\n    text-decoration: none;\n}\n\n.nfh-connect-manual,\n.nfh-connect-note-link {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: inherit;\n    font: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-connect-dismiss {\n    position: absolute;\n    top: 50%;\n    right: 8px;\n    transform: translateY(-50%);\n    padding: 4px;\n    border: 0;\n    background: none;\n    color: inherit;\n    font-size: 20px;\n    line-height: 1;\n    cursor: pointer;\n}\n\n.nfh-connect-note {\n    margin: 6px 0;\n    padding-right: 10px;\n    border: 1px solid var(--nfh-connect-mark);\n    border-radius: 5px;\n    overflow: hidden;\n}\n\n.nfh-connect-note > span {\n    padding: 7px 0;\n}\n\n.nfh-rt {\n    margin-top: 6px;\n        font-family: Arial, Helvetica, sans-serif;\n}\n\n.nfh-rt[hidden] {\n    display: none;\n}\n\n.nfh-rt-head {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n    min-height: 30px;\n    padding: 0 6px 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-rt-head .nfh-rt-muted {\n    color: #c8c8c8;\n}\n\n.nfh-rt-head .nfh-cw-chip {\n    border-color: #666;\n    background: rgba(255, 255, 255, 0.08);\n    color: #e6e6e6;\n}\n\n.nfh-rt-head .nfh-cw-chip.is-armed {\n    border-color: #5c8c14;\n    background: #263519;\n    color: #d3eaa9;\n}\n\n.nfh-rt [data-region="list"]:not(:empty) {\n    padding: 8px;\n}\n\n.nfh-rt [data-region][hidden] {\n    display: none;\n}\n\n\n\n.nfh-rt-settings input[type="range"] {\n    width: 90px;\n    vertical-align: middle;\n}\n\n.nfh-rt-who {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    position: relative;\n}\n\n.nfh-rt-bsp {\n    padding: 0 4px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 3px;\n    color: var(--nfh-text);\n    font-size: 11px;\n    line-height: 1.4;\n}\n\n.nfh-rt-toast {\n    font-family: Arial, Helvetica, sans-serif;\n    position: fixed;\n    left: 16px;\n    bottom: 16px;\n    z-index: 999999;\n    width: min(360px, calc(100vw - 32px));\n    margin: 0;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);\n}\n\n.nfh-rt-toast-body {\n    display: flex;\n    flex-direction: column;\n    align-items: stretch;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-rt-toast-body .nfh-rt-actions {\n    justify-content: flex-end;\n}\n\n.nfh-rt-toast--bottom-right,\n.nfh-rt-toast--middle-right,\n.nfh-rt-toast--top-right {\n    left: auto;\n    right: 16px;\n}\n\n.nfh-rt-toast--top-left,\n.nfh-rt-toast--top-center,\n.nfh-rt-toast--top-right {\n    bottom: auto;\n    top: 16px;\n}\n\n.nfh-rt-toast--middle-left,\n.nfh-rt-toast--middle-right {\n    bottom: auto;\n    top: 50%;\n    transform: translateY(-50%);\n}\n\n.nfh-rt-toast--bottom-center,\n.nfh-rt-toast--top-center {\n    left: 50%;\n    transform: translateX(-50%);\n}\n\n.nfh-rt-toast-text {\n    min-width: 0;\n}\n\n.nfh-rt-title {\n    font-weight: 700;\n}\n\n.nfh-rt-muted,\n.nfh-rt-held {\n    color: var(--nfh-cw-muted);\n}\n\n.nfh-rt-held.is-mine {\n    color: var(--nfh-cw-accent);\n    font-weight: 700;\n}\n\n.nfh-rt-list {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-rt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 12px;\n    min-height: 26px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-rt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-rt-main {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-rt .nfh-rt-name {\n    font-weight: 700;\n}\n\n.nfh-rt-tag {\n    color: var(--nfh-cw-muted);\n    font-size: 11px;\n}\n\n.nfh-rt-left {\n    font-variant-numeric: tabular-nums;\n    font-weight: 700;\n}\n\n.nfh-rt-row.is-ending .nfh-rt-left {\n    color: var(--nfh-cw-warn);\n}\n\n.nfh-rt-actions {\n    display: inline-flex;\n    gap: 6px;\n}\n\n.nfh-rt .nfh-rt-attack,\n.nfh-rt .nfh-rt-attack:hover {\n    color: var(--nfh-btn-fg);\n    text-decoration: none;\n}\n\n.nfh-rt-row.is-done {\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n}\n\n.nfh-rt-row.is-taken .nfh-rt-attack {\n    box-shadow: none;\n}\n\n.nfh-rt-warn,\n.nfh-rt-error {\n    flex-basis: 100%;\n    padding: 6px 10px;\n    border: 1px solid var(--nfh-warning-mark);\n    border-radius: 5px;\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-rt-error {\n    margin-top: 8px;\n}\n\n.nfh-rt-warn .nfh-cw-btn {\n    margin-left: 6px;\n    text-decoration: none;\n}\n\n.nfh-rt-settings .nfh-cw-settings-row + .nfh-cw-settings-row {\n    margin-top: 6px;\n}\n\n.nfh-mt {\n    margin: 0 0 10px;\n}\n\n.nfh-mt > :not(.nfh-cw-bar) {\n    margin: 8px 8px 0;\n}\n\n.nfh-mt > :not(.nfh-cw-bar):last-child {\n    margin-bottom: 8px;\n}\n\n.nfh-mt-bar {\n    padding: 3px 6px 3px 10px;\n}\n\n.nfh-mt-title {\n    color: #fff;\n    font-weight: bold;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-mt-pins {\n    display: flex;\n    flex: 1 1 200px;\n    flex-wrap: wrap;\n    gap: 4px;\n    min-width: 0;\n}\n\n.nfh-mt-chip {\n    max-width: 180px;\n    overflow: hidden;\n    text-overflow: ellipsis;\n}\n\n.nfh-mt-badge {\n    display: inline-block;\n    margin-right: 4px;\n    padding: 0 4px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 3px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font-size: 10px;\n    font-weight: bold;\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form,\n.nfh-mt-help {\n    padding: 8px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-confirm,\n.nfh-mt-form {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-mt-form input[type="text"] {\n    flex: 1 1 160px;\n    min-width: 0;\n}\n\n.nfh-mt-note {\n    flex-basis: 100%;\n}\n\n.nfh-mt-message {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-success-mark);\n    border-radius: 5px;\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-mt-message--warn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-message--error {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n    font-weight: bold;\n}\n\n.nfh-mt-help ul {\n    margin: 4px 0 4px 18px;\n    padding: 0;\n    list-style: disc;\n}\n\n.nfh-mt-help li {\n    display: list-item;\n}\n\n.nfh-mt-help code,\n.nfh-mt-help li code {\n    font-family: Consolas, monospace;\n    font-weight: bold;\n}\n\n.nfh-mt-all {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n}\n\n.nfh-mt-search {\n    width: 100%;\n    height: 30px;\n    box-sizing: border-box;\n}\n\n.nfh-mt-section {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-section > .nfh-cw-muted {\n    padding: 7px 10px;\n}\n\n.nfh-mt-heading {\n    display: flex;\n    align-items: center;\n    min-height: 30px;\n    padding: 0 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n    background: var(--nfh-sub-bg);\n    color: var(--nfh-sub-fg);\n    font: bold 13px Arial, Helvetica, sans-serif;\n}\n\n.nfh-mt-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 10px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-mt-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-mt-name {\n    flex: 1 1 140px;\n    min-width: 0;\n    overflow: hidden;\n    font-weight: bold;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-mt-scope {\n    white-space: nowrap;\n}\n\n.nfh-mt-foot {\n    text-align: right;\n}\n\n.nfh-oci {\n    margin: 0 0 10px;\n}\n\n.nfh-oci-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oci-mine a,\n.nfh-oci-message a {\n    color: inherit;\n    text-decoration: underline;\n}\n\n.nfh-oci-row {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px 10px;\n    min-height: 24px;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-oci-row:last-child {\n    border-bottom: 0;\n}\n\n.nfh-oci-who {\n    flex: 0 0 120px;\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-oci-what {\n    flex: 1 1 180px;\n    min-width: 0;\n}\n\n.nfh-oci-foot {\n    padding: 6px 10px;\n    background: var(--nfh-row-alt-bg);\n    font-size: 11px;\n}\n\nli.nfh-oci-row--need {\n    box-shadow: inset 4px 0 0 var(--nfh-warning-mark);\n}\n\nli.nfh-oci-row--retrieve {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\n.nfh-oci-badge {\n    display: inline-block;\n    margin-right: 5px;\n    padding: 0 6px;\n    border: 1px solid;\n    border-radius: 4px;\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 16px;\n    vertical-align: middle;\n}\n\n.nfh-oci-badge--need {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oci-badge--retrieve {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-oci-fill {\n    clear: both;\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 4px;\n    margin: 6px 0 0;\n    padding: 4px 6px;\n    border-left: none;\n}\n\n.nfh-kr-badge {\n    margin-left: 6px;\n    padding: 0 6px;\n    border: 1px solid transparent;\n    border-radius: 9px;\n    background: none;\n    font: 700 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-badge--low {\n    width: 8px;\n    height: 8px;\n    padding: 0;\n    border-radius: 50%;\n    background-color: #7a7a7a;\n    vertical-align: middle;\n}\n\n.nfh-kr-badge--elevated {\n    border-color: #4a90c2;\n    color: #2b6f9e;\n}\n\nbody.dark-mode .nfh-kr-badge--elevated {\n    color: #8cc4ec;\n}\n\n.nfh-kr-badge--moderate {\n    background-color: #b26a00;\n    color: #fff;\n}\n\n.nfh-kr-badge--high {\n    background-color: #c0392b;\n    color: #fff;\n}\n\n.nfh-kr-away {\n    margin-left: 4px;\n    padding: 0 5px;\n    border: 1px solid var(--nfh-border);\n    border-radius: 9px;\n    background: none;\n    color: var(--nfh-list-key);\n    font: 700 10px/14px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n    cursor: pointer;\n}\n\n.nfh-kr-away--gone {\n    border-color: #b26a00;\n    color: #8a5300;\n}\n\nbody.dark-mode .nfh-kr-away--gone {\n    color: #f0b44c;\n}\n\n.nfh-kr-detail {\n    margin: 4px 8px 8px;\n}\n\n.nfh-kr-detail-links {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n    margin-left: auto;\n}\n\n.nfh-kr-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-kr-block {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-kr-block > * {\n    margin: 0;\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-kr-block > :last-child {\n    border-bottom: 0;\n}\n\n.nfh-kr-stats,\n.nfh-kr-missed {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 4px 16px;\n}\n\n.nfh-kr-stat--below strong {\n    color: var(--nfh-mid);\n}\n\n.nfh-kr-change--down {\n    color: var(--nfh-mid);\n    font-weight: bold;\n}\n\n.nfh-kr-change--up {\n    color: var(--nfh-good);\n    font-weight: bold;\n}\n\n.nfh-kr-kick {\n    margin: 4px 8px 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-kr-kick-end {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px 12px;\n    padding: 6px 10px;\n}\n\n.nfh-kr-kick-end a:not(.nfh-cw-btn) {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-kr-kick .nfh-kr-reason {\n    display: block;\n    flex: 1 1 260px;\n    min-width: 0;\n}\n\n.nfh-kr-offer {\n    margin: 0 0 10px;\n}\n\n.nfh-kr-offer-body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n}\n\n.nfh-kr-offer-body > * {\n    padding: 0;\n    border: 0;\n}\n\n.nfh-kr-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-kr-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-kr-offer-body textarea {\n    width: 100%;\n    height: auto;\n    box-sizing: border-box;\n    padding: 5px 7px;\n    resize: vertical;\n}\n\n.nfh-kr-return {\n    position: fixed;\n    top: 12px;\n    left: 50%;\n    transform: translateX(-50%);\n    z-index: 999998;\n    max-width: calc(100vw - 32px);\n    margin: 0;\n    font-size: 12px;\n    line-height: 16px;\n    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-kr-slot {\n    outline: 3px solid var(--nfh-warning-mark);\n    outline-offset: 2px;\n    box-shadow: 0 0 12px rgba(176, 125, 10, 0.8);\n}\n\n.nfh-kr-find-note {\n    flex-basis: 100%;\n    font-weight: bold;\n}\n\n.nfh-st-bar {\n    margin: 0 0 8px;\n}\n\n.nfh-st-body {\n    padding: 8px;\n}\n\n.nfh-st-lines {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-st-lines > div {\n    padding: 6px 10px;\n    border-bottom: 1px solid var(--nfh-sep);\n}\n\n.nfh-st-lines > div:last-child {\n    border-bottom: 0;\n}\n\n.nfh-st-tags {\n    display: inline-flex;\n    flex-wrap: wrap;\n    gap: 3px;\n    margin-left: 6px;\n    vertical-align: middle;\n}\n\n.nfh-st-tag,\n.nfh-st-lot {\n    display: inline-block;\n    padding: 0 6px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font: bold 11px/16px Arial, Helvetica, sans-serif;\n    white-space: nowrap;\n}\n\n.nfh-st-tag--buy {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-st-tag--sell,\n.nfh-st-lot--sell {\n    border-color: var(--nfh-danger-mark);\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-st-tag--hold,\n.nfh-st-lot--hold,\n.nfh-st-lot--other {\n    font-weight: normal;\n}\n\n.nfh-st-lotline {\n    padding: 2px 8px 4px;\n    line-height: 16px;\n}\n\n.nfh-cw.nfh-st-advice {\n    margin: 6px 8px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    background: var(--nfh-row-bg);\n    box-shadow: none;\n}\n\n.nfh-st-buy strong {\n    color: var(--nfh-good);\n}\n\n.nfh-st-sell strong {\n    color: var(--nfh-low);\n}\n\nul.nfh-st-row--sell,\nul.nfh-st-row--sell + .nfh-st-lotline {\n    box-shadow: inset 4px 0 0 var(--nfh-danger-mark);\n}\n\na.ui-tabs-anchor.nfh-oci-tab-hint {\n    outline: 2px solid #4caf50;\n    outline-offset: -2px;\n    animation: nfh-oci-pulse 1.2s ease-in-out 3;\n}\n\n@keyframes nfh-oci-pulse {\n    50% {\n        outline-color: transparent;\n    }\n}\n\n.nfh-ocf-form {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px 10px;\n    font-size: 12px;\n    line-height: 16px;\n    color: var(--nfh-fg);\n}\n\n.nfh-ocf-field {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n}\n\n.nfh-ocf-field > span {\n    color: var(--nfh-muted);\n}\n\n.nfh-ocf-field select,\n.nfh-ocf-field textarea {\n    width: 100%;\n    box-sizing: border-box;\n}\n\n.nfh-ocf-field textarea {\n    height: auto;\n    min-height: 50px;\n    padding: 5px 7px;\n}\n\n.nfh-ocf-quote {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n}\n\n.nfh-ocf-error {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-danger-mark);\n    border-radius: 5px;\n    background: var(--nfh-danger-bg);\n    color: var(--nfh-danger-fg);\n}\n\n.nfh-ocf-actions {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 8px;\n}\n\n.nfh-ocf-record ul {\n    margin: 4px 0 0;\n    padding-left: 16px;\n    list-style: disc;\n}\n\n.nfh-ocf-flag-btn {\n    padding: 0;\n    border: 0;\n    background: none;\n    color: var(--nfh-link);\n    font: inherit;\n    font-size: 11px;\n    cursor: pointer;\n}\n\n.nfh-ocf-flag-btn:hover {\n    text-decoration: underline;\n}\n\n.nfh-ocf-modal {\n    position: fixed;\n    right: 16px;\n    top: 50%;\n    transform: translateY(-50%);\n    z-index: 100000;\n    width: min(380px, calc(100vw - 32px));\n    max-height: calc(100vh - 32px);\n    overflow-y: auto;\n    border-radius: 5px;\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-modal--placed {\n    right: auto;\n    transform: none;\n}\n\n.nfh-ocf-modal__head {\n    position: sticky;\n    top: 0;\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    min-height: 30px;\n    padding: 0 0 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n    cursor: move;\n    touch-action: none;\n    user-select: none;\n}\n\n.nfh-ocf-modal__head button {\n    width: 34px;\n    height: 30px;\n    border: 0;\n    background: transparent;\n    color: #e0e0e0;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-ocf-modal__body {\n    padding: 8px;\n}\n\n.nfh-ocf-modal__body > .nfh-ocf-form {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-ocf-banner {\n    margin: 0 0 8px;\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-ocf-banner__how {\n    white-space: pre-line;\n}\n\n.nfh-ocf-banner__end {\n    display: flex;\n    align-items: center;\n    gap: 12px;\n    padding: 0 10px;\n}\n\n.nfh-ocf-banner__end a {\n    color: inherit;\n    text-decoration: underline;\n    white-space: nowrap;\n}\n\n.nfh-ocf-banner__end button {\n    padding: 4px;\n    border: 0;\n    background: transparent;\n    color: inherit;\n    font-size: 14px;\n    cursor: pointer;\n}\n\n.nfh-mt-options {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px 14px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-option {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    cursor: pointer;\n}\n\n.nfh-mt-fines {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 6px;\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-mt-fines .nfh-mt-heading {\n    min-height: 0;\n    padding: 0 4px 0 0;\n    border: 0;\n    background: none;\n    font-size: 12px;\n}\n\n.nfh-mt-chip--fine {\n    border-color: var(--nfh-danger-mark);\n}\n\n.nfh-mt-chip--match {\n    font-weight: bold;\n}\n\n.nfh-oc-idle {\n    display: flex;\n    justify-content: center;\n    gap: 3px;\n    margin-top: 4px;\n    font-size: 10px;\n    font-weight: 700;\n    line-height: 14px;\n    white-space: nowrap;\n}\n\n.nfh-oc-idle-level,\n.nfh-oc-idle-time {\n    padding: 0 4px;\n    border-radius: 3px;\n    color: #ffffff;\n    cursor: help;\n}\n\n.nfh-oc-idle-level {\n    background-color: #6a3d9a;\n}\n\n.nfh-oc-idle-time--ok {\n    background-color: #5f6368;\n}\n\n.nfh-oc-idle-time--warn {\n    background-color: #8a5300;\n}\n\n.nfh-oc-idle-time--alert {\n    background-color: #b71c1c;\n}\n\n\n#nav-faction [class*="areaRow"]:has(> .nfh-oc-hint) {\n    position: relative;\n}\n\n.nfh-oc-hint {\n    position: absolute;\n    top: 50%;\n    right: 6px;\n    transform: translateY(-50%);\n    padding: 1px 6px;\n    border: 1px solid currentColor;\n    border-radius: 9px;\n    font-size: 10px;\n    line-height: 14px;\n    font-weight: 600;\n    white-space: nowrap;\n    text-decoration: none;\n    pointer-events: auto;\n}\n\n.nfh-oc-hint:hover {\n    text-decoration: none;\n    filter: brightness(1.1);\n}\n\n.nfh-oc-hint--quiet {\n    color: var(--nfh-list-key);\n    border-color: var(--nfh-border);\n}\n\n.nfh-oc-hint--warn {\n    color: #8a5200;\n    background-color: #fff3d6;\n    border-color: #e0a030;\n}\n\nbody.dark-mode .nfh-oc-hint--warn {\n    color: #ffc966;\n    background-color: rgba(224, 160, 48, 0.15);\n    border-color: #b07a1c;\n}\n\n#fly-out-menu-button:has(> .nfh-oc-hint-dot) {\n    position: relative;\n}\n\n.nfh-oc-hint-dot {\n    position: absolute;\n    top: 4px;\n    right: 4px;\n    width: 8px;\n    height: 8px;\n    border-radius: 50%;\n    background-color: #e0a030;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);\n    pointer-events: none;\n}\n\n[class*="area-mobile"] .nfh-oc-hint__age {\n    display: none;\n}\n\n[class*="spawnDifficulty___"]:has(> .nfh-oc-plan-badge) {\n    position: relative;\n}\n\n.nfh-oc-plan-badge {\n    position: absolute;\n    top: -6px;\n    right: -6px;\n    min-width: 16px;\n    height: 16px;\n    padding: 0 4px;\n    border-radius: 8px;\n    font: 700 10px/16px Arial, Helvetica, sans-serif;\n    text-align: center;\n    color: #fff;\n    pointer-events: none;\n    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);\n}\n\n.nfh-oc-plan-badge--spawn {\n    background-color: #d9822b;\n}\n\n.nfh-oc-plan-badge--quiet {\n    background-color: #8a8a8a;\n}\n\n.nfh-oc-plan-badge--ok {\n    background-color: #3c8d40;\n}\n\n.nfh-oc-plan {\n    margin: 8px 0 6px;\n    border-radius: 5px;\n    overflow: hidden;\n    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);\n    background: var(--nfh-gutter);\n    color: var(--nfh-fg);\n    font: 12px/16px Arial, Helvetica, sans-serif;\n}\n\n.nfh-oc-plan__head {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: center;\n    gap: 2px 10px;\n    min-height: 30px;\n    padding: 0 10px;\n    background: linear-gradient(180deg, #555 0%, #333 100%);\n    color: #fff;\n}\n\n.nfh-oc-plan__head strong {\n    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);\n}\n\n.nfh-oc-plan__head .nfh-oc-plan__muted {\n    color: #c8c8c8;\n}\n\n.nfh-oc-plan__body {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding: 8px;\n}\n\n.nfh-oc-plan__list {\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    overflow: hidden;\n    background: var(--nfh-row-bg);\n}\n\n.nfh-oc-plan__muted {\n    color: var(--nfh-muted);\n    font-weight: normal;\n}\n\n.nfh-oc-plan__empty {\n    padding: 7px 10px;\n}\n\n.nfh-oc-plan__row + .nfh-oc-plan__row {\n    border-top: 1px solid var(--nfh-sep);\n}\n\n.nfh-oc-plan__row > summary {\n    display: flex;\n    flex-wrap: wrap;\n    align-items: baseline;\n    gap: 2px 10px;\n    padding: 7px 10px;\n    cursor: pointer;\n    list-style: none;\n}\n\n.nfh-oc-plan__row > summary::-webkit-details-marker {\n    display: none;\n}\n\n.nfh-oc-plan__row > summary::after {\n    content: "▸";\n    margin-left: auto;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__row[open] > summary::after {\n    content: "▾";\n}\n\n.nfh-oc-plan__symbol {\n    width: 14px;\n    text-align: center;\n    font-weight: bold;\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__name {\n    min-width: 78px;\n    font-weight: bold;\n}\n\n.nfh-oc-plan__verdict {\n    display: inline-flex;\n    align-items: center;\n    padding: 1px 7px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 4px;\n    background: var(--nfh-row-bg);\n    font-size: 11px;\n    font-weight: bold;\n    line-height: 14px;\n}\n\n.nfh-oc-plan__verdict--spawn {\n    border-color: var(--nfh-warning-mark);\n    background: var(--nfh-warning-bg);\n    color: var(--nfh-warning-fg);\n}\n\n.nfh-oc-plan__verdict--ok {\n    border-color: var(--nfh-success-mark);\n    background: var(--nfh-success-bg);\n    color: var(--nfh-success-fg);\n}\n\n.nfh-oc-plan__verdict--wait,\n.nfh-oc-plan__row--quiet .nfh-oc-plan__verdict {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__summary {\n    color: var(--nfh-muted);\n}\n\n.nfh-oc-plan__why {\n    margin: 0;\n    padding: 6px 10px 8px 34px;\n    border-top: 1px solid var(--nfh-sep);\n    background: var(--nfh-row-alt-bg);\n    color: var(--nfh-muted);\n    list-style: disc;\n}\n\n.nfh-oc-plan__why li {\n    display: list-item;\n    margin: 2px 0;\n}\n\n.nfh-oc-plan__risks > summary {\n    color: var(--nfh-fg);\n}\n\n.nfh-oc-plan__grading {\n    padding: 7px 10px;\n    border: 1px solid var(--nfh-block-border);\n    border-radius: 5px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-muted);\n    font-size: 11px;\n}\n\n.nfh-oc-plan__for {\n    margin-left: 0.3em;\n    font-weight: normal;\n    font-size: 11px;\n}\n\n\n.nfh-tour-host {\n    z-index: 100001;\n    width: min(340px, calc(100vw - 16px));\n    overflow: visible;\n}\n\n.nfh-tour-host .nfh-tour {\n    margin: 0;\n    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);\n}\n\n.nfh-tour-host .nfh-panel__title {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 8px;\n}\n\n.nfh-tour-host .nfh-panel__tools {\n    display: inline-flex;\n    align-items: center;\n    gap: 4px;\n    white-space: nowrap;\n}\n\n.nfh-tour__count {\n    font-size: 11px;\n    font-weight: normal;\n    color: #e0e0e0;\n}\n\n.nfh-tour__block {\n    display: flex;\n    flex-direction: column;\n    gap: 8px;\n    padding-bottom: 8px;\n    color: var(--nfh-fg);\n    background: var(--nfh-row-bg);\n    font-size: 12px;\n    line-height: 17px;\n}\n\n.nfh-tour__block > :not(.nfh-block__head):not(.nfh-tour__media) {\n    margin: 0 8px;\n}\n\n.nfh-tour__text p {\n    margin: 0 0 6px;\n}\n\n.nfh-tour__text p:last-child {\n    margin-bottom: 0;\n}\n\n.nfh-tour__text ul,\n.nfh-tour__text ol {\n    margin: 0 0 6px;\n    padding-left: 18px;\n}\n\n.nfh-tour__text li {\n    display: list-item;\n    list-style: disc;\n}\n\n.nfh-tour__text ol li {\n    list-style: decimal;\n}\n\n.nfh-tour__text a {\n    color: var(--nfh-link);\n}\n\n.nfh-tour__media {\n    display: block;\n    width: 100%;\n    height: auto;\n    max-height: 220px;\n    object-fit: contain;\n    background: var(--nfh-label-bg);\n}\n\n.nfh-tour__changed {\n    margin: 8px 8px 0;\n}\n\n.nfh-tour__changed p {\n    margin: 4px 0 0;\n}\n\n.nfh-tour__nav {\n    display: flex;\n    align-items: center;\n    justify-content: flex-end;\n    flex-wrap: wrap;\n    gap: 8px;\n}\n\n.nfh-tour__nav .torn-btn {\n    margin-left: auto;\n}\n\n.nfh-tour__hint {\n    font-size: 11px;\n    color: var(--nfh-muted);\n}\n\n.nfh-tour-ring {\n    position: fixed;\n    z-index: 100000;\n    border: 2px solid var(--nfh-info-mark);\n    border-radius: 6px;\n    box-shadow: 0 0 0 4px rgba(29, 138, 133, 0.25);\n    pointer-events: none;\n}\n\n.nfh-tour-host--sheet {\n    left: 8px !important;\n    right: 8px;\n        bottom: 52px;\n    top: auto !important;\n    width: auto;\n    max-height: 60vh;\n    overflow: auto;\n}\n\n.nfh-tour-host--away {\n    left: 8px;\n    bottom: 8px;\n    width: min(420px, calc(100vw - 16px));\n}\n\n.nfh-tour-host--away .nfh-msg {\n    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);\n}\n\n.nfh-tours-row {\n    margin: 4px 0;\n}\n\n.nfh-tours-chip {\n    display: flex;\n    width: 100%;\n    align-items: center;\n    justify-content: space-between;\n    gap: 6px;\n    min-height: 24px;\n    padding: 2px 8px;\n    border: 1px solid var(--nfh-info-mark);\n    border-radius: 5px;\n    background: var(--nfh-info-bg);\n    color: var(--nfh-info-fg);\n    font: inherit;\n    font-size: 11px;\n    line-height: 16px;\n    text-align: left;\n    cursor: pointer;\n}\n\n.nfh-tours-chip:hover,\n.nfh-tours-chip:focus-visible {\n    filter: brightness(1.08);\n}\n\n.nfh-tours-chip__name {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n}\n\n.nfh-tours-chip__count {\n    font-weight: bold;\n    white-space: nowrap;\n}\n\n.nfh-tours-dialog {\n    width: min(520px, 100%);\n    max-height: calc(100vh - 32px);\n    overflow: auto;\n}\n\n.nfh-tours-dialog .nfh-panel__title {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n}\n\n.nfh-tours-list {\n    margin: 0;\n    padding: 0;\n    list-style: none;\n}\n\n.nfh-tours-list__item {\n    display: flex;\n    flex-direction: column;\n    gap: 4px;\n    padding: 8px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    border-top: 1px solid var(--nfh-sep);\n    font-size: 12px;\n    line-height: 16px;\n}\n\n.nfh-tours-list__item:first-child {\n    border-top: 0;\n}\n\n.nfh-tours-list__summary,\n.nfh-tours-list__note {\n    color: var(--nfh-fg);\n}\n\n.nfh-tours-list__note p {\n    margin: 0;\n}\n\n.nfh-tours-list__actions {\n    display: flex;\n    align-items: center;\n    flex-wrap: wrap;\n    gap: 10px;\n}\n\n.nfh-tours-settings__row {\n    display: flex;\n    align-items: center;\n    flex-wrap: wrap;\n    gap: 6px;\n    min-height: 30px;\n    padding: 2px 8px;\n    background: var(--nfh-row-bg);\n    color: var(--nfh-fg);\n    font-size: 12px;\n    border-top: 1px solid var(--nfh-sep);\n}\n\n.nfh-tours-settings__status {\n    color: var(--nfh-muted);\n}\n';
   function dispatchFeatures() {
     for (const feature of features) {
       if (allowed(feature.requires) && feature.pages.some((page) => IsPage(page))) {
@@ -9151,6 +9742,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const run = () => {
       if (allowed("oc.assistant")) initOcHint();
       dispatchFeatures();
+      initTours();
     };
     initCapabilities(run);
     onNavigate(run);

@@ -3,8 +3,11 @@
     "shitlist_cache_last_update": 1900000000,
     "shitlist_category_cache_last_update": 1900000000,
     "contracts_cache_last_update": 1900000000,
-    "oc_config_cache_last_update": 1900000000
+    "oc_config_cache_last_update": 1900000000,
+    "script_tours_last_update": 1900000000
   },
+  "GET /script/tours": { "revision": 1900000000, "preview": false, "tours": [] },
+  "POST /script/tours/reset": { "reset": 0 },
   "GET /retals": { "server_now": 0, "retals": [] },
   "POST /retals/report": { "server_now": 0, "retals": [] },
   "GET /war/board": { "data": { "war": null, "recheck_seconds": 600 } },

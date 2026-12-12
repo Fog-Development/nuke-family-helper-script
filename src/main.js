@@ -20,6 +20,7 @@ import { checkForUpdates } from "./core/update-checker.js";
 
 import { initConnect } from "./features/connect.js";
 import { initOcHint } from "./features/oc-hint/index.js";
+import { initTours } from "./features/tours/index.js";
 
 // The modules themselves are the edition's (src/editions/<edition>/index.js):
 // the Nuke edition has them all, the public one those open to customers.
@@ -77,12 +78,14 @@ function start() {
   initConnect();
 
   // Run what is on for this page: the quiet "No OC" chip in Torn's sidebar (on
-  // every page the script runs on) and the edition's features. Again on SPA
+  // every page the script runs on), the edition's features and the tours. Again on SPA
   // navigation (Torn's faction page switches tabs via the location hash), and
   // when the site says more is on than was known.
   const run = () => {
     if (allowed("oc.assistant")) initOcHint();
     dispatchFeatures();
+    // Feature tours and what's new, from the site (features/tours/).
+    initTours();
   };
   initCapabilities(run);
   onNavigate(run);

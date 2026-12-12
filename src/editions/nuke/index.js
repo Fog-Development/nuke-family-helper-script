@@ -22,6 +22,7 @@ import retals from "../../features/retals/index.js";
 import { categoriesStore, shitlistStore } from "../../features/shitlist/data.js";
 import shitlistProfile from "../../features/shitlist/profile.js";
 import stocks from "../../features/stocks/index.js";
+import { toursStore } from "../../features/tours/data.js";
 
 export { initTokenCapture } from "../../features/token-capture.js";
 
@@ -55,4 +56,4 @@ export const features = [
   stocks,
 ];
 
-export const stores = [shitlistStore, categoriesStore, contractsStore, ocConfigStore];
+export const stores = [shitlistStore, categoriesStore, contractsStore, ocConfigStore, toursStore];

@@ -3897,3 +3897,254 @@ body.dark-mode .nfh-oc-hint--warn {
     font-weight: normal;
     font-size: 11px;
 }
+
+/* ---- Feature tours (features/tours/) ---- */
+
+/* The step card: a panel beside the element it explains, or in the middle. */
+.nfh-tour-host {
+    z-index: 100001;
+    width: min(340px, calc(100vw - 16px));
+    overflow: visible;
+}
+
+.nfh-tour-host .nfh-tour {
+    margin: 0;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.nfh-tour-host .nfh-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.nfh-tour-host .nfh-panel__tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.nfh-tour__count {
+    font-size: 11px;
+    font-weight: normal;
+    color: #e0e0e0;
+}
+
+.nfh-tour__block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 8px;
+    color: var(--nfh-fg);
+    background: var(--nfh-row-bg);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.nfh-tour__block > :not(.nfh-block__head):not(.nfh-tour__media) {
+    margin: 0 8px;
+}
+
+.nfh-tour__text p {
+    margin: 0 0 6px;
+}
+
+.nfh-tour__text p:last-child {
+    margin-bottom: 0;
+}
+
+.nfh-tour__text ul,
+.nfh-tour__text ol {
+    margin: 0 0 6px;
+    padding-left: 18px;
+}
+
+.nfh-tour__text li {
+    display: list-item;
+    list-style: disc;
+}
+
+.nfh-tour__text ol li {
+    list-style: decimal;
+}
+
+.nfh-tour__text a {
+    color: var(--nfh-link);
+}
+
+.nfh-tour__media {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 220px;
+    object-fit: contain;
+    background: var(--nfh-label-bg);
+}
+
+.nfh-tour__changed {
+    margin: 8px 8px 0;
+}
+
+.nfh-tour__changed p {
+    margin: 4px 0 0;
+}
+
+.nfh-tour__nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nfh-tour__nav .torn-btn {
+    margin-left: auto;
+}
+
+.nfh-tour__hint {
+    font-size: 11px;
+    color: var(--nfh-muted);
+}
+
+/* The element the step is about. */
+.nfh-tour-ring {
+    position: fixed;
+    z-index: 100000;
+    border: 2px solid var(--nfh-info-mark);
+    border-radius: 6px;
+    box-shadow: 0 0 0 4px rgba(29, 138, 133, 0.25);
+    pointer-events: none;
+}
+
+/* Phones and TornPDA: a sheet along the bottom. */
+.nfh-tour-host--sheet {
+    left: 8px !important;
+    right: 8px;
+    /* Clear of the chat and settings icons along the bottom. */
+    bottom: 52px;
+    top: auto !important;
+    width: auto;
+    max-height: 60vh;
+    overflow: auto;
+}
+
+/* A tour whose step is on another page: one line in the bottom left. */
+.nfh-tour-host--away {
+    left: 8px;
+    bottom: 8px;
+    width: min(420px, calc(100vw - 16px));
+}
+
+.nfh-tour-host--away .nfh-msg {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* The row at the top of Torn's sidebar while something is new. */
+.nfh-tours-row {
+    margin: 4px 0;
+}
+
+.nfh-tours-chip {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
+    font: inherit;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.nfh-tours-chip:hover,
+.nfh-tours-chip:focus-visible {
+    filter: brightness(1.08);
+}
+
+.nfh-tours-chip__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nfh-tours-chip__count {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* The list of tours. */
+.nfh-tours-dialog {
+    width: min(520px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+}
+
+.nfh-tours-dialog .nfh-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nfh-tours-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nfh-tours-list__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    border-top: 1px solid var(--nfh-sep);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-tours-list__item:first-child {
+    border-top: 0;
+}
+
+.nfh-tours-list__summary,
+.nfh-tours-list__note {
+    color: var(--nfh-fg);
+}
+
+.nfh-tours-list__note p {
+    margin: 0;
+}
+
+.nfh-tours-list__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.nfh-tours-settings__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 30px;
+    padding: 2px 8px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    border-top: 1px solid var(--nfh-sep);
+}
+
+.nfh-tours-settings__status {
+    color: var(--nfh-muted);
+}

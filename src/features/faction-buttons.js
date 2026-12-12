@@ -11,6 +11,7 @@ import { checkForUpdates } from "../core/update-checker.js";
 import { optionalApiOptIn, onUserRoleRefreshed, refreshPermissions, refreshUserRole } from "../core/user.js";
 import { enterKeyByHand } from "./connect.js";
 import { collectDebugInfo, showDebugInfo } from "./debug-info.js";
+import { openToursList } from "./tours/index.js";
 
 // "Change Key", "Check Updates" and "Debug Info" buttons on the faction controls page.
 // This is the script's only settings surface outside the profile-page cog. Connecting
@@ -94,6 +95,18 @@ function buildDebugInfoButton() {
   return btn;
 }
 
+// The feature tours and what's new (features/tours/): replay any of them,
+// switch them off, or start afresh.
+function buildToursButton() {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "Tours";
+  btn.classList.add("nfh-link-btn");
+  btn.setAttribute("data-nfh-tour", "script-panel-tours");
+  btn.addEventListener("click", () => openToursList());
+  return btn;
+}
+
 function isOptedInValue() {
   if (BRAND.gated) {
     return capabilities().optionalApiOptIn;
@@ -114,6 +127,7 @@ function syncOptInPrompt() {
 function buildPanel() {
   const panel = document.createElement("section");
   panel.className = "nfh-panel nfh-script-panel";
+  panel.setAttribute("data-nfh-tour", "script-panel");
   panel.setAttribute("aria-label", BRAND.scriptPanel);
   const optedIn = isOptedInValue();
   panel.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
@@ -127,7 +141,7 @@ function buildPanel() {
       <a class="nfh-script-panel__optin-link" href="${escapeHtml(BRAND.url)}/user" target="_blank" rel="noopener noreferrer">Open settings</a>
     </div></div>`;
   panel.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
-  panel.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...(BRAND.manualKey ? [buildChangeKeyButton()] : []));
+  panel.querySelector(".nfh-script-panel__links").append(buildToursButton(), buildDebugInfoButton(), ...(BRAND.manualKey ? [buildChangeKeyButton()] : []));
   return panel;
 }
 

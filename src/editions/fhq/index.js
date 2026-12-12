@@ -18,6 +18,7 @@ import retals from "../../features/retals/index.js";
 import profilePanel from "../../features/profile-panel/index.js";
 import recruitingBox from "../../features/recruiting-box/index.js";
 import stocks from "../../features/stocks/index.js";
+import { toursStore } from "../../features/tours/data.js";
 
 // No token page of its own: the script connects through the site.
 export const initTokenCapture = null;
@@ -40,4 +41,4 @@ export const features = [
   { ...stocks, requires: "stocks" },
 ];
 
-export const stores = [ocConfigStore];
+export const stores = [ocConfigStore, toursStore];

@@ -48,6 +48,7 @@ const LOCAL_KEYS = [
   "nfhPanelSectionsOff",
   "nfhFamilyMark",
   "nfhFamilyHospital",
+  "nfhTours",
 ];
 
 const UNSAVED_KEY = "nfhNativeStorageUnsaved";

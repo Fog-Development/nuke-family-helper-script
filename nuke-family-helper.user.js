@@ -508,14 +508,14 @@ ${text}`) && onclick?.();
       if (node === link) break;
       before.push(node.textContent);
     }
-    const position = before.join("").replace(/\s+of\s*$/i, "").trim();
+    const position2 = before.join("").replace(/\s+of\s*$/i, "").trim();
     const value = link.closest(".user-info-value") || holder;
     const titled = value.querySelector("[title]");
     const days = (titled && titled.getAttribute("title") || "").match(/([\d,]+)\s+days?/i);
     return {
       id: id || null,
       name: link.textContent.trim() || null,
-      position: position || null,
+      position: position2 || null,
       days: days ? Number(days[1].replace(/,/g, "")) : null
     };
   }
@@ -626,7 +626,8 @@ ${text}`) && onclick?.();
     "nfhPanelCollapsed",
     "nfhPanelSectionsOff",
     "nfhFamilyMark",
-    "nfhFamilyHospital"
+    "nfhFamilyHospital",
+    "nfhTours"
   ];
   var UNSAVED_KEY = "nfhNativeStorageUnsaved";
   var LOAD_TIMEOUT_MS = 3e3;
@@ -1567,8 +1568,8 @@ ${text}`) && onclick?.();
     return document.getElementById(PANEL_ID);
   }
   function render() {
-    const host = document.querySelector(HOST_SELECTOR);
-    if (!host || !state) return;
+    const host2 = document.querySelector(HOST_SELECTOR);
+    if (!host2 || !state) return;
     state.people = readDepositors();
     state.siteAvailable = siteHasPayouts();
     let box3 = panel();
@@ -1579,7 +1580,7 @@ ${text}`) && onclick?.();
       box3.setAttribute("aria-label", "Batch pay");
       box3.addEventListener("click", onClick);
       box3.addEventListener("change", onChange);
-      host.before(box3);
+      host2.before(box3);
     }
     box3.innerHTML = `<div class="nfh-panel__title title-black top-round">${renderTitle(state)}</div>${state.open ? `<div class="nfh-panel__body" id="${PANEL_ID}-body">${renderBody(state)}</div>` : ""}`;
     clearTimeout(waitTimer);
@@ -1745,7 +1746,7 @@ ${text}`) && onclick?.();
   function namesKey(people) {
     return [...people].map(([id, person]) => `${id}:${person.name}:${person.inFaction}`).join("|");
   }
-  function watchNames(host) {
+  function watchNames(host2) {
     listWatcher?.disconnect();
     let timer4 = null;
     listWatcher = new MutationObserver(() => {
@@ -1760,7 +1761,7 @@ ${text}`) && onclick?.();
         else render();
       }, 150);
     });
-    listWatcher.observe(host, { childList: true, subtree: true });
+    listWatcher.observe(host2, { childList: true, subtree: true });
   }
   function init() {
     if (state && document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp")) {
@@ -1770,9 +1771,9 @@ ${text}`) && onclick?.();
     ensureInjected({
       containerSelector: HOST_SELECTOR,
       isPresent: () => !!document.querySelector(HOST_SELECTOR)?.hasAttribute("data-nfh-bp"),
-      inject: (host) => {
-        host.setAttribute("data-nfh-bp", "1");
-        watchNames(host);
+      inject: (host2) => {
+        host2.setAttribute("data-nfh-bp", "1");
+        watchNames(host2);
         if (panel()) {
           render();
           return;
@@ -3289,7 +3290,7 @@ ${text}`) && onclick?.();
     // Where the panel goes: "under" Torn's user information and actions (the
     // default), or "above" them.
     getPanelPlacement: () => readString("nfhPanelPlacement") === "above" ? "above" : "under",
-    setPanelPlacement: (placement) => setItem("nfhPanelPlacement", placement === "above" ? "above" : "under"),
+    setPanelPlacement: (placement2) => setItem("nfhPanelPlacement", placement2 === "above" ? "above" : "under"),
     // How the panel opens: "full" (the default), "compact" (read-only summary),
     // or "auto" (compact unless something on the profile is flagged).
     getPanelView: () => {
@@ -3393,6 +3394,23 @@ ${text}`) && onclick?.();
           localStorage.removeItem(storageKey);
         }
         LogInfo(`Loaded ${storageKey} from cache:`, data);
+      },
+      // Change the kept copy in place (a member's own progress, which the
+      // server's timestamp doesn't follow), keeping its timestamp.
+      update(change) {
+        data = change(data);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({ [dataField]: data, timestamp }));
+        } catch (error) {
+          console.error(`Error saving ${storageKey}:`, error);
+        }
+        for (const listener of listeners2) {
+          try {
+            listener(data);
+          } catch (error) {
+            console.error(`Listener for ${storageKey} failed:`, error);
+          }
+        }
       },
       isStale(now = Date.now()) {
         return !timestamp || now - timestamp > fallbackTtlMs;
@@ -4611,11 +4629,11 @@ ${text}`) && onclick?.();
   function renderNotes() {
     const state12 = connectionState();
     const text = NOTE_TEXT[state12];
-    for (const host of NOTE_HOSTS) {
-      const element = document.querySelector(host.selector);
+    for (const host2 of NOTE_HOSTS) {
+      const element = document.querySelector(host2.selector);
       if (!element) continue;
-      const sibling = host.place === "beforebegin" ? element.previousElementSibling : host.place === "afterend" ? element.nextElementSibling : null;
-      let note = host.place === "beforeend" ? element.querySelector(`:scope > .${NOTE_CLASS}`) : sibling && sibling.classList.contains(NOTE_CLASS) ? sibling : null;
+      const sibling = host2.place === "beforebegin" ? element.previousElementSibling : host2.place === "afterend" ? element.nextElementSibling : null;
+      let note = host2.place === "beforeend" ? element.querySelector(`:scope > .${NOTE_CLASS}`) : sibling && sibling.classList.contains(NOTE_CLASS) ? sibling : null;
       if (!text) {
         if (note) note.remove();
         continue;
@@ -4623,7 +4641,7 @@ ${text}`) && onclick?.();
       if (!note) {
         note = document.createElement("div");
         note.className = NOTE_CLASS;
-        element.insertAdjacentElement(host.place, note);
+        element.insertAdjacentElement(host2.place, note);
       }
       const html = `<span>${text}</span>` + (canConnect(state12) ? ' <button type="button" class="nfh-connect-note-link" data-nfh-connect>Connect</button>' : "");
       if (note.__nfhHtml !== html) {
@@ -5374,6 +5392,650 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     textarea.scrollTop = 0;
   }
 
+  // src/features/tours/logic.js
+  var TOUR_ANCHORS = {
+    "profile-panel": "#nfh-profile-panel",
+    "profile-panel-settings": '#nfh-profile-panel [data-pp="settings"]',
+    "script-panel": ".nfh-script-panel",
+    "script-panel-tours": '.nfh-script-panel [data-nfh-tour="script-panel-tours"]',
+    "check-updates": "#nfh-check-updates-btn",
+    "chain-watch": "#nfh-chain-watch",
+    "faction-bank": "#nfh-faction-bank",
+    retals: "#nfh-retals",
+    "war-board": "#nfh-war-bar",
+    "oc-assistant": "#nfh-oc-bar",
+    "oc-spawn-plan": "#nfh-oc-plan",
+    "oc-items": "#nfh-oc-items",
+    "oc-hint": "#nfh-oc-hint",
+    "oc-fines-banner": "#nfh-ocf-banner",
+    "batch-pay": "#nfh-batch-pay",
+    "mail-templates": "#nfh-mail-templates",
+    "stock-signals": "#nfh-stock-bar",
+    "recruiting-scores": "#nfh-rs-bar",
+    "score-this-page": '#nfh-rs-bar [data-rs-bar="score"]',
+    "tours-chip": "#nfh-tours-chip"
+  };
+  function tourAnchorSelectors(name) {
+    const own = `[data-nfh-tour="${String(name).replace(/["\\]/g, "")}"]`;
+    return TOUR_ANCHORS[name] ? [own, TOUR_ANCHORS[name]] : [own];
+  }
+  var PREVIEW_PATTERN = /(?:^#|[#&])nfh-tour=(\d+)/;
+  function previewTourId(hash) {
+    const match = PREVIEW_PATTERN.exec(hash || "");
+    return match ? Number(match[1]) : null;
+  }
+  function hashWithoutPreview(hash) {
+    const cleaned = (hash || "").replace(/[#&]nfh-tour=\d+/, "");
+    if (cleaned === "" || cleaned === "#") return "";
+    return cleaned.startsWith("#") ? cleaned : `#${cleaned.replace(/^&/, "")}`;
+  }
+  function pageMatches(stepPage, location2) {
+    if (!stepPage) return true;
+    let want;
+    try {
+      want = new URL(stepPage, "https://www.torn.com");
+    } catch (e2) {
+      return false;
+    }
+    if (want.pathname !== location2.pathname) return false;
+    const have = new URLSearchParams(location2.search || "");
+    for (const [key, value] of want.searchParams) {
+      if (have.get(key) !== value) return false;
+    }
+    const hash = (location2.hash || "").replace(/[#&]nfh-tour=\d+/, "");
+    return !want.hash || hash.startsWith(want.hash);
+  }
+  function stepsFor(tour, { pda }) {
+    const steps = tour && tour.steps || [];
+    return steps.filter((step) => !step.platform || step.platform === "both" || step.platform === (pda ? "pda" : "desktop"));
+  }
+  function tourShown(tour, { pda, sectionOn: sectionOn2 }) {
+    if (stepsFor(tour, { pda }).length === 0) return false;
+    const section2 = tour.section || "";
+    if (section2.startsWith("section:") && !sectionOn2(section2.slice(8))) return false;
+    return true;
+  }
+  function isSnoozed(tour, nowSec2) {
+    const state12 = tour.state;
+    return !!(state12 && state12.status === "snoozed" && state12.snoozed_until && state12.snoozed_until > nowSec2);
+  }
+  function isPending(tour, nowSec2) {
+    return (tour.mode === "new" || tour.mode === "changed") && !isSnoozed(tour, nowSec2);
+  }
+  function autoStartTour(tours, { nowSec: nowSec2, pda, sectionOn: sectionOn2 }) {
+    return (tours || []).find(
+      (tour) => tour.core && tour.mode === "new" && isPending(tour, nowSec2) && tourShown(tour, { pda, sectionOn: sectionOn2 })
+    ) || null;
+  }
+  function pendingTours(tours, { nowSec: nowSec2, pda, sectionOn: sectionOn2 }) {
+    return (tours || []).filter((tour) => isPending(tour, nowSec2) && tourShown(tour, { pda, sectionOn: sectionOn2 }));
+  }
+  function otherTours(tours, { nowSec: nowSec2, pda, sectionOn: sectionOn2 }) {
+    return (tours || []).filter((tour) => !isPending(tour, nowSec2) && tourShown(tour, { pda, sectionOn: sectionOn2 }));
+  }
+  function withState(tour, state12) {
+    const opened = state12.status !== "snoozed";
+    return { ...tour, state: state12, mode: opened ? "seen" : tour.mode, change_note_html: opened ? null : tour.change_note_html };
+  }
+  function chipLabel(count) {
+    return count === 1 ? "1 new" : `${count} new`;
+  }
+  function tornUrl(page) {
+    if (!page) return null;
+    try {
+      const url2 = new URL(page, "https://www.torn.com");
+      return url2.origin === "https://www.torn.com" ? url2.href : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function placeCard(rect, card, view3, placement2 = "auto", gap = 12) {
+    const fits = {
+      bottom: rect.bottom + gap + card.height <= view3.height,
+      top: rect.top - gap - card.height >= 0,
+      right: rect.right + gap + card.width <= view3.width,
+      left: rect.left - gap - card.width >= 0
+    };
+    let side = placement2;
+    if (side === "auto" || !fits[side]) {
+      side = ["bottom", "top", "right", "left"].find((s) => fits[s]) || "bottom";
+    }
+    let top;
+    let left;
+    if (side === "bottom" || side === "top") {
+      top = side === "bottom" ? rect.bottom + gap : rect.top - gap - card.height;
+      left = rect.left + rect.width / 2 - card.width / 2;
+    } else {
+      left = side === "right" ? rect.right + gap : rect.left - gap - card.width;
+      top = rect.top + rect.height / 2 - card.height / 2;
+    }
+    const clamp3 = (value, max) => Math.max(8, Math.min(value, max - 8));
+    return { side, top: clamp3(top, view3.height - card.height), left: clamp3(left, view3.width - card.width) };
+  }
+
+  // src/features/tours/data.js
+  var PREFS_KEY = "nfhTours";
+  function toursPrefs() {
+    try {
+      const saved2 = JSON.parse(getItem(PREFS_KEY) || "null");
+      return { on: true, drafts: false, ...saved2 && typeof saved2 === "object" ? saved2 : {} };
+    } catch (e2) {
+      return { on: true, drafts: false };
+    }
+  }
+  function setToursPrefs(change) {
+    setItem(PREFS_KEY, JSON.stringify({ ...toursPrefs(), ...change }));
+  }
+  var toursStore = createSyncedStore({
+    storageKey: "nfhToursCache",
+    dataField: "tours",
+    emptyValue: null,
+    serverField: "script_tours_last_update",
+    fallbackTtlMs: 24 * 60 * 60 * 1e3,
+    enabled: () => !!getApiToken(),
+    fetcher: async () => {
+      const drafts = toursPrefs().drafts ? "?drafts=1" : "";
+      const answer = await api(`/script/tours${drafts}`);
+      return {
+        version: CURRENT_VERSION,
+        drafts: !!drafts,
+        preview: !!answer.preview,
+        tours: Array.isArray(answer.tours) ? answer.tours : []
+      };
+    }
+  });
+  function keptTours() {
+    const data = toursStore.data;
+    if (!data) return null;
+    return data.tours;
+  }
+  function needsRefetch() {
+    const data = toursStore.data;
+    return !data || data.version !== CURRENT_VERSION || data.drafts !== toursPrefs().drafts;
+  }
+  function mayPreview() {
+    return !!(toursStore.data && toursStore.data.preview);
+  }
+  async function fetchTour(id) {
+    const answer = await api(`/script/tours/${encodeURIComponent(id)}`);
+    return answer.tour;
+  }
+  async function recordProgress(tour, status, step = 0, snoozeHours = null) {
+    const data = { status, step };
+    if (snoozeHours) data.snooze_hours = snoozeHours;
+    try {
+      const answer = await api(`/script/tours/${tour.id}/state`, { method: "POST", data });
+      if (answer && answer.state) {
+        toursStore.update(
+          (kept) => kept ? { ...kept, tours: kept.tours.map((t) => t.id === tour.id ? withState(t, answer.state) : t) } : kept
+        );
+      }
+      return answer && answer.state;
+    } catch (error) {
+      LogInfo("[tours] progress not saved", error);
+      return null;
+    }
+  }
+  async function resetProgress(tourId = null) {
+    await api("/script/tours/reset", { method: "POST", data: tourId ? { tour: tourId } : {} });
+    await toursStore.refresh();
+  }
+
+  // src/features/tours/view.js
+  var ALLOWED_TAGS = /* @__PURE__ */ new Set(["P", "BR", "STRONG", "B", "EM", "I", "CODE", "UL", "OL", "LI", "A", "BLOCKQUOTE", "H3", "H4", "HR", "DEL", "S"]);
+  function cleanHtml(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html || "";
+    const walk = (node) => {
+      for (const child of [...node.children]) {
+        if (!ALLOWED_TAGS.has(child.tagName)) {
+          child.replaceWith(document.createTextNode(child.textContent));
+          continue;
+        }
+        for (const attribute of [...child.attributes]) {
+          const keep2 = child.tagName === "A" && attribute.name === "href" && /^https?:\/\//i.test(attribute.value);
+          if (!keep2) child.removeAttribute(attribute.name);
+        }
+        if (child.tagName === "A") {
+          child.setAttribute("target", "_blank");
+          child.setAttribute("rel", "noopener noreferrer");
+        }
+        walk(child);
+      }
+    };
+    walk(template.content);
+    return template.innerHTML;
+  }
+  var act2 = (name, label, className, extra = "") => `<button type="button" class="${className}" data-nfh-tour-act="${name}"${extra}>${escapeHtml(label)}</button>`;
+  function mediaHtml(media) {
+    if (!media || !media.url) return "";
+    const size = media.width && media.height ? ` width="${Number(media.width)}" height="${Number(media.height)}"` : "";
+    if (media.kind === "video") {
+      return `<video class="nfh-tour__media" src="${escapeHtml(media.url)}"${size} autoplay loop muted playsinline aria-hidden="true"></video>`;
+    }
+    return `<img class="nfh-tour__media" src="${escapeHtml(media.url)}"${size} alt="">`;
+  }
+  function cardHtml({ tour, step, index, count, nav }) {
+    const draft = tour.draft ? ' <span class="nfh-tag nfh-tag--warning">Draft</span>' : "";
+    const note = index === 0 && tour.change_note_html ? `<div class="nfh-msg nfh-msg--info nfh-tour__changed"><span class="nfh-msg__mark" aria-hidden="true">i</span><div class="nfh-msg__text"><b>What changed</b>${cleanHtml(tour.change_note_html)}</div></div>` : "";
+    const action = step.action && step.action.label ? `<div class="nfh-tour__action">${act2("action", step.action.label, "nfh-btn")}</div>` : "";
+    const forward = { next: "Next", done: "Done", go: "Take me there" }[nav.forward];
+    const goHint = nav.forward === "go" ? '<span class="nfh-tour__hint">The next step is on another page.</span>' : "";
+    return `<section class="nfh-panel nfh-tour" role="dialog" aria-labelledby="nfh-tour-title" data-nfh-tour-card><div class="nfh-panel__title title-black top-round"><span id="nfh-tour-title">${escapeHtml(tour.title)}${draft}</span><span class="nfh-panel__tools"><span class="nfh-tour__count">${index + 1} of ${count}</span><button type="button" class="nfh-icon-btn" data-nfh-tour-act="close" aria-label="Close the tour">\u2715</button></span></div><div class="nfh-panel__body"><div class="nfh-block nfh-tour__block">` + note + mediaHtml(step.media) + (step.title ? `<div class="nfh-block__head nfh-tour__step-title">${escapeHtml(step.title)}</div>` : "") + `<div class="nfh-tour__text">${cleanHtml(step.body_html)}</div>` + action + `</div><div class="nfh-tour__nav">` + (nav.back ? act2("back", "Back", "nfh-link-btn") : "") + (nav.later ? act2("later", "Not now", "nfh-link-btn") : "") + goHint + act2(nav.forward, forward, "torn-btn") + `</div></div></section>`;
+  }
+  function awayHtml({ tour, index, count }) {
+    return `<div class="nfh-msg nfh-msg--info nfh-tour-away" role="status"><span class="nfh-msg__mark" aria-hidden="true">i</span><span class="nfh-msg__text"><b>${escapeHtml(tour.title)}</b> \xB7 step ${index + 1} of ${count} is on another page. ` + act2("go", "Take me there", "nfh-link-btn") + " \xB7 " + act2("close", "Stop the tour", "nfh-link-btn") + `</span></div>`;
+  }
+  function chipHtml(label) {
+    return `<button type="button" class="nfh-tours-chip" data-nfh-tour-act="list"><span class="nfh-tours-chip__name">${escapeHtml(BRAND.script)}</span><span class="nfh-tours-chip__count">${escapeHtml(label)}</span></button>`;
+  }
+  function tourRow(tour, pending4) {
+    const changed = tour.mode === "changed";
+    const tag = tour.draft ? '<span class="nfh-tag nfh-tag--warning">Draft</span>' : pending4 ? `<span class="nfh-tag nfh-tag--info">${changed ? "Changed" : "New"}</span>` : "";
+    const note = pending4 && changed && tour.change_note_html ? `<div class="nfh-tours-list__note">${cleanHtml(tour.change_note_html)}</div>` : "";
+    const actions = pending4 ? act2("start", "Show me", "nfh-btn nfh-btn--primary", ` data-tour="${tour.id}"`) + act2("snooze", "Not now", "nfh-link-btn", ` data-tour="${tour.id}"`) + act2("dismiss", "Don't show", "nfh-link-btn", ` data-tour="${tour.id}"`) : act2("start", "Replay", "nfh-btn", ` data-tour="${tour.id}"`);
+    return `<li class="nfh-tours-list__item"><div class="nfh-tours-list__head"><b>${escapeHtml(tour.title)}</b> ${tag}</div>` + (tour.summary ? `<div class="nfh-tours-list__summary">${escapeHtml(tour.summary)}</div>` : "") + note + `<div class="nfh-tours-list__actions">${actions}</div></li>`;
+  }
+  function listHtml({ pending: pending4, others, prefs: prefs4, preview, loading, error }) {
+    let body;
+    if (loading) {
+      body = '<div class="nfh-block"><div class="nfh-row"><span class="nfh-row__value nfh-muted">Loading\u2026</span></div></div>';
+    } else if (error) {
+      body = `<div class="nfh-msg nfh-msg--danger"><span class="nfh-msg__mark" aria-hidden="true">!</span><span class="nfh-msg__text">Couldn't load the tours from ${escapeHtml(BRAND.site)}. ${act2("retry", "Try again", "nfh-link-btn")}</span></div>`;
+    } else {
+      const section2 = (title, tours, isPending2) => tours.length ? `<div class="nfh-block"><div class="nfh-block__head">${title}</div><ul class="nfh-tours-list">${tours.map((t) => tourRow(t, isPending2)).join("")}</ul></div>` : "";
+      body = section2("New for you", pending4, true) + section2("Tours", others, false) + (pending4.length + others.length === 0 ? '<div class="nfh-block"><div class="nfh-row"><span class="nfh-row__value">No tours for you yet.</span></div></div>' : "");
+    }
+    const settings = `<div class="nfh-block nfh-tours-settings"><div class="nfh-block__head">Settings</div><label class="nfh-tours-settings__row"><input type="checkbox" data-nfh-tour-pref="on"${prefs4.on ? " checked" : ""}> Show tours and what's new on Torn's pages</label>` + (preview ? `<label class="nfh-tours-settings__row"><input type="checkbox" data-nfh-tour-pref="drafts"${prefs4.drafts ? " checked" : ""}> Preview draft tours</label>` : "") + `<div class="nfh-tours-settings__row">${act2("reset", "Start every tour afresh", "nfh-link-btn")}<span class="nfh-tours-settings__status" role="status"></span></div></div>`;
+    return `<section class="nfh-panel nfh-dialog nfh-tours-dialog" role="dialog" aria-modal="true" aria-labelledby="nfh-tours-title"><div class="nfh-panel__title title-black top-round"><span id="nfh-tours-title">What's new in ${escapeHtml(BRAND.script)}</span><button type="button" class="nfh-icon-btn" data-nfh-tour-act="list-close" aria-label="Close">\u2715</button></div><div class="nfh-panel__body">${body}${settings}</div></section>`;
+  }
+
+  // src/features/tours/index.js
+  var RUN_KEY2 = "nfhTourRun";
+  var HOST_ID = "nfh-tour";
+  var RING_ID = "nfh-tour-ring";
+  var CHIP_ID = "nfh-tours-chip";
+  var LIST_ID = "nfh-tours-list";
+  var CHIP_NEAR = "#nav-messages";
+  var SETTINGS_PAGE = "/factions.php?step=your#/tab=controls";
+  var ANCHOR_WAIT_MS = 4e3;
+  var SNOOZE_HOURS = { card: 24, list: 72 };
+  var SHEET_WIDTH = 600;
+  var listenersAdded = false;
+  var shown = null;
+  var positionFrame = 0;
+  var positionTimer = 0;
+  var refetching = null;
+  var lastFetchTry = 0;
+  var closedHere = /* @__PURE__ */ new Set();
+  var FETCH_RETRY_MS = 60 * 1e3;
+  var sectionOn = (key) => SettingsManager.isSectionOn(key);
+  var nowSec = () => Math.floor(Date.now() / 1e3);
+  var context = () => ({ nowSec: nowSec(), pda: isPda, sectionOn });
+  function readRun() {
+    try {
+      const run = JSON.parse(localStorage.getItem(RUN_KEY2) || "null");
+      return run && run.tour && Array.isArray(run.tour.steps) ? run : null;
+    } catch (e2) {
+      return null;
+    }
+  }
+  function saveRun2(run) {
+    try {
+      if (run) localStorage.setItem(RUN_KEY2, JSON.stringify(run));
+      else localStorage.removeItem(RUN_KEY2);
+    } catch (e2) {
+    }
+  }
+  function startRun(tour, { auto = false } = {}) {
+    const steps = stepsFor(tour, { pda: isPda });
+    if (steps.length === 0) return;
+    closeList();
+    saveRun2({ tour, index: 0, auto });
+    recordProgress(tour, "seen", 0);
+    showRun();
+  }
+  function endRun(status) {
+    const run = readRun();
+    saveRun2(null);
+    removeCard();
+    if (run) closedHere.add(run.tour.id);
+    if (run && status) {
+      const hours = status === "snoozed" ? SNOOZE_HOURS.card : null;
+      recordProgress(run.tour, status, run.index, hours).then(drawChip);
+    }
+  }
+  function removeCard() {
+    shown = null;
+    cancelAnimationFrame(positionFrame);
+    clearInterval(positionTimer);
+    positionTimer = 0;
+    for (const id of [HOST_ID, RING_ID]) {
+      const element = document.getElementById(id);
+      if (element) element.remove();
+    }
+  }
+  function forwardKind(steps, index) {
+    const next = steps[index + 1];
+    if (!next) return "done";
+    return next.page && !pageMatches(next.page, window.location) ? "go" : "next";
+  }
+  function findAnchor(anchor) {
+    if (!anchor || !anchor.value || anchor.type === "none") return null;
+    const selectors = anchor.type === "tour_id" ? tourAnchorSelectors(anchor.value) : [anchor.value];
+    for (const selector of selectors) {
+      let element = null;
+      try {
+        element = document.querySelector(selector);
+      } catch (e2) {
+        continue;
+      }
+      if (element && element.getClientRects().length > 0) return element;
+    }
+    return null;
+  }
+  function waitForAnchor(anchor) {
+    return new Promise((resolve) => {
+      if (!anchor || anchor.type === "none" || !anchor.value) return resolve(null);
+      const started3 = Date.now();
+      const look = () => {
+        const element = findAnchor(anchor);
+        if (element || Date.now() - started3 > ANCHOR_WAIT_MS) resolve(element);
+        else setTimeout(look, 250);
+      };
+      look();
+    });
+  }
+  function host() {
+    let element = document.getElementById(HOST_ID);
+    if (!element) {
+      element = document.createElement("div");
+      element.id = HOST_ID;
+      element.className = "nfh-floating nfh-tour-host";
+      element.addEventListener("click", onCardClick);
+      document.body.appendChild(element);
+    }
+    return element;
+  }
+  async function showRun() {
+    const run = readRun();
+    if (!run) return removeCard();
+    const steps = stepsFor(run.tour, { pda: isPda });
+    const index = Math.min(run.index, steps.length - 1);
+    const step = steps[index];
+    if (!step) return endRun(null);
+    if (!pageMatches(step.page, window.location)) {
+      const key2 = `away:${run.tour.id}:${index}`;
+      if (shown && shown.key === key2 && document.getElementById(HOST_ID)) return;
+      removeCard();
+      const element2 = host();
+      element2.classList.add("nfh-tour-host--away");
+      element2.innerHTML = awayHtml({ tour: run.tour, index, count: steps.length });
+      shown = { key: key2, anchor: null };
+      return;
+    }
+    const key = `card:${run.tour.id}:${index}:${window.location.href}`;
+    if (shown && shown.key === key && document.getElementById(HOST_ID)) return;
+    removeCard();
+    shown = { key, anchor: null };
+    const anchor = await waitForAnchor(step.anchor);
+    if (!shown || shown.key !== key) return;
+    if (step.anchor && step.anchor.type !== "none" && !anchor) {
+      LogInfo("[tours] step element not found, showing the card in the middle", step.anchor);
+    }
+    const element = host();
+    element.classList.toggle("nfh-tour-host--sheet", window.innerWidth < SHEET_WIDTH);
+    element.innerHTML = cardHtml({
+      tour: run.tour,
+      step,
+      index,
+      count: steps.length,
+      nav: { back: index > 0, later: run.auto && index === 0, forward: forwardKind(steps, index) }
+    });
+    watchMedia(element);
+    shown.anchor = anchor;
+    if (anchor) {
+      anchor.scrollIntoView({ block: "center", inline: "nearest" });
+      const ring = document.createElement("div");
+      ring.id = RING_ID;
+      ring.className = "nfh-tour-ring";
+      ring.setAttribute("aria-hidden", "true");
+      document.body.appendChild(ring);
+    }
+    placement = step.placement || "auto";
+    position();
+    positionTimer = setInterval(position, 500);
+    const focus = element.querySelector(".torn-btn");
+    if (focus) focus.focus({ preventScroll: true });
+  }
+  var placement = "auto";
+  function schedulePosition() {
+    if (!shown) return;
+    cancelAnimationFrame(positionFrame);
+    positionFrame = requestAnimationFrame(position);
+  }
+  function position() {
+    const element = document.getElementById(HOST_ID);
+    if (!element || !shown) return;
+    const card = element.firstElementChild;
+    const anchor = shown.anchor;
+    const ring = document.getElementById(RING_ID);
+    const sheet = window.innerWidth < SHEET_WIDTH;
+    element.classList.toggle("nfh-tour-host--sheet", sheet);
+    if (anchor && anchor.isConnected && ring) {
+      const rect = anchor.getBoundingClientRect();
+      Object.assign(ring.style, {
+        top: `${rect.top - 4}px`,
+        left: `${rect.left - 4}px`,
+        width: `${rect.width + 8}px`,
+        height: `${rect.height + 8}px`
+      });
+      if (!sheet && card) {
+        const spot = placeCard(rect, { width: card.offsetWidth, height: card.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, placement);
+        Object.assign(element.style, { top: `${spot.top}px`, left: `${spot.left}px`, transform: "" });
+      }
+    } else if (!sheet) {
+      Object.assign(element.style, { top: "50%", left: "50%", transform: "translate(-50%, -50%)" });
+    }
+    if (sheet) Object.assign(element.style, { top: "", left: "", transform: "" });
+  }
+  function watchMedia(element) {
+    for (const media of element.querySelectorAll(".nfh-tour__media")) {
+      media.addEventListener(
+        "error",
+        async () => {
+          try {
+            const response = await request({ method: "GET", url: media.getAttribute("src"), responseType: "blob" });
+            if (response.response instanceof Blob) media.src = URL.createObjectURL(response.response);
+          } catch (e2) {
+            media.remove();
+          }
+        },
+        { once: true }
+      );
+    }
+  }
+  function goTo(page) {
+    const url2 = tornUrl(page);
+    if (url2) window.location.href = url2;
+  }
+  function onCardClick(event) {
+    const button3 = event.target.closest("[data-nfh-tour-act]");
+    const run = readRun();
+    if (!button3 || !run) return;
+    const steps = stepsFor(run.tour, { pda: isPda });
+    const index = Math.min(run.index, steps.length - 1);
+    const what = button3.dataset.nfhTourAct;
+    if (what === "close") return endRun("dismissed");
+    if (what === "later") return endRun("snoozed");
+    if (what === "done") return endRun("completed");
+    if (what === "back") {
+      saveRun2({ ...run, index: Math.max(0, index - 1) });
+      return showRun();
+    }
+    if (what === "next" || what === "go") {
+      const target = what === "go" && !pageMatches(steps[index].page, window.location) ? index : index + 1;
+      saveRun2({ ...run, index: target });
+      if (target !== index) recordProgress(run.tour, "seen", target);
+      if (!pageMatches(steps[target].page, window.location)) return goTo(steps[target].page);
+      return showRun();
+    }
+    if (what === "action") {
+      const action = steps[index].action || {};
+      if (action.type === "open_page") goTo(action.value);
+      else if (action.type === "open_site") window.open(`${BRAND.url}/${String(action.value || "").replace(/^\/+/, "")}`, "_blank", "noopener");
+      else if (action.type === "open_settings") goTo(SETTINGS_PAGE);
+      else if (action.type === "click_anchor" && shown && shown.anchor) shown.anchor.click();
+    }
+  }
+  function drawChip() {
+    const tours = keptTours();
+    const count = toursPrefs().on && tours ? pendingTours(tours, context()).length : 0;
+    const existing = document.getElementById(CHIP_ID);
+    if (count === 0) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) {
+      existing.innerHTML = chipHtml(chipLabel(count));
+      return;
+    }
+    ensureInjected({
+      containerSelector: CHIP_NEAR,
+      isPresent: () => document.getElementById(CHIP_ID) !== null,
+      inject: (before) => {
+        const row3 = document.createElement("div");
+        row3.id = CHIP_ID;
+        row3.className = "nfh-tours-row";
+        row3.innerHTML = chipHtml(chipLabel(count));
+        row3.addEventListener("click", (event) => {
+          if (event.target.closest("[data-nfh-tour-act='list']")) openToursList();
+        });
+        const icons = before.closest('[class*="accountLinksWrap"]');
+        if (icons) icons.after(row3);
+        else before.parentElement.insertBefore(row3, before);
+      }
+    });
+  }
+  function closeList() {
+    const list = document.getElementById(LIST_ID);
+    if (list) list.remove();
+  }
+  function drawList(overlay, { loading = false, error = false } = {}) {
+    const tours = keptTours() || [];
+    overlay.innerHTML = listHtml({
+      pending: pendingTours(tours, context()),
+      others: otherTours(tours, context()),
+      prefs: toursPrefs(),
+      preview: mayPreview(),
+      loading,
+      error
+    });
+  }
+  async function loadList(overlay) {
+    drawList(overlay, { loading: true });
+    await toursStore.refresh();
+    if (overlay.isConnected) drawList(overlay, { error: !toursStore.data });
+  }
+  function openToursList() {
+    closeList();
+    const overlay = document.createElement("div");
+    overlay.id = LIST_ID;
+    overlay.className = "nfh-overlay nfh-tours-overlay";
+    document.body.appendChild(overlay);
+    if (keptTours() && !needsRefetch()) drawList(overlay);
+    else loadList(overlay);
+    overlay.addEventListener("click", async (event) => {
+      if (event.target === overlay) return closeList();
+      const button3 = event.target.closest("[data-nfh-tour-act]");
+      if (!button3) return;
+      const what = button3.dataset.nfhTourAct;
+      const tour = (keptTours() || []).find((t) => String(t.id) === button3.dataset.tour);
+      if (what === "list-close") return closeList();
+      if (what === "retry") return loadList(overlay);
+      if (what === "start" && tour) return startRun(tour);
+      if ((what === "snooze" || what === "dismiss") && tour) {
+        button3.disabled = true;
+        await recordProgress(tour, what === "snooze" ? "snoozed" : "dismissed", 0, what === "snooze" ? SNOOZE_HOURS.list : null);
+        drawList(overlay);
+        return drawChip();
+      }
+      if (what === "reset") {
+        button3.parentElement.innerHTML = 'Start every tour afresh? <button type="button" class="nfh-link-btn" data-nfh-tour-act="reset-yes">Start afresh</button> \xB7 <button type="button" class="nfh-link-btn" data-nfh-tour-act="reset-no">Keep my progress</button>';
+        return;
+      }
+      if (what === "reset-no") return drawList(overlay);
+      if (what === "reset-yes") {
+        button3.disabled = true;
+        button3.textContent = "Starting afresh\u2026";
+        try {
+          await resetProgress();
+          drawList(overlay);
+          drawChip();
+        } catch (error) {
+          drawList(overlay);
+          const status = overlay.querySelector(".nfh-tours-settings__status");
+          if (status) status.textContent = `Couldn't reach ${BRAND.site}. Try again in a minute.`;
+        }
+      }
+    });
+    overlay.addEventListener("change", (event) => {
+      const pref = event.target.dataset && event.target.dataset.nfhTourPref;
+      if (!pref) return;
+      setToursPrefs({ [pref]: event.target.checked });
+      if (pref === "drafts") loadList(overlay);
+      else drawChip();
+    });
+  }
+  async function startPreview(id) {
+    const hash = hashWithoutPreview(window.location.hash);
+    history.replaceState(history.state, "", `${window.location.pathname}${window.location.search}${hash}`);
+    try {
+      const tour = await fetchTour(id);
+      if (tour) startRun(tour);
+    } catch (error) {
+      LogInfo("[tours] preview not available", error);
+    }
+  }
+  function maybeAutoStart() {
+    if (readRun() || !toursPrefs().on) return;
+    const tour = autoStartTour((keptTours() || []).filter((t) => !closedHere.has(t.id)), context());
+    if (!tour) return;
+    if (document.visibilityState === "visible") startRun(tour, { auto: true });
+    else document.addEventListener("visibilitychange", maybeAutoStart, { once: true });
+  }
+  function addListeners() {
+    if (listenersAdded) return;
+    listenersAdded = true;
+    toursStore.subscribe(() => {
+      drawChip();
+      maybeAutoStart();
+    });
+    window.addEventListener("scroll", schedulePosition, { capture: true, passive: true });
+    window.addEventListener("resize", schedulePosition, { passive: true });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (document.getElementById(LIST_ID)) closeList();
+      else if (shown && document.getElementById(HOST_ID)) endRun("dismissed");
+    });
+  }
+  async function initTours() {
+    if (!getApiToken()) return;
+    addListeners();
+    const previewId = previewTourId(window.location.hash);
+    if (previewId) await startPreview(previewId);
+    showRun();
+    if (needsRefetch() && !refetching && Date.now() - lastFetchTry > FETCH_RETRY_MS) {
+      lastFetchTry = Date.now();
+      refetching = toursStore.refresh().finally(() => {
+        refetching = null;
+      });
+      return;
+    }
+    drawChip();
+    maybeAutoStart();
+  }
+
   // src/features/faction-buttons.js
   var CONTAINER_SELECTOR = "#faction-controls > hr";
   var CHANGE_KEY_ID = "nfh-change-key-btn";
@@ -5439,6 +6101,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     });
     return btn;
   }
+  function buildToursButton() {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Tours";
+    btn.classList.add("nfh-link-btn");
+    btn.setAttribute("data-nfh-tour", "script-panel-tours");
+    btn.addEventListener("click", () => openToursList());
+    return btn;
+  }
   function isOptedInValue() {
     if (BRAND.gated) {
       return capabilities().optionalApiOptIn;
@@ -5454,6 +6125,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function buildPanel2() {
     const panel3 = document.createElement("section");
     panel3.className = "nfh-panel nfh-script-panel";
+    panel3.setAttribute("data-nfh-tour", "script-panel");
     panel3.setAttribute("aria-label", BRAND.scriptPanel);
     const optedIn = isOptedInValue();
     panel3.innerHTML = `<div class="nfh-panel__title title-black top-round"><span>${BRAND.scriptPanel} <span class="nfh-script-panel__version">v${escapeHtml(CURRENT_VERSION)}</span></span></div>
@@ -5467,7 +6139,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       <a class="nfh-script-panel__optin-link" href="${escapeHtml(BRAND.url)}/user" target="_blank" rel="noopener noreferrer">Open settings</a>
     </div></div>`;
     panel3.querySelector(".nfh-script-panel__update").prepend(buildCheckUpdatesButton());
-    panel3.querySelector(".nfh-script-panel__links").append(buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
+    panel3.querySelector(".nfh-script-panel__links").append(buildToursButton(), buildDebugInfoButton(), ...BRAND.manualKey ? [buildChangeKeyButton()] : []);
     return panel3;
   }
   function init4() {
@@ -5499,9 +6171,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     return Boolean(category && category.isFriendly);
   }
   function entriesFor(playerId, factionId) {
-    const shown3 = [];
+    const shown4 = [];
     let hidden = 0;
-    const sectionOn = SettingsManager.isSectionOn("shitlist");
+    const sectionOn2 = SettingsManager.isSectionOn("shitlist");
     const prefixes = [];
     if (factionId) prefixes.push(`f${factionId}#`);
     if (playerId) prefixes.push(`p${playerId}#`);
@@ -5511,15 +6183,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         if (!key.startsWith(prefix)) continue;
         const entry = entries[key];
         if (isFriendlyEntry(entry)) continue;
-        if (!entry.isFactionBan && !sectionOn) continue;
+        if (!entry.isFactionBan && !sectionOn2) continue;
         if (!SettingsManager.isCategoryVisible(entry.shitListCategoryId, entry.isFactionBan)) {
           hidden++;
           continue;
         }
-        shown3.push(entry);
+        shown4.push(entry);
       }
     }
-    return { shown: shown3, hidden };
+    return { shown: shown4, hidden };
   }
   function categoryName(entry) {
     return entry.shitListCategory && entry.shitListCategory.name || "Shitlisted";
@@ -6087,9 +6759,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   function decorateRow(row3) {
     const member = row3.id ? memberById(row3.id) : null;
-    const host = row3.element.querySelector('[class*="userInfoBox___"]') || row3.element.querySelector('[class*="member___"]');
+    const host2 = row3.element.querySelector('[class*="userInfoBox___"]') || row3.element.querySelector('[class*="member___"]');
     let badge = row3.element.querySelector(".nfh-kr-badge");
-    if (!member || member.kick_risk === null && hasModel() || !host) {
+    if (!member || member.kick_risk === null && hasModel() || !host2) {
       badge?.remove();
     } else {
       const { tier, text, title } = badgeHtml(member);
@@ -6102,7 +6774,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
           state4.open.has(row3.id) ? state4.open.delete(row3.id) : state4.open.add(row3.id);
           schedule(0);
         });
-        host.appendChild(badge);
+        host2.appendChild(badge);
       }
       badge.dataset.player = row3.id;
       const className = `nfh-kr-badge nfh-kr-badge--${tier}`;
@@ -6114,7 +6786,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const days = member ? daysSince(member.last_action_at) : null;
     const away = awayTier(days);
     let chip = row3.element.querySelector(".nfh-kr-away");
-    if (!away || !host) {
+    if (!away || !host2) {
       chip?.remove();
     } else {
       if (!chip) {
@@ -6127,10 +6799,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
           schedule(0);
         });
       }
-      if (badge?.isConnected && badge.parentElement === host) {
+      if (badge?.isConnected && badge.parentElement === host2) {
         if (badge.nextElementSibling !== chip) badge.after(chip);
-      } else if (chip.parentElement !== host) {
-        host.appendChild(chip);
+      } else if (chip.parentElement !== host2) {
+        host2.appendChild(chip);
       }
       const className = `nfh-kr-away nfh-kr-away--${away}`;
       const text = `${days}d off`;
@@ -6563,10 +7235,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     unproductive: "unproductive",
     underlevel: "cpr_too_high"
   };
-  function defaultCrimeFor(context, reasonKey, presetCrimeId = null) {
-    const reason = (context.reasons || []).find((r) => r.key === reasonKey);
+  function defaultCrimeFor(context2, reasonKey, presetCrimeId = null) {
+    const reason = (context2.reasons || []).find((r) => r.key === reasonKey);
     if (!reason || reason.crime === "never") return null;
-    const crimes = context.crimes || [];
+    const crimes = context2.crimes || [];
     if (presetCrimeId !== null && presetCrimeId !== void 0) {
       return String(presetCrimeId);
     }
@@ -6576,15 +7248,15 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     return null;
   }
-  function crimeChoices(context, preset = null) {
-    const choices = (context.crimes || []).map((c) => ({ id: String(c.crime_id), label: c.label }));
+  function crimeChoices(context2, preset = null) {
+    const choices = (context2.crimes || []).map((c) => ({ id: String(c.crime_id), label: c.label }));
     if (preset && preset.id && !choices.some((c) => c.id === String(preset.id))) {
       choices.unshift({ id: String(preset.id), label: `On this page \xB7 ${preset.label || "crime " + preset.id}` });
     }
     return choices;
   }
-  function quoteLine(context, reasonKey) {
-    const reason = (context.reasons || []).find((r) => r.key === reasonKey);
+  function quoteLine(context2, reasonKey) {
+    const reason = (context2.reasons || []).find((r) => r.key === reasonKey);
     return reason && reason.quote ? reason.quote.summary : "";
   }
   function bannerText(mine) {
@@ -6666,7 +7338,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
 
   // src/features/mail-templates/view.js
   var SCOPE_LABELS = { messages: "Messages", newsletter: "Newsletter", both: "Both" };
-  var button2 = (act2, label, { primary = false, id = "", kind: kind2 = "", title = "", disabled = false, extra = "" } = {}) => `<button type="button" class="nfh-cw-btn${primary ? " nfh-cw-btn--primary" : ""}" data-act="${act2}"${id !== "" ? ` data-id="${escapeHtml(id)}"` : ""}${kind2 ? ` data-kind="${kind2}"` : ""}${title ? ` title="${escapeHtml(title)}"` : ""}${disabled ? " disabled" : ""}${extra}>${label}</button>`;
+  var button2 = (act3, label, { primary = false, id = "", kind: kind2 = "", title = "", disabled = false, extra = "" } = {}) => `<button type="button" class="nfh-cw-btn${primary ? " nfh-cw-btn--primary" : ""}" data-act="${act3}"${id !== "" ? ` data-id="${escapeHtml(id)}"` : ""}${kind2 ? ` data-kind="${kind2}"` : ""}${title ? ` title="${escapeHtml(title)}"` : ""}${disabled ? " disabled" : ""}${extra}>${label}</button>`;
   var star = (pinned) => pinned ? "\u2605" : "\u2606";
   function pinnedChips(list) {
     const chips = [];
@@ -7051,8 +7723,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   async function onClick5(event) {
     const target = event.target.closest("[data-act]");
     if (!target || target.disabled) return;
-    const { act: act2, id, kind: kind2 } = target.dataset;
-    switch (act2) {
+    const { act: act3, id, kind: kind2 } = target.dataset;
+    switch (act3) {
       case "toggle-all":
         state5.open = !state5.open;
         if (state5.open) load4();
@@ -7253,24 +7925,24 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   async function openFineForm(container, opts) {
     container.innerHTML = `<div class="nfh-ocf-form nfh-cw-muted">Loading\u2026</div>`;
-    let context;
+    let context2;
     try {
       const params = new URLSearchParams({ player_id: String(opts.playerId) });
       if (opts.crime && opts.crime.id) params.set("crime_id", String(opts.crime.id));
-      context = (await api(`/oc-fines/context?${params}`)).data;
+      context2 = (await api(`/oc-fines/context?${params}`)).data;
     } catch (error) {
       container.innerHTML = `<div class="nfh-ocf-form nfh-ocf-error">${escapeHtml(describeError2(error, `Couldn't reach ${BRAND.site}.`))}</div>`;
       return;
     }
     const state12 = {
-      reason: opts.reason && context.reasons.some((r) => r.key === opts.reason) ? opts.reason : "",
+      reason: opts.reason && context2.reasons.some((r) => r.key === opts.reason) ? opts.reason : "",
       crime: null,
       note: "",
       busy: false,
       error: null,
       issued: null
     };
-    state12.crime = state12.reason ? defaultCrimeFor(context, state12.reason, opts.crime ? opts.crime.id : null) : null;
+    state12.crime = state12.reason ? defaultCrimeFor(context2, state12.reason, opts.crime ? opts.crime.id : null) : null;
     const render12 = () => {
       if (state12.issued) {
         const fine = state12.issued;
@@ -7284,18 +7956,18 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       </div>`;
         return;
       }
-      const reason = context.reasons.find((r) => r.key === state12.reason);
-      const choices = crimeChoices(context, opts.crime);
+      const reason = context2.reasons.find((r) => r.key === state12.reason);
+      const choices = crimeChoices(context2, opts.crime);
       const crimeField = !reason || reason.crime === "never" ? reason ? `<div class="nfh-cw-muted">This reason is about not being in a crime, so it names none.</div>` : "" : `<label class="nfh-ocf-field"><span>Crime</span><select class="nfh-cw-input" data-ocf="crime">
             <option value="">None</option>
             ${choices.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === state12.crime ? " selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}
           </select></label>`;
-      const quote = state12.reason ? quoteLine(context, state12.reason) : "";
+      const quote = state12.reason ? quoteLine(context2, state12.reason) : "";
       container.innerHTML = `<div class="nfh-ocf-form">
-      <div class="nfh-cw-muted">Fining <strong>${escapeHtml(context.player.name || opts.playerId)}</strong> in ${escapeHtml(context.faction.name)}</div>
+      <div class="nfh-cw-muted">Fining <strong>${escapeHtml(context2.player.name || opts.playerId)}</strong> in ${escapeHtml(context2.faction.name)}</div>
       <label class="nfh-ocf-field"><span>Reason</span><select class="nfh-cw-input" data-ocf="reason">
         <option value="">Choose a reason\u2026</option>
-        ${context.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state12.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
+        ${context2.reasons.map((r) => `<option value="${escapeHtml(r.key)}"${r.key === state12.reason ? " selected" : ""} title="${escapeHtml(r.description)}">${escapeHtml(r.label)}</option>`).join("")}
       </select></label>
       ${crimeField}
       <label class="nfh-ocf-field"><span>Note${reason && reason.note_required ? " (required)" : ""}</span>
@@ -7306,7 +7978,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
         <button type="button" class="nfh-cw-btn nfh-cw-btn--primary" data-ocf-act="issue"${state12.busy || !state12.reason ? " disabled" : ""}>${state12.busy ? "Issuing\u2026" : "Issue"}</button>
         <button type="button" class="nfh-cw-btn" data-ocf-act="close">Cancel</button>
       </div>
-      ${(context.record || []).length ? recordHtml(context.record) : ""}
+      ${(context2.record || []).length ? recordHtml(context2.record) : ""}
     </div>`;
     };
     const issue = async (force = false) => {
@@ -7316,7 +7988,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       try {
         const payload = {
           player_id: Number(opts.playerId),
-          faction_id: context.faction.id,
+          faction_id: context2.faction.id,
           reason: state12.reason,
           via: "script",
           details: opts.details || {}
@@ -7344,7 +8016,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       const field = event.target.getAttribute("data-ocf");
       if (field === "reason") {
         state12.reason = event.target.value;
-        state12.crime = defaultCrimeFor(context, state12.reason, opts.crime ? opts.crime.id : null);
+        state12.crime = defaultCrimeFor(context2, state12.reason, opts.crime ? opts.crime.id : null);
         state12.forceNext = false;
         render12();
       } else if (field === "crime") {
@@ -7355,11 +8027,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (event.target.getAttribute("data-ocf") === "note") state12.note = event.target.value;
     };
     container.onclick = (event) => {
-      const act2 = event.target.closest("[data-ocf-act]");
-      if (!act2) return;
-      if (act2.getAttribute("data-ocf-act") === "issue" && !state12.busy) {
+      const act3 = event.target.closest("[data-ocf-act]");
+      if (!act3) return;
+      if (act3.getAttribute("data-ocf-act") === "issue" && !state12.busy) {
         issue(Boolean(state12.forceNext));
-      } else if (act2.getAttribute("data-ocf-act") === "close") {
+      } else if (act3.getAttribute("data-ocf-act") === "close") {
         container.innerHTML = "";
         if (opts.onClose) opts.onClose();
       }
@@ -7785,9 +8457,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const missing = staff ? stillMissing(staff.missing, state6.loanedNow) : [];
     const mine = (data.mine || []).filter((entry) => !state6.loanedNow.has(`${entry.player_id}:${entry.item_id}`));
     const unused = staff && where === "armoury" ? unusedLoans(currentLoans(staff.loans, live), staff.needs, staff.oc_item_ids) : [];
-    return { where, tab, staff, live, missing, mine, unused, show: shown(staff) };
+    return { where, tab, staff, live, missing, mine, unused, show: shown2(staff) };
   }
-  function shown(staff) {
+  function shown2(staff) {
     const show = itemShow(staff, state6.data?.faction_id);
     return { missingPanel: show.missing_panel, missingTags: show.missing_tags, retrievePanel: show.retrieve_panel, retrieveTags: show.retrieve_tags };
   }
@@ -8262,7 +8934,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
 
   // src/features/oc-hint/index.js
-  var CHIP_ID = "nfh-oc-hint";
+  var CHIP_ID2 = "nfh-oc-hint";
   var DOT_ID = "nfh-oc-hint-dot";
   var SIDEBAR = "#nav-faction";
   var MENU_BUTTON = "#fly-out-menu-button";
@@ -8274,9 +8946,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function hintShown() {
     return getItem(PREF_KEY) !== "off";
   }
-  function setHintShown(shown3) {
-    setItem(PREF_KEY, shown3 ? "on" : "off");
-    if (shown3) initOcHint();
+  function setHintShown(shown4) {
+    setItem(PREF_KEY, shown4 ? "on" : "off");
+    if (shown4) initOcHint();
     else removeChip();
   }
   function readCache2() {
@@ -8309,7 +8981,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
   }
   function removeChip() {
-    for (const id of [CHIP_ID, DOT_ID]) {
+    for (const id of [CHIP_ID2, DOT_ID]) {
       const element = document.getElementById(id);
       if (element) element.remove();
     }
@@ -8329,11 +9001,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     }
     ensureInjected({
       containerSelector: SIDEBAR,
-      isPresent: () => document.getElementById(CHIP_ID) !== null,
+      isPresent: () => document.getElementById(CHIP_ID2) !== null,
       inject: (area) => {
         const row3 = area.querySelector('[class*="areaRow"]') || area;
         const chip = document.createElement("a");
-        chip.id = CHIP_ID;
+        chip.id = CHIP_ID2;
         chip.href = CRIMES_URL;
         chip.className = `nfh-oc-hint nfh-oc-hint--${hint.tone}`;
         chip.title = hint.title;
@@ -8594,8 +9266,8 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   }
   var FLAG_KINDS = [Flag.Unqualified, Flag.Unproductive, Flag.UnderLevel];
   function staffHtml(staff, after = "") {
-    const shown3 = FLAG_KINDS.filter((kind2) => staff.prefs.show[kind2]);
-    const summary2 = shown3.length === 0 ? "all hidden" : shown3.map((kind2) => `${staff.counts[kind2] || 0} ${FLAG_LABELS[kind2].toLowerCase()}`).join(", ");
+    const shown4 = FLAG_KINDS.filter((kind2) => staff.prefs.show[kind2]);
+    const summary2 = shown4.length === 0 ? "all hidden" : shown4.map((kind2) => `${staff.counts[kind2] || 0} ${FLAG_LABELS[kind2].toLowerCase()}`).join(", ");
     return `<span class="nfh-oc-staff"><span class="nfh-oc-bar-muted">Staff flags on this page:</span> ${escapeHtml(summary2)} ${after}</span>`;
   }
   function staffSettingsHtml(staff) {
@@ -9173,22 +9845,22 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   ];
   registerSettings(toggleSettings);
   function redrawIfOpen() {
-    const host = settingsHost();
-    if (host && !host.hidden) host.innerHTML = settingsHtml2();
+    const host2 = settingsHost();
+    if (host2 && !host2.hidden) host2.innerHTML = settingsHtml2();
   }
   onUserRoleRefreshed(redrawIfOpen);
   onPermissionsRefreshed(redrawIfOpen);
   function toggleSettings() {
-    const host = settingsHost();
-    if (!host) return;
-    if (!host.hidden) {
-      host.hidden = true;
-      host.replaceChildren();
+    const host2 = settingsHost();
+    if (!host2) return;
+    if (!host2.hidden) {
+      host2.hidden = true;
+      host2.replaceChildren();
       return;
     }
-    host.innerHTML = settingsHtml2();
-    host.hidden = false;
-    host.querySelector("select, input")?.focus();
+    host2.innerHTML = settingsHtml2();
+    host2.hidden = false;
+    host2.querySelector("select, input")?.focus();
   }
   function options(list, chosen) {
     return list.map(([value, label]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${escapeHtml(label)}</option>`).join("");
@@ -9240,10 +9912,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest('.nfh-pp-settings [data-pps="done"]')) return;
-    const host = settingsHost();
-    if (host) {
-      host.hidden = true;
-      host.replaceChildren();
+    const host2 = settingsHost();
+    if (host2) {
+      host2.hidden = true;
+      host2.replaceChildren();
     }
   });
 
@@ -10204,14 +10876,14 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   function contentRoot() {
     return document.querySelector("#mainContainer .content-wrapper") || document.querySelector(".content-wrapper");
   }
-  function shown2(element) {
+  function shown3(element) {
     return element.getClientRects().length > 0;
   }
   function playerEntries(root5, { within = null } = {}) {
     const seen = /* @__PURE__ */ new Map();
     if (!root5) return [];
     for (const link of root5.querySelectorAll('a[href*="profiles.php?XID="]')) {
-      if (link.closest(".nfh-rs-detail, .nfh-cw, .nfh-rs-slot") || !shown2(link)) continue;
+      if (link.closest(".nfh-rs-detail, .nfh-cw, .nfh-rs-slot") || !shown3(link)) continue;
       if (within && !link.closest(within)) continue;
       const id = playerIdFromHref(link.getAttribute("href"));
       if (!id) continue;
@@ -10220,9 +10892,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!current2 || !current2.named && named) seen.set(id, { id, link, named });
     }
     return [...seen.values()].map(({ id, link }) => {
-      const host = link.closest(".honorWrap, [class*='honorWrap']") || link;
-      const row3 = link.closest("li, tr, [class*='rowWrapper___'], [class*='row___']") || host.parentElement;
-      return { id, link, host, row: row3 };
+      const host2 = link.closest(".honorWrap, [class*='honorWrap']") || link;
+      const row3 = link.closest("li, tr, [class*='rowWrapper___'], [class*='row___']") || host2.parentElement;
+      return { id, link, host: host2, row: row3 };
     });
   }
   function badgeHtml2(data) {
@@ -11923,10 +12595,10 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
   </div>`;
   }
   function renderList(retals, now, ui = {}) {
-    const shown3 = visibleRetals(retals, now);
+    const shown4 = visibleRetals(retals, now);
     const error = ui.error ? `<div class="nfh-rt-error">${escapeHtml(ui.error)}</div>` : "";
-    if (!shown3.length) return error;
-    return `<ul class="nfh-rt-list">${shown3.map((retal) => row2(retal, now, ui)).join("")}</ul>${error}`;
+    if (!shown4.length) return error;
+    return `<ul class="nfh-rt-list">${shown4.map((retal) => row2(retal, now, ui)).join("")}</ul>${error}`;
   }
   var MIN_CHOICES = [0, 15, 30, 60, 90, 120, MAX_MIN_SECONDS];
   function check2(pref, on, label, title = "", disabled = false) {
@@ -12436,27 +13108,27 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const playerId = getPlayerId();
     if (!playerId) return;
     const current2 = viewFor(playerId);
-    const { shown: shown3, hidden } = entriesFor(playerId, getFactionId());
-    current2.body.querySelector(".nfh-sl-list").innerHTML = shown3.map(entryHtml).join("");
+    const { shown: shown4, hidden } = entriesFor(playerId, getFactionId());
+    current2.body.querySelector(".nfh-sl-list").innerHTML = shown4.map(entryHtml).join("");
     current2.body.querySelector(".nfh-sl-done").hidden = !current2.sent;
     const actions = current2.body.querySelector(".nfh-sl-actions");
     const hiddenNote = hidden ? `${hidden} hidden by your category settings` : "";
     const spec = { order: 10 };
-    if (shown3.length) {
-      const names = escapeHtml(categoryNames(shown3));
+    if (shown4.length) {
+      const names = escapeHtml(categoryNames(shown4));
       spec.flagged = true;
       spec.message = { tone: "danger", html: `<b>On the Nuke shitlist</b><span>${names}</span>` };
       spec.compact = [{ tone: "danger", html: `<b>Shitlisted</b> \xB7 ${names}` }];
     }
-    if (shown3.length || current2.formOpen || current2.sent) {
-      current2.addButton.textContent = shown3.length ? "Add another reason" : "Add to shitlist";
+    if (shown4.length || current2.formOpen || current2.sent) {
+      current2.addButton.textContent = shown4.length ? "Add another reason" : "Add to shitlist";
       if (current2.formOpen || current2.sent) actions.replaceChildren();
       else actions.replaceChildren(current2.addButton);
       actions.hidden = actions.childElementCount === 0;
-      const count = shown3.length === 1 ? "1 entry" : `${shown3.length} entries`;
+      const count = shown4.length === 1 ? "1 entry" : `${shown4.length} entries`;
       spec.block = {
-        title: shown3.length ? "Shitlist" : "Add to the shitlist",
-        meta: [shown3.length ? count : "", hiddenNote].filter(Boolean).join(" \xB7 "),
+        title: shown4.length ? "Shitlist" : "Add to the shitlist",
+        meta: [shown4.length ? count : "", hiddenNote].filter(Boolean).join(" \xB7 "),
         body: current2.body
       };
     } else {
@@ -12599,9 +13271,9 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     for (const row3 of root5.querySelectorAll('ul[id][class*="stock___"]')) {
       const stockId = Number(row3.id);
       const tags = rowTags(signalsFor(state11.data, stockId));
-      const host = row3.querySelector('[class*="nameContainer___"]') || row3.querySelector('[class*="stockName___"]');
-      if (!host) continue;
-      let element = host.querySelector(".nfh-st-tags");
+      const host2 = row3.querySelector('[class*="nameContainer___"]') || row3.querySelector('[class*="stockName___"]');
+      if (!host2) continue;
+      let element = host2.querySelector(".nfh-st-tags");
       if (!tags.length) {
         element?.remove();
         continue;
@@ -12610,7 +13282,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       if (!element) {
         element = document.createElement("span");
         element.className = "nfh-st-tags";
-        host.appendChild(element);
+        host2.appendChild(element);
       }
       if (element.innerHTML !== html) element.innerHTML = html;
     }
@@ -12764,7 +13436,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     bulk_default,
     stocks_default
   ];
-  var stores2 = [shitlistStore, categoriesStore, contractsStore, ocConfigStore];
+  var stores2 = [shitlistStore, categoriesStore, contractsStore, ocConfigStore, toursStore];
 
   // src/styles.css
   var styles_default = `/* Theme-aware CSS variables */
@@ -16666,6 +17338,257 @@ body.dark-mode .nfh-oc-hint--warn {
     font-weight: normal;
     font-size: 11px;
 }
+
+/* ---- Feature tours (features/tours/) ---- */
+
+/* The step card: a panel beside the element it explains, or in the middle. */
+.nfh-tour-host {
+    z-index: 100001;
+    width: min(340px, calc(100vw - 16px));
+    overflow: visible;
+}
+
+.nfh-tour-host .nfh-tour {
+    margin: 0;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.nfh-tour-host .nfh-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.nfh-tour-host .nfh-panel__tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.nfh-tour__count {
+    font-size: 11px;
+    font-weight: normal;
+    color: #e0e0e0;
+}
+
+.nfh-tour__block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 8px;
+    color: var(--nfh-fg);
+    background: var(--nfh-row-bg);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.nfh-tour__block > :not(.nfh-block__head):not(.nfh-tour__media) {
+    margin: 0 8px;
+}
+
+.nfh-tour__text p {
+    margin: 0 0 6px;
+}
+
+.nfh-tour__text p:last-child {
+    margin-bottom: 0;
+}
+
+.nfh-tour__text ul,
+.nfh-tour__text ol {
+    margin: 0 0 6px;
+    padding-left: 18px;
+}
+
+.nfh-tour__text li {
+    display: list-item;
+    list-style: disc;
+}
+
+.nfh-tour__text ol li {
+    list-style: decimal;
+}
+
+.nfh-tour__text a {
+    color: var(--nfh-link);
+}
+
+.nfh-tour__media {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 220px;
+    object-fit: contain;
+    background: var(--nfh-label-bg);
+}
+
+.nfh-tour__changed {
+    margin: 8px 8px 0;
+}
+
+.nfh-tour__changed p {
+    margin: 4px 0 0;
+}
+
+.nfh-tour__nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nfh-tour__nav .torn-btn {
+    margin-left: auto;
+}
+
+.nfh-tour__hint {
+    font-size: 11px;
+    color: var(--nfh-muted);
+}
+
+/* The element the step is about. */
+.nfh-tour-ring {
+    position: fixed;
+    z-index: 100000;
+    border: 2px solid var(--nfh-info-mark);
+    border-radius: 6px;
+    box-shadow: 0 0 0 4px rgba(29, 138, 133, 0.25);
+    pointer-events: none;
+}
+
+/* Phones and TornPDA: a sheet along the bottom. */
+.nfh-tour-host--sheet {
+    left: 8px !important;
+    right: 8px;
+    /* Clear of the chat and settings icons along the bottom. */
+    bottom: 52px;
+    top: auto !important;
+    width: auto;
+    max-height: 60vh;
+    overflow: auto;
+}
+
+/* A tour whose step is on another page: one line in the bottom left. */
+.nfh-tour-host--away {
+    left: 8px;
+    bottom: 8px;
+    width: min(420px, calc(100vw - 16px));
+}
+
+.nfh-tour-host--away .nfh-msg {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* The row at the top of Torn's sidebar while something is new. */
+.nfh-tours-row {
+    margin: 4px 0;
+}
+
+.nfh-tours-chip {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--nfh-info-mark);
+    border-radius: 5px;
+    background: var(--nfh-info-bg);
+    color: var(--nfh-info-fg);
+    font: inherit;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.nfh-tours-chip:hover,
+.nfh-tours-chip:focus-visible {
+    filter: brightness(1.08);
+}
+
+.nfh-tours-chip__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nfh-tours-chip__count {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* The list of tours. */
+.nfh-tours-dialog {
+    width: min(520px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+}
+
+.nfh-tours-dialog .nfh-panel__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nfh-tours-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nfh-tours-list__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    border-top: 1px solid var(--nfh-sep);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.nfh-tours-list__item:first-child {
+    border-top: 0;
+}
+
+.nfh-tours-list__summary,
+.nfh-tours-list__note {
+    color: var(--nfh-fg);
+}
+
+.nfh-tours-list__note p {
+    margin: 0;
+}
+
+.nfh-tours-list__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.nfh-tours-settings__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 30px;
+    padding: 2px 8px;
+    background: var(--nfh-row-bg);
+    color: var(--nfh-fg);
+    font-size: 12px;
+    border-top: 1px solid var(--nfh-sep);
+}
+
+.nfh-tours-settings__status {
+    color: var(--nfh-muted);
+}
 `;
 
   // src/main.js
@@ -16702,6 +17625,7 @@ body.dark-mode .nfh-oc-hint--warn {
     const run = () => {
       if (allowed("oc.assistant")) initOcHint();
       dispatchFeatures();
+      initTours();
     };
     initCapabilities(run);
     onNavigate(run);

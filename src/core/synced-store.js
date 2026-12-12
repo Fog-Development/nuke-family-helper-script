@@ -55,6 +55,24 @@ export function createSyncedStore({
       LogInfo(`Loaded ${storageKey} from cache:`, data);
     },
 
+    // Change the kept copy in place (a member's own progress, which the
+    // server's timestamp doesn't follow), keeping its timestamp.
+    update(change) {
+      data = change(data);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ [dataField]: data, timestamp }));
+      } catch (error) {
+        console.error(`Error saving ${storageKey}:`, error);
+      }
+      for (const listener of listeners) {
+        try {
+          listener(data);
+        } catch (error) {
+          console.error(`Listener for ${storageKey} failed:`, error);
+        }
+      }
+    },
+
     isStale(now = Date.now()) {
       return !timestamp || now - timestamp > fallbackTtlMs;
     },
