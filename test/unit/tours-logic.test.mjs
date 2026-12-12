@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   autoStartTour,
   classSelector,
+  fullStepIndex,
   pickedPage,
   pickToken,
   stableId,
@@ -151,5 +152,15 @@ describe("feature tours: picking on Torn", () => {
     assert.equal(stableId("faction-crimes-root"), true);
     assert.equal(stableId("item-2633123"), false);
     assert.equal(stableId(""), false);
+  });
+});
+
+describe("feature tours: progress by the whole tour's steps", () => {
+  it("counts a device's step by its place in the whole tour", () => {
+    const tour = { steps: [{ id: 1, platform: "both" }, { id: 2, platform: "pda" }, { id: 3, platform: "desktop" }, { id: 4, platform: "both" }] };
+    assert.equal(fullStepIndex(tour, 1, { pda: false }), 2);
+    assert.equal(fullStepIndex(tour, 2, { pda: false }), 3);
+    assert.equal(fullStepIndex(tour, 1, { pda: true }), 1);
+    assert.equal(fullStepIndex(tour, 9, { pda: true }), 9);
   });
 });

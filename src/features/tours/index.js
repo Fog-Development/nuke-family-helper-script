@@ -11,6 +11,7 @@ import {
   mayPreview,
   needsRefetch,
   recordProgress,
+  reportMissingAnchor,
   resetProgress,
   setToursPrefs,
   toursPrefs,
@@ -19,9 +20,11 @@ import {
 import {
   autoStartTour,
   chipLabel,
+  fullStepIndex,
   hashWithoutPreview,
   otherTours,
   pageMatches,
+  pickedPage,
   pendingTours,
   placeCard,
   previewTourId,
@@ -103,7 +106,7 @@ function startRun(tour, { auto = false } = {}) {
   if (steps.length === 0) return;
   closeList();
   saveRun({ tour, index: 0, auto });
-  recordProgress(tour, "seen", 0);
+  recordProgress(tour, "seen", fullStepIndex(tour, 0, { pda: isPda }));
   showRun();
 }
 
@@ -114,7 +117,7 @@ function endRun(status) {
   if (run) closedHere.add(run.tour.id);
   if (run && status) {
     const hours = status === "snoozed" ? SNOOZE_HOURS.card : null;
-    recordProgress(run.tour, status, run.index, hours).then(drawChip);
+    recordProgress(run.tour, status, fullStepIndex(run.tour, run.index, { pda: isPda }), hours).then(drawChip);
   }
 }
 
@@ -205,6 +208,7 @@ async function showRun() {
   if (!shown || shown.key !== key) return; // moved on while waiting
   if (step.anchor && step.anchor.type !== "none" && !anchor) {
     LogInfo("[tours] step element not found, showing the card in the middle", step.anchor);
+    reportMissingAnchor(run.tour, step, pickedPage(window.location));
   }
 
   const element = host();
@@ -314,7 +318,7 @@ function onCardClick(event) {
     // card, to the next one.
     const target = what === "go" && !pageMatches(steps[index].page, window.location) ? index : index + 1;
     saveRun({ ...run, index: target });
-    if (target !== index) recordProgress(run.tour, "seen", target);
+    if (target !== index) recordProgress(run.tour, "seen", fullStepIndex(run.tour, target, { pda: isPda }));
     if (!pageMatches(steps[target].page, window.location)) return goTo(steps[target].page);
     return showRun();
   }

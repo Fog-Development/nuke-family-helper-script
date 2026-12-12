@@ -329,3 +329,26 @@ describe("picking elements for the tour editor", () => {
     }
   });
 });
+
+describe("feature tours: telling the editor about missing elements", () => {
+  it("reports a step whose element isn't on the page, once", async () => {
+    const lost = tour(5, { core: true, steps: [step(9, { anchor: { type: "selector", value: "#nfh-not-here" }, page: CONTROLS }), step(10)] });
+    const { page, apiCalls, close } = await openTornPage(browser, {
+      page: "factions-controls",
+      api: {
+        "GET /script/tours": toursAnswer([lost]),
+        "POST /script/tours/5/state": stateAnswer,
+        "POST /script/tours/5/steps/9/missing": { times: 1 },
+      },
+    });
+    try {
+      await page.locator("#nfh-tour .nfh-tour").waitFor();
+      const reports = () => apiCalls.filter((call) => call.method === "POST" && call.path === "/script/tours/5/steps/9/missing");
+      for (let i = 0; i < 40 && reports().length === 0; i++) await page.waitForTimeout(100);
+      assert.equal(reports().length, 1);
+      assert.deepEqual(JSON.parse(reports()[0].data), { page: "/factions.php?step=your#/tab=controls" });
+    } finally {
+      await close();
+    }
+  });
+});

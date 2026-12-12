@@ -91,6 +91,19 @@ export async function recordProgress(tour, status, step = 0, snoozeHours = null)
   }
 }
 
+// A step's element wasn't on the page, so its card went in the middle: tells
+// the site's tour editor, once per step and page load. Never shown to the
+// member and never retried.
+const reportedSteps = new Set();
+export function reportMissingAnchor(tour, step, page) {
+  const key = `${tour.id}:${step.id}`;
+  if (!step.id || reportedSteps.has(key)) return;
+  reportedSteps.add(key);
+  api(`/script/tours/${tour.id}/steps/${step.id}/missing`, { method: "POST", data: { page } }).catch((error) =>
+    LogInfo("[tours] missing element not reported", error),
+  );
+}
+
 // Forgets the member's progress (one tour, or all), then fetches the tours
 // again so they show as new.
 export async function resetProgress(tourId = null) {

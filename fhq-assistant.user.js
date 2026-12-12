@@ -3783,6 +3783,11 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     const clamp3 = (value, max) => Math.max(8, Math.min(value, max - 8));
     return { side, top: clamp3(top, view2.height - card.height), left: clamp3(left, view2.width - card.width) };
   }
+  function fullStepIndex(tour, index, { pda = false } = {}) {
+    const step = stepsFor(tour, { pda })[index];
+    const at = step ? tour.steps.indexOf(step) : -1;
+    return at === -1 ? index : at;
+  }
   var PREFS_KEY = "nfhTours";
   function toursPrefs() {
     try {
@@ -3829,6 +3834,13 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
       LogInfo("[tours] progress not saved", error);
       return null;
     }
+  }
+  var reportedSteps = /* @__PURE__ */ new Set();
+  function reportMissingAnchor(tour, step, page) {
+    const key = `${tour.id}:${step.id}`;
+    if (!step.id || reportedSteps.has(key)) return;
+    reportedSteps.add(key);
+    api(`/script/tours/${tour.id}/steps/${step.id}/missing`, { method: "POST", data: { page } }).catch((error) => LogInfo("[tours] missing element not reported", error));
   }
   async function resetProgress(tourId = null) {
     await api("/script/tours/reset", { method: "POST", data: tourId ? { tour: tourId } : {} });
@@ -4179,7 +4191,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (steps.length === 0) return;
     closeList();
     saveRun2({ tour, index: 0, auto });
-    recordProgress(tour, "seen", 0);
+    recordProgress(tour, "seen", fullStepIndex(tour, 0, { pda: isPda }));
     showRun();
   }
   function endRun(status) {
@@ -4189,7 +4201,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (run) closedHere.add(run.tour.id);
     if (run && status) {
       const hours = status === "snoozed" ? SNOOZE_HOURS.card : null;
-      recordProgress(run.tour, status, run.index, hours).then(drawChip);
+      recordProgress(run.tour, status, fullStepIndex(run.tour, run.index, { pda: isPda }), hours).then(drawChip);
     }
   }
   function removeCard() {
@@ -4269,6 +4281,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (!shown || shown.key !== key) return;
     if (step.anchor && step.anchor.type !== "none" && !anchor) {
       LogInfo("[tours] step element not found, showing the card in the middle", step.anchor);
+      reportMissingAnchor(run.tour, step, pickedPage(window.location));
     }
     const element = host();
     element.classList.toggle("nfh-tour-host--sheet", window.innerWidth < SHEET_WIDTH);
@@ -4348,7 +4361,7 @@ The easy way: press Connect instead. ${BRAND.site} will ask for your Torn key th
     if (what === "next" || what === "go") {
       const target = what === "go" && !pageMatches(steps[index].page, window.location) ? index : index + 1;
       saveRun2({ ...run, index: target });
-      if (target !== index) recordProgress(run.tour, "seen", target);
+      if (target !== index) recordProgress(run.tour, "seen", fullStepIndex(run.tour, target, { pda: isPda }));
       if (!pageMatches(steps[target].page, window.location)) return goTo(steps[target].page);
       return showRun();
     }

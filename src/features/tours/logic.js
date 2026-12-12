@@ -210,3 +210,12 @@ export function placeCard(rect, card, view, placement = "auto", gap = 12) {
   const clamp = (value, max) => Math.max(8, Math.min(value, max - 8));
   return { side, top: clamp(top, view.height - card.height), left: clamp(left, view.width - card.width) };
 }
+
+// A step's place in the whole tour, from its place among this device's steps:
+// what the site counts progress and its "reached it" figures by, so desktop
+// and PDA progress line up.
+export function fullStepIndex(tour, index, { pda = false } = {}) {
+  const step = stepsFor(tour, { pda })[index];
+  const at = step ? tour.steps.indexOf(step) : -1;
+  return at === -1 ? index : at;
+}
